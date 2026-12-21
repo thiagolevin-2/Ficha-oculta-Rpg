@@ -1,23 +1,23 @@
 // Tela da FICHA: monta a página do agente e junta as ações e caixinhas de todas as abas.
 // Cada aba fica no seu arquivo (ficha-agente.js, ficha-combate.js, ficha-rituais.js…); as peças comuns, em ficha-base.js.
 
-import { faixaEtaria, PESOS_IDADE, derivar, normalizar, ehSobrevivente, temOpcional } from './regras.js?v=0.47';
-import { MODOS, CLASSES, ORIGEM, RITUAIS } from './catalogo.js?v=0.47';
-import { esc } from './util.js?v=0.47';
-import { estado } from './ficha-estado.js?v=0.47';
-import { abaAgente, acoesAgente } from './ficha-agente.js?v=0.47';
-import { abaCombate, acoesCombate } from './ficha-combate.js?v=0.47';
-import { abaMacros, abaRolagens, acoesMacros } from './ficha-macros.js?v=0.47';
-import { abaHabilidades, abaPoderes, acoesPoderes } from './ficha-poderes.js?v=0.47';
-import { abaRituais, acoesRituais, atualizarEtapaSimbolo, janelaPreviaRitual } from './ficha-rituais.js?v=0.47';
-import { abaInventario, acoesInventario } from './ficha-inventario.js?v=0.47';
-import { abaNotas, acoesNotas } from './ficha-notas.js?v=0.47';
-import { ABAS, avisosDeRegra, ferramentasFicha } from './ficha-base.js?v=0.47';
+import { faixaEtaria, PESOS_IDADE, derivar, normalizar, ehSobrevivente, temOpcional } from './regras.js?v=0.48';
+import { MODOS, CLASSES, ORIGEM, RITUAIS } from './catalogo.js?v=0.48';
+import { esc } from './util.js?v=0.48';
+import { estado } from './ficha-estado.js?v=0.48';
+import { abaAgente, acoesAgente } from './ficha-agente.js?v=0.48';
+import { abaCombate, acoesCombate } from './ficha-combate.js?v=0.48';
+import { abaMacros, abaRolagens, acoesMacros } from './ficha-macros.js?v=0.48';
+import { abaHabilidades, abaPoderes, acoesPoderes } from './ficha-poderes.js?v=0.48';
+import { abaRituais, acoesRituais, atualizarEtapaSimbolo, janelaPreviaRitual } from './ficha-rituais.js?v=0.48';
+import { abaInventario, acoesInventario } from './ficha-inventario.js?v=0.48';
+import { abaNotas, acoesNotas } from './ficha-notas.js?v=0.48';
+import { ABAS, avisosDeRegra, ferramentasFicha } from './ficha-base.js?v=0.48';
 
 // ---------- Tela ----------
 // O app.js importa daqui: estas vêm de outros arquivos da ficha
-export { carregarTextos } from './ficha-base.js?v=0.47';
-export { filtrarRitualDesconhecido } from './ficha-rituais.js?v=0.47';
+export { carregarTextos } from './ficha-base.js?v=0.48';
+export { filtrarRitualDesconhecido } from './ficha-rituais.js?v=0.48';
 
 export function telaFicha(f, ui) {
   const d = derivar(f);

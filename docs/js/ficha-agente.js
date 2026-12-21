@@ -1,17 +1,17 @@
 // Aba AGENTE: sinais vitais, Status operacional (condições e efeitos), defesa, pendências e níveis. Ações gerais da ficha.
 
-import { registrarMaldições } from './amaldicoados.js?v=0.47';
-import { abrirOrigem, pentagramaAtributos } from './criador.js?v=0.47';
-import { faixaEtaria, temPeso, origemAtiva, aumentoPermitido, tetoEtario, derivar, normalizar, ehSobrevivente, temOpcional, nexSeparado, opcoesGasto, periciaComAtributo } from './regras.js?v=0.47';
-import { sofrerDano, recuperar, resolverCondicoesDoTurno, marcarCondicao, perderFoco, iniciarTurno, encerrarTurno, fimDeCena, textoTeste, d as dado, rolar } from './combate.js?v=0.47';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, ORIGEM, PODER, ITENS_CATALOGO, CONDICOES, PATENTES, FERIMENTOS, EXPOSICOES, PODER_PARANORMAL, USAVEIS, CRIACAO_ATRIBUTOS, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.47';
-import { esc, inteiro, uid, reduzirImagem, escolherArquivo, baixarArquivo } from './util.js?v=0.47';
-import { estado } from './ficha-estado.js?v=0.47';
-import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.47';
-import { DURA, HABILIDADES_MANUAIS, ICONE_D20, avisosDeRegra, botaoUsar, consumirProximas, descreverEf, gastar, janelaEscolha, janelaGasto, janelaMultipla } from './ficha-base.js?v=0.47';
-import { acoesFicha } from './fichaUI.js?v=0.47';
-import { janelaDano } from './ficha-combate.js?v=0.47';
-import { registrosTranscender } from './ficha-poderes.js?v=0.47';
+import { registrarMaldições } from './amaldicoados.js?v=0.48';
+import { abrirOrigem, pentagramaAtributos } from './criador.js?v=0.48';
+import { faixaEtaria, temPeso, origemAtiva, aumentoPermitido, tetoEtario, derivar, normalizar, ehSobrevivente, temOpcional, nexSeparado, opcoesGasto, periciaComAtributo } from './regras.js?v=0.48';
+import { sofrerDano, recuperar, resolverCondicoesDoTurno, marcarCondicao, perderFoco, iniciarTurno, encerrarTurno, fimDeCena, textoTeste, d as dado, rolar } from './combate.js?v=0.48';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, ORIGEM, PODER, ITENS_CATALOGO, CONDICOES, PATENTES, FERIMENTOS, EXPOSICOES, PODER_PARANORMAL, USAVEIS, CRIACAO_ATRIBUTOS, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.48';
+import { esc, inteiro, uid, reduzirImagem, escolherArquivo, baixarArquivo } from './util.js?v=0.48';
+import { estado } from './ficha-estado.js?v=0.48';
+import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.48';
+import { DURA, HABILIDADES_MANUAIS, ICONE_D20, avisosDeRegra, botaoUsar, consumirProximas, descreverEf, gastar, janelaEscolha, janelaGasto, janelaMultipla } from './ficha-base.js?v=0.48';
+import { acoesFicha } from './fichaUI.js?v=0.48';
+import { janelaDano } from './ficha-combate.js?v=0.48';
+import { registrosTranscender } from './ficha-poderes.js?v=0.48';
 
 // ---------- Aba AGENTE ----------
 export function recurso(sigla, nome, cor, atual, max, campo, extra = '') {

@@ -1,15 +1,15 @@
 // Aba RITUAIS: grimório, prévia, cartões e a janela de conjurar (conjuração complexa, reter, ritual desconhecido) em etapas.
 
-import { perfilRitual, podeResolverRitual, problemaAoAprender, derivar, normalizar, temOpcional, opcoesGasto } from './regras.js?v=0.47';
-import { sofrerDano, recuperar, marcarCondicao, adicionarMarcador, rolar, analisar } from './combate.js?v=0.47';
-import { ATRIBUTOS, ELEMENTOS, CIRCULOS, CONDICOES, RITUAIS } from './catalogo.js?v=0.47';
-import { esc, sigilo, semAcento, inteiro, uid } from './util.js?v=0.47';
-import { faltasDaForma, formaLiberada, protecaoVestida, requisitoForma, formaRitual, custoDaForma, duracaoCena, MATERIAL_ELEMENTO, efeitoElemental, V, VERSOES_RITUAL, NOME_FORMA, versoesDoRitual, versaoEscolhida, motivoEfeito, ondeEfeitoVale, maisUmDado, DESASTRES } from './rituais-regras.js?v=0.47';
-import { estado } from './ficha-estado.js?v=0.47';
-import { rolarTesteUI, rolarDanoUI, oferecerEfeitoRitual, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.47';
-import { ELEM, abrirPaginaSah, alvoDeFicha, blocoOcr, fonteTag, formulaDaForma, gastar, janelaEscolha, nomesElementos, opcoesAlvos, textoCompleto, textoOcr } from './ficha-base.js?v=0.47';
-import { estaEquipado, temConjuracao } from './ficha-inventario.js?v=0.47';
-import { acoesFicha } from './fichaUI.js?v=0.47';
+import { perfilRitual, podeResolverRitual, problemaAoAprender, derivar, normalizar, temOpcional, opcoesGasto } from './regras.js?v=0.48';
+import { sofrerDano, recuperar, marcarCondicao, adicionarMarcador, rolar, analisar } from './combate.js?v=0.48';
+import { ATRIBUTOS, ELEMENTOS, CIRCULOS, CONDICOES, RITUAIS } from './catalogo.js?v=0.48';
+import { esc, sigilo, semAcento, inteiro, uid } from './util.js?v=0.48';
+import { faltasDaForma, formaLiberada, protecaoVestida, requisitoForma, formaRitual, custoDaForma, duracaoCena, MATERIAL_ELEMENTO, efeitoElemental, V, VERSOES_RITUAL, NOME_FORMA, versoesDoRitual, versaoEscolhida, motivoEfeito, ondeEfeitoVale, maisUmDado, DESASTRES } from './rituais-regras.js?v=0.48';
+import { estado } from './ficha-estado.js?v=0.48';
+import { rolarTesteUI, rolarDanoUI, oferecerEfeitoRitual, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.48';
+import { ELEM, abrirPaginaSah, alvoDeFicha, blocoOcr, fonteTag, formulaDaForma, gastar, janelaEscolha, nomesElementos, opcoesAlvos, textoCompleto, textoOcr } from './ficha-base.js?v=0.48';
+import { estaEquipado, temConjuracao } from './ficha-inventario.js?v=0.48';
+import { acoesFicha } from './fichaUI.js?v=0.48';
 
 // ---------- Aba RITUAIS ----------
 // Pedido do projeto: cada ritual tem a SUA caixinha de seleção na cor do elemento.

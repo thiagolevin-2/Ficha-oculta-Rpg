@@ -1,13 +1,13 @@
 // Peças comuns da ficha: textos dos livros, cartões de habilidade, janelas de escolha, gasto de PE e as ferramentas das ações.
 
-import { registrarMaldições, cobrarMaldição } from './amaldicoados.js?v=0.47';
-import { perfilRitual, temPeso, derivar, temOpcional } from './regras.js?v=0.47';
-import { sofrerDano, recuperar, rolar } from './combate.js?v=0.47';
-import { PERICIA, ELEMENTOS, USAVEIS } from './catalogo.js?v=0.47';
-import { esc, romano, semAcento } from './util.js?v=0.47';
-import { estado } from './ficha-estado.js?v=0.47';
-import { rolarTesteUI, abrirModal } from './rolagem.js?v=0.47';
-import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.47';
+import { registrarMaldições, cobrarMaldição } from './amaldicoados.js?v=0.48';
+import { perfilRitual, temPeso, derivar, temOpcional } from './regras.js?v=0.48';
+import { sofrerDano, recuperar, rolar } from './combate.js?v=0.48';
+import { PERICIA, ELEMENTOS, USAVEIS } from './catalogo.js?v=0.48';
+import { esc, romano, semAcento } from './util.js?v=0.48';
+import { estado } from './ficha-estado.js?v=0.48';
+import { rolarTesteUI, abrirModal } from './rolagem.js?v=0.48';
+import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.48';
 
 // fichaUI.js — as telas da ficha do agente e as ações delas.
 
@@ -15,8 +15,8 @@ import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.47';
 export let TEXTOS = {};
 export let FONTES_SAH = {rituais:{},habilidades:{}};
 export async function carregarTextos() {
-  try { const r = await fetch('dados/textos.json?v=0.47', { cache: 'no-cache' }); if (r.ok) TEXTOS = await r.json(); } catch {}
-  try { const r = await fetch('dados/sah_referencias_verificadas.json?v=0.47', {cache:'no-cache'}); if (r.ok) FONTES_SAH = await r.json(); } catch {}
+  try { const r = await fetch('dados/textos.json?v=0.48', { cache: 'no-cache' }); if (r.ok) TEXTOS = await r.json(); } catch {}
+  try { const r = await fetch('dados/sah_referencias_verificadas.json?v=0.48', {cache:'no-cache'}); if (r.ok) FONTES_SAH = await r.json(); } catch {}
   // Os textos do Sobrevivendo ao Horror foram conferidos com o PDF e estão em dados/textos.json (v0.23).
 }
 // Textos do Sobrevivendo ao Horror tirados do OCR (não revisados): aparecem com aviso, separados dos textos conferidos.

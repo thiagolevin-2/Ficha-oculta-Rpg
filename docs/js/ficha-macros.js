@@ -1,15 +1,15 @@
 // Abas MACROS e ROLAGENS: macros de ataque/teste/dano e a bandeja de dados.
 
-import { derivar, normalizar, LIMITE_DANOS_EXTRAS_MACRO } from './regras.js?v=0.47';
-import { rolar, analisar } from './combate.js?v=0.47';
-import { PERICIAS, PERICIA, TIPOS_DANO } from './catalogo.js?v=0.47';
-import { esc, comSinal, inteiro, uid } from './util.js?v=0.47';
-import { estado } from './ficha-estado.js?v=0.47';
-import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.47';
-import { opcoesAtributos } from './ficha-agente.js?v=0.47';
-import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.47';
-import { acoesFicha } from './fichaUI.js?v=0.47';
-import { gastar } from './ficha-base.js?v=0.47';
+import { derivar, normalizar, LIMITE_DANOS_EXTRAS_MACRO } from './regras.js?v=0.48';
+import { rolar, analisar } from './combate.js?v=0.48';
+import { PERICIAS, PERICIA, TIPOS_DANO } from './catalogo.js?v=0.48';
+import { esc, comSinal, inteiro, uid } from './util.js?v=0.48';
+import { estado } from './ficha-estado.js?v=0.48';
+import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.48';
+import { opcoesAtributos } from './ficha-agente.js?v=0.48';
+import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.48';
+import { acoesFicha } from './fichaUI.js?v=0.48';
+import { gastar } from './ficha-base.js?v=0.48';
 
 // Rolagens personalizadas: todos os dados (d2 = moeda, d100 = percentual), fórmulas livres, teste do Ordem e rolagens salvas na ficha.
 export const DADOS_LIVRES = [[2, 'Moeda'], [4, 'd4'], [6, 'd6'], [8, 'd8'], [10, 'd10'], [12, 'd12'], [20, 'd20'], [100, 'd100']];

@@ -8,6 +8,8 @@
 //                      mostrar {item: nome, descricao, imagem} (o botão "Mostrar aos jogadores": sem números da ficha)
 //   comandos (cmd):    dano (tipo 'pv' | 'mental') · cura (recurso 'pv' | 'pe' | 'san' | 'pd') · condicao (+ ou −)
 
+import { inteiro } from './util.js?v=0.48';
+
 const PEERJS = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const PREFIXO = 'fichaoculta-mesa-';
 const CHAVE_MESTRE = 'fichaoculta-mesa-mestre';   // código da mesa do mestre (o link continua valendo ao recarregar)
@@ -45,6 +47,27 @@ export function imagemValida(v) {
 export function itemMostrado(x) {
   const t = (v, m) => (typeof v === 'string' ? v : '').slice(0, m);
   return { nome: t(x?.nome, 80) || '?', descricao: t(x?.descricao, 3000), imagem: imagemValida(x?.imagem), quando: Number(x?.quando) || Date.now() };
+}
+// Tudo que chega de outro navegador passa por aqui: só os campos conhecidos, número como número e texto com tamanho limitado
+const texto = (v, m) => (typeof v === 'string' ? v : '').slice(0, m);
+const recurso = v => (v == null ? null : inteiro(v, -9999, 99999, 0));
+export function resumoRecebido(r) {
+  return {
+    id: texto(r?.id, 60), nome: texto(r?.nome, 80) || 'Agente', classe: texto(r?.classe, 20), nex: inteiro(r?.nex, 0, 99, 0),
+    pv: inteiro(r?.pv, -9999, 99999, 0), pvMax: inteiro(r?.pvMax, 0, 99999, 0), pvTemp: inteiro(r?.pvTemp, 0, 99999, 0),
+    pd: recurso(r?.pd), pdMax: recurso(r?.pdMax), pe: recurso(r?.pe), peMax: recurso(r?.peMax), san: recurso(r?.san), sanMax: recurso(r?.sanMax),
+    acesso: ['consulta', 'editar'].includes(r?.acesso) ? r.acesso : '', defesa: inteiro(r?.defesa, -99, 999, 0),
+    condicoes: (Array.isArray(r?.condicoes) ? r.condicoes : []).filter(c => typeof c === 'string').slice(0, 40).map(c => c.slice(0, 30)),
+  };
+}
+export function rolagemRecebida(x) {
+  return { quem: texto(x?.quem, 80), titulo: texto(x?.titulo, 160) || 'Rolagem', total: typeof x?.total === 'number' ? x.total : texto(x?.total, 40) || null,
+    critico: !!x?.critico, texto: texto(x?.texto, 400), quando: Number(x?.quando) || Date.now() };
+}
+export function iniciativaRecebida(i) {
+  if (!i || typeof i !== 'object') return null;
+  return { rodada: inteiro(i.rodada, 0, 9999, 1), ativo: !!i.ativo, vez: inteiro(i.vez, 0, 999, 0), encontro: texto(i.encontro, 100),
+    ordem: (Array.isArray(i.ordem) ? i.ordem : []).slice(0, 100).map(p => ({ nome: texto(p?.nome, 80) || '?', tipo: texto(p?.tipo, 12) })) };
 }
 export function gerarCodigo(rand = Math.random) {
   let s = ''; for (let i = 0; i < 4; i++) s += LETRAS[Math.floor(rand() * LETRAS.length)];
@@ -116,10 +139,10 @@ export async function abrirMesa({ novoCodigo = false } = {}) {
     c.on('close', () => { conns.delete(c.peer); if (mesa.jogadores[c.peer]) mesa.jogadores[c.peer].online = false; mudou(); });
   });
 }
-function receberDoJogador(c, m) {
+export function receberDoJogador(c, m) {
   if (!m || typeof m !== 'object') return;
-  if (m.t === 'ficha' && m.resumo) mesa.jogadores[c.peer] = { ...m.resumo, peer: c.peer, online: true };
-  else if (m.t === 'rolagem' && m.item) { const item = { ...m.item, quando: Date.now() }; noFeed(item); paraTodos({ t: 'rolagem', item }); }
+  if (m.t === 'ficha' && m.resumo) mesa.jogadores[c.peer] = { ...resumoRecebido(m.resumo), peer: c.peer, online: true };
+  else if (m.t === 'rolagem' && m.item) { const item = { ...rolagemRecebida(m.item), quando: Date.now() }; noFeed(item); paraTodos({ t: 'rolagem', item }); }
   mudou();
 }
 export function publicarIniciativa(combate) {
@@ -170,12 +193,12 @@ export async function entrarMesa(codigo, fichaId) {
 }
 let pedirFicha = () => {};
 export const quandoPedirFicha = fn => { pedirFicha = fn; }; // o app manda o resumo da ficha ao conectar
-function receberDoMestre(m) {
+export function receberDoMestre(m) {
   if (!m || typeof m !== 'object') return;
-  if (m.t === 'boasvindas') { mesa.iniciativa = m.iniciativa || null; mesa.feed = Array.isArray(m.feed) ? m.feed : []; mesa.mostrados = (Array.isArray(m.mostrados) ? m.mostrados : []).slice(0, 8).map(itemMostrado); }
+  if (m.t === 'boasvindas') { mesa.iniciativa = iniciativaRecebida(m.iniciativa); mesa.feed = (Array.isArray(m.feed) ? m.feed : []).slice(0, 60).map(rolagemRecebida); mesa.mostrados = (Array.isArray(m.mostrados) ? m.mostrados : []).slice(0, 8).map(itemMostrado); }
   else if (m.t === 'mostrar' && m.item) { const item = itemMostrado(m.item); mesa.mostrados = [item, ...mesa.mostrados].slice(0, 8); try { aoMostrar(item); } catch (e) { console.error(e); } }
-  else if (m.t === 'iniciativa') mesa.iniciativa = m.iniciativa || null;
-  else if (m.t === 'rolagem' && m.item) noFeed(m.item);
+  else if (m.t === 'iniciativa') mesa.iniciativa = iniciativaRecebida(m.iniciativa);
+  else if (m.t === 'rolagem' && m.item) noFeed(rolagemRecebida(m.item));
   else if (m.t === 'cmd') { try { aoComando(m); } catch (e) { console.error(e); } }
   mudou();
 }
