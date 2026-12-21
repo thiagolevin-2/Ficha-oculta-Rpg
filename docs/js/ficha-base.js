@@ -1,13 +1,13 @@
 // Peças comuns da ficha: textos dos livros, cartões de habilidade, janelas de escolha, gasto de PE e as ferramentas das ações.
 
-import { registrarMaldições, cobrarMaldição } from './amaldicoados.js?v=0.50';
-import { perfilRitual, temPeso, derivar, temOpcional } from './regras.js?v=0.50';
-import { sofrerDano, recuperar, rolar } from './combate.js?v=0.50';
-import { PERICIA, ELEMENTOS, USAVEIS } from './catalogo.js?v=0.50';
-import { esc, romano, semAcento } from './util.js?v=0.50';
-import { estado } from './ficha-estado.js?v=0.50';
-import { rolarTesteUI, abrirModal } from './rolagem.js?v=0.50';
-import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.50';
+import { registrarMaldições, cobrarMaldição } from './amaldicoados.js?v=0.52';
+import { perfilRitual, temPeso, derivar, temOpcional } from './regras.js?v=0.52';
+import { sofrerDano, recuperar, rolar } from './combate.js?v=0.52';
+import { PERICIA, ELEMENTOS, USAVEIS } from './catalogo.js?v=0.52';
+import { esc, romano, semAcento } from './util.js?v=0.52';
+import { estado } from './ficha-estado.js?v=0.52';
+import { rolarTesteUI, abrirModal } from './rolagem.js?v=0.52';
+import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.52';
 
 // fichaUI.js — as telas da ficha do agente e as ações delas.
 
@@ -15,8 +15,8 @@ import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.50';
 export let TEXTOS = {};
 export let FONTES_SAH = {rituais:{},habilidades:{}};
 export async function carregarTextos() {
-  try { const r = await fetch('dados/textos.json?v=0.50', { cache: 'no-cache' }); if (r.ok) TEXTOS = await r.json(); } catch {}
-  try { const r = await fetch('dados/sah_referencias_verificadas.json?v=0.50', {cache:'no-cache'}); if (r.ok) FONTES_SAH = await r.json(); } catch {}
+  try { const r = await fetch('dados/textos.json?v=0.52', { cache: 'no-cache' }); if (r.ok) TEXTOS = await r.json(); } catch {}
+  try { const r = await fetch('dados/sah_referencias_verificadas.json?v=0.52', {cache:'no-cache'}); if (r.ok) FONTES_SAH = await r.json(); } catch {}
   // Os textos do Sobrevivendo ao Horror foram conferidos com o PDF e estão em dados/textos.json (v0.23).
 }
 // Textos do Sobrevivendo ao Horror tirados do OCR (não revisados): aparecem com aviso, separados dos textos conferidos.
@@ -113,6 +113,12 @@ export function formulaDaForma(r, cat, forma) {
   return f;
 }
 // Maldições do Livro de Regras (p. 145–147), agrupadas por elemento, como caixinhas (contam como modificação: +1 categoria).
+// ---------- Imagem de arma, proteção, item, ritual e habilidade ----------
+// alvo: a lista na ficha (com o uid) ou 'imagensHabilidade' (com a chave da habilidade do livro)
+export const miniatura = (img, nome) => img ? `<img class="mini-imagem" src="${esc(img)}" alt="Imagem de ${esc(nome)}">` : '';
+export const imagemDe = (f, alvo, chave) => alvo === 'imagensHabilidade' ? f.imagensHabilidade[chave] || '' : f[alvo].find(x => x.uid === chave)?.imagem || '';
+export const campoImagem = (f, alvo, chave, nome) => { const img = imagemDe(f, alvo, chave), dados = `data-alvo="${alvo}" data-chave="${esc(chave)}" data-nome="${esc(nome)}"`;
+  return `<div class="campo-imagem">${img ? `<img src="${esc(img)}" alt="Imagem de ${esc(nome)}">` : ''}<button class="btn pequeno fantasma" data-acao="imagem-escolher" ${dados} aria-label="${img ? 'Trocar' : 'Pôr'} imagem de ${esc(nome)}">${img ? 'Trocar imagem' : 'Pôr imagem'}</button>${img ? `<button class="btn pequeno fantasma" data-acao="imagem-tirar" ${dados} aria-label="Tirar imagem de ${esc(nome)}">Tirar imagem</button>` : ''}</div>`; };
 // ---------- Aba HABILIDADES ----------
 export function hab(nome, resumo, meta = '', chave = '', f = null, trancada = false) {
   const nota = chave && f ? f.notasHabilidade[chave] || '' : '';
@@ -122,8 +128,8 @@ export function hab(nome, resumo, meta = '', chave = '', f = null, trancada = fa
   const completo = textoCompleto('habilidades', base);
   const ocr = !completo ? textoOcr('habilidades', base) : null;
   const pendente = !completo && Object.hasOwn(TEXTOS?.habilidades || {},base);
-  return `<div class="hab ${trancada ? 'trancada' : ''}"><span class="meta">${meta}${usar}${dadosBtn}</span><b>${esc(nome)}</b>${completo ? `<div class="texto-completo">${esc(completo)}</div>` : ocr ? blocoOcr(ocr) : pendente ? `<p class="apagado">Descrição ainda não conferida palavra por palavra. O livro digitalizado pode conter erros de OCR.</p>${abrirPaginaSah('habilidades',base)}` : (resumo ? `<p>${esc(resumo)}</p>` : '')}
-    ${chave && !trancada ? `<details${nota ? ' open' : ''}><summary class="apagado" style="cursor:pointer;font-size:.85rem">Anotação</summary><textarea data-campo="notasHabilidade.${esc(chave)}" id="nota-${esc(chave)}" placeholder="Texto do livro, custo, detalhes…">${esc(nota)}</textarea></details>` : ''}</div>`;
+  return `<div class="hab ${trancada ? 'trancada' : ''}"><span class="meta">${meta}${usar}${dadosBtn}</span>${miniatura(chave && f ? f.imagensHabilidade[chave] : '', nome)}<b>${esc(nome)}</b>${completo ? `<div class="texto-completo">${esc(completo)}</div>` : ocr ? blocoOcr(ocr) : pendente ? `<p class="apagado">Descrição ainda não conferida palavra por palavra. O livro digitalizado pode conter erros de OCR.</p>${abrirPaginaSah('habilidades',base)}` : (resumo ? `<p>${esc(resumo)}</p>` : '')}
+    ${chave && !trancada ? `<details${nota ? ' open' : ''}><summary class="apagado" style="cursor:pointer;font-size:.85rem">Anotação e imagem</summary><textarea data-campo="notasHabilidade.${esc(chave)}" id="nota-${esc(chave)}" placeholder="Texto do livro, custo, detalhes…">${esc(nota)}</textarea>${f ? campoImagem(f, 'imagensHabilidade', chave, nome) : ''}</details>` : ''}</div>`;
 }
 if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('toggle', ev => {
   const uidItem = ev.target?.dataset?.itemUid;

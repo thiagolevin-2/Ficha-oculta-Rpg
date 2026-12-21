@@ -1,10 +1,10 @@
 // cris.js — traz agentes do C.R.I.S. (crisordemparanormal.com, encerra em 23/12/2026).
 // Dois caminhos: o link público (enquanto o C.R.I.S. estiver no ar) ou a cópia .json baixada por este site.
-import { ARMAS, ATRIBUTOS, CLASSES, ELEMENTOS, ITENS_CATALOGO, NEX, nivelDoNex, ORIGENS, PATENTES, patenteDosPP, PERICIAS, PODERES, PODERES_PARANORMAIS, PROTECOES, RITUAIS, TIPOS_DANO, TRILHAS } from './catalogo.js?v=0.50';
-import { normalizar, derivar } from './regras.js?v=0.50';
-import { baixarArquivo, esc, escolherArquivo, reduzirImagem, semAcento } from './util.js?v=0.50';
-import { salvarFichas } from './armazenamento.js?v=0.50';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.50';
+import { ARMAS, ATRIBUTOS, CLASSES, ELEMENTOS, ITENS_CATALOGO, NEX, nivelDoNex, ORIGENS, PATENTES, patenteDosPP, PERICIAS, PODERES, PODERES_PARANORMAIS, PROTECOES, RITUAIS, TIPOS_DANO, TRILHAS } from './catalogo.js?v=0.52';
+import { normalizar, derivar } from './regras.js?v=0.52';
+import { baixarArquivo, esc, escolherArquivo, reduzirImagem, semAcento } from './util.js?v=0.52';
+import { salvarFichas } from './armazenamento.js?v=0.52';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.52';
 
 const API = 'https://firestore.googleapis.com/v1/projects/cris-ordem-paranormal/databases/(default)/documents/characters/';
 const FOTOS = { sheetPictureURL: 'retrato', sheetPictureHurtURL: 'machucado', sheetPictureDyingURL: 'morrendo', sheetPictureDisturbedURL: 'perturbado', sheetPictureCrazyURL: 'enlouquecendo' };
@@ -41,7 +41,7 @@ export async function buscarAgente(id) {
 
 // ---------- cópia (.json) ----------
 export const TIPO_COPIA = 'cris-agentes';
-export const textoDaCopia = lista => JSON.stringify({ tipo: TIPO_COPIA, versao: 1, agentes: lista.map(({ dados, foto }) => ({ dados, foto })) });
+export const textoDaCopia = lista => JSON.stringify({ tipo: TIPO_COPIA, versao: 1, agentes: lista.map(({ dados, foto, fotos }) => ({ dados, foto, fotos })) });
 export const agentesDaCopia = j => (Array.isArray(j?.agentes) ? j.agentes : []).filter(a => a?.dados && typeof a.dados === 'object').slice(0, 100);
 
 // ---------- converter ----------
@@ -83,7 +83,7 @@ function converterArma(item, ataque, conferir) {
 }
 
 // { dados, foto } → { ficha, proprios: [nomes fora do catálogo], conferir: [avisos] }
-export function converterAgente({ dados: c, foto = '' }) {
+export function converterAgente({ dados: c, foto = '', fotos = {} }) {
   const proprios = [], conferir = [];
   const proprio = (tipo, nome) => proprios.push(`${nome} (${tipo})`);
   const classe = Object.keys(CLASSES).find(k => chave(CLASSES[k].nome) === chave(c.statsClass)) || Object.keys(CLASSES).find(k => chave(CLASSES[k].nome) === chave(c.className)) || 'combatente';
@@ -103,7 +103,7 @@ export function converterAgente({ dados: c, foto = '' }) {
     atributos: { agi: c.attributes?.dex, for: c.attributes?.str, int: c.attributes?.int, pre: c.attributes?.pre, vig: c.attributes?.con },
     nex: NEX.includes(nexNum) ? nexNum : 5, nivel: nivelDoNex(nexNum), nexExposicao: c.isNexLevelOn ? parseInt(c.nexString, 10) || 0 : 0,
     pp: c.prestigePoints, creditoManual: c.creditsLimit, limitesItens: c.itemsLimit ? ['I', 'II', 'III', 'IV'].map(k => num(c.itemsLimit[k])) : null,
-    retrato: foto, aparencia: semHtml(c.description?.physical), historia: semHtml(c.description?.history),
+    retrato: foto, fotos, aparencia: semHtml(c.description?.physical), historia: semHtml(c.description?.history), personalidade: semHtml(c.description?.personal), objetivo: semHtml(c.description?.goal),
   });
   const patente = achar(PATENTES, c.patent);
   if (patente && patente.n !== patenteDosPP(f.pp).n) f.patenteManual = patente.n;
@@ -165,7 +165,7 @@ export function converterAgente({ dados: c, foto = '' }) {
   const leve = { armas: [], itens: [] };
   const semPeso = normalizar({ ...f, ...leve, protecoes: f.protecoes.map(p => ({ ...p, espacos: 0 })) }), d = derivar(semPeso), dNu = derivar(normalizar({ ...f, ...leve, protecoes: [] }));
   const dif = (alvo, atual) => (alvo == null ? 0 : num(alvo) - atual);
-  Object.assign(f.bonus, { pv: dif(c.maxPv, d.pv), defesa: dif(Math.max(0, 10 + num(c.attributes?.dex) + num(c.protectionDefense) + num(c.bonusDefense)), d.defesa), desl: dif(c.movement, d.desl), carga: dif(c.maxLoad, d.cargaMax) });
+  Object.assign(f.bonus, { pv: dif(c.maxPv, d.pv), defesa: dif(Math.max(0, 10 + num(c.attributes?.dex) + num(c.protectionDefense) + num(c.bonusDefense)), d.defesa), desl: dif(c.movement, d.desl), carga: dif(c.maxLoad, d.cargaMax), dtRitual: num(c.ritualsDc) && f.rituais.length ? num(c.ritualsDc) - d.dtRitual : 0 });
   if (d.pd) f.bonus.pd = dif(c.maxPd, d.pdMax); else { f.bonus.pe = dif(c.maxPe, d.pe); f.bonus.san = dif(c.maxSan, d.san); }
   for (const [id, alvo] of Object.entries(alvoPericia)) f.bonusPericia[id] = alvo - dNu.PER[id].bonus;
 
@@ -176,7 +176,7 @@ export function converterAgente({ dados: c, foto = '' }) {
   const resist = Object.entries(c.resistencias || {}).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`).join(', ');
   const textos = v => (Array.isArray(v) ? v.map(x => (typeof x === 'string' ? x : x?.label || x?.name || '')).filter(Boolean).join(', ') : '');
   const bloco = (titulo, t) => t && `${titulo}\n${t}\n`;
-  f.notas = linhas(bloco('ANOTAÇÕES', semHtml(c.description?.anotation)), bloco('PERSONALIDADE', semHtml(c.description?.personal)), bloco('OBJETIVO', semHtml(c.description?.goal)),
+  f.notas = linhas(bloco('ANOTAÇÕES', semHtml(c.description?.anotation)),
     bloco('OUTROS DADOS DO C.R.I.S.', linhas(c.proficiencies && `Proficiências: ${semHtml(c.proficiencies)}`, c.currentProtection && `Proteção: ${c.currentProtection}`, (c.resistances || resist) && `Resistências: ${[c.resistances, resist].filter(Boolean).join('; ')}`,
       textos(c.imunidades) && `Imunidades: ${textos(c.imunidades)}`, textos(c.vulnerabilidades) && `Vulnerabilidades: ${textos(c.vulnerabilidades)}`, `Bloqueio ${num(c.block)} · Esquiva ${num(c.evade)} · DT dos rituais ${num(c.ritualsDc)}`)));
 
@@ -196,20 +196,18 @@ let achados = []; // [{ dados, foto, ficha, proprios, conferir }] já convertido
 let erros = [];
 let busca = 0;    // procurar de novo (ou fechar) descarta a resposta da busca antiga
 
-function blocoFoto(c, retrato, i) {
-  const [principal, ...outras] = Object.entries(FOTOS).map(([campo, nome]) => [nome, urlFoto(c[campo])]);
-  const links = outras.filter(([, u]) => u);
-  if (!principal[1] && !links.length) return '';
-  return `${principal[1] ? `<div class="linha" style="flex-wrap:wrap;align-items:center"><img src="${esc(retrato || principal[1])}" alt="Foto do agente" referrerpolicy="no-referrer" style="width:72px;height:72px;object-fit:cover">
-    <div style="flex:1;min-width:200px">${retrato ? '<b>✓ Foto guardada na ficha.</b>' : '<b>Falta guardar a foto.</b> <small>O C.R.I.S. não deixa o site baixar: copie a imagem ao lado (botão direito ou toque longo) e clique em Colar, ou salve e escolha o arquivo.</small>'}
-    <div class="linha" style="margin-top:4px;flex-wrap:wrap"><button class="btn pequeno" data-acao="cris-foto-colar" data-i="${i}">Colar foto copiada</button><button class="btn pequeno" data-acao="cris-foto-arquivo" data-i="${i}">Escolher arquivo</button></div></div></div>` : ''}
-    ${links.length ? `<p class="apagado">Outras fotos no C.R.I.S. (abra e salve antes do dia 23, se quiser guardar): ${links.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${n}</a>`).join(' · ')}</p>` : ''}`;
+function blocoFoto(c, f, i) {
+  const fotos = Object.entries(FOTOS).map(([campo, estado]) => [estado, urlFoto(c[campo]), estado === 'retrato' ? f.retrato : f.fotos[estado]]).filter(([, u]) => u);
+  if (!fotos.length) return '';
+  return `${fotos.every(([, , guardada]) => guardada) ? '' : '<p class="apagado">O C.R.I.S. não deixa o site baixar as fotos: copie cada imagem (botão direito ou toque longo) e clique em Colar, ou salve e escolha o arquivo.</p>'}${fotos.map(([estado, u, guardada]) => `<div class="linha" style="flex-wrap:wrap;align-items:center;margin-top:6px"><a href="${esc(u)}" target="_blank" rel="noopener noreferrer"><img src="${esc(guardada || u)}" alt="Foto do agente: ${estado}" referrerpolicy="no-referrer" style="width:72px;height:72px;object-fit:cover"></a>
+    <div style="flex:1;min-width:200px"><b>${guardada ? '✓ Foto guardada na ficha' : 'Falta guardar a foto'}${estado === 'retrato' ? '' : `: ${estado}`}</b>
+    <div class="linha" style="margin-top:4px;flex-wrap:wrap"><button class="btn pequeno" data-acao="cris-foto-colar" data-i="${i}" data-estado="${estado}">Colar foto copiada</button><button class="btn pequeno" data-acao="cris-foto-arquivo" data-i="${i}" data-estado="${estado}">Escolher arquivo</button></div></div></div>`).join('')}`;
 }
 function cartaoAchado({ dados, ficha: f, proprios, conferir }, i) {
   const d = derivar(f), conta = [[f.poderes.length + f.paranormais.length + f.habilidadesProprias.length, 'poderes e habilidades além dos da classe e da origem'], [f.rituais.length, 'ritual(is)'], [f.armas.length, 'arma(s) e ataque(s)'], [f.protecoes.length + f.itens.length, 'item(ns)']];
   return `<div class="hab"><b>${esc(f.nome || 'Sem nome')}</b> <small class="apagado">${esc(CLASSES[f.classe].nome)} · ${esc(d.textoNivel)} · PV ${esc(d.atual.pv)}/${esc(d.pv)}</small>
     <p style="margin:4px 0">${conta.map(([n, t]) => `${n} ${t}`).join(' · ')}</p>
-    ${blocoFoto(dados, f.retrato, i)}
+    ${blocoFoto(dados, f, i)}
     ${proprios.length ? `<details><summary>${proprios.length} fora do catálogo: entra(m) como próprio(s)</summary><p class="apagado">${proprios.map(esc).join(' · ')}</p></details>` : ''}
     ${conferir.length ? `<p class="aviso-ocr"><b>Confira depois:</b> ${conferir.map(esc).join(' · ')}</p>` : ''}</div>`;
 }
@@ -232,9 +230,9 @@ export function abrirCopia(j) {
   if (!achados.length && !erros.length) erros.push('Esta cópia não tem nenhum agente.');
   mostrarResultado(htmlResultado());
 }
-async function anexarFoto(ctx, i, imagem) {
+async function anexarFoto(ctx, { i, estado }, imagem) {
   const a = achados[i]; if (!a || !imagem) return;
-  try { a.foto = a.ficha.retrato = await reduzirImagem(imagem); mostrarResultado(htmlResultado()); } catch (e) { ctx.avisar(e.message, true); }
+  try { const foto = await reduzirImagem(imagem); if (estado === 'retrato') a.foto = a.ficha.retrato = foto; else (a.fotos ||= {})[estado] = a.ficha.fotos[estado] = foto; mostrarResultado(htmlResultado()); } catch (e) { ctx.avisar(e.message, true); }
 }
 export const acoesCris = ctx => ({
   'cris-abrir': abrirJanela,
@@ -249,10 +247,10 @@ export const acoesCris = ctx => ({
     converter(r.filter(x => x.status === 'fulfilled').map(x => x.value));
     mostrarResultado(htmlResultado());
   },
-  'cris-foto-arquivo': async el => anexarFoto(ctx, Number(el.dataset.i), await escolherArquivo('image/png,image/jpeg,image/webp')),
+  'cris-foto-arquivo': async el => anexarFoto(ctx, el.dataset, await escolherArquivo('image/png,image/jpeg,image/webp')),
   'cris-foto-colar': async el => {
     try {
-      for (const item of await navigator.clipboard.read()) { const tipo = item.types.find(t => /^image\//.test(t)); if (tipo) return anexarFoto(ctx, Number(el.dataset.i), await item.getType(tipo)); }
+      for (const item of await navigator.clipboard.read()) { const tipo = item.types.find(t => /^image\//.test(t)); if (tipo) return anexarFoto(ctx, el.dataset, await item.getType(tipo)); }
       ctx.avisar('Não há imagem copiada. Copie a foto e tente de novo.', true);
     } catch { ctx.avisar('O navegador não deixou colar. Salve a foto e use Escolher arquivo.', true); }
   },

@@ -1,20 +1,21 @@
-import { registrarMaldições } from './amaldicoados.js?v=0.50';
-import { LIVROS_DIGITALIZADOS, NOME_DO_SITE, MODOS, CLASSES, ORIGEM } from './catalogo.js?v=0.50';
-import { aplicarContaminacao } from './contaminacao.js?v=0.50';
-import { ELEMENTOS_VISUAIS, aplicarElemento, aplicarAnimacoes, sistemaReduzMovimento, $, esc, avisar, htmlMantendoFoco, definir, inteiro, numero, baixarArquivo, escolherArquivo, imagemOpcional, sigilo, abertos } from './util.js?v=0.50';
-import { normalizar, derivar } from './regras.js?v=0.50';
-import { carregarFichas, salvarFichas, carregarElemento, salvarElemento, carregarAnimacoes, salvarAnimacoes, espacoUsado } from './armazenamento.js?v=0.50';
-import { telaCriador, novoRascunho, acoesCriador, campoCriador, problemasDoPasso } from './criador.js?v=0.50';
-import { telaFicha, acoesFicha, checksFicha, carregarTextos, filtrarRitualDesconhecido } from './fichaUI.js?v=0.50';
-import { telaMestre, acoesMestre, campoMestre, htmlFeed } from './mestre.js?v=0.50';
-import { mesa, quandoMesaMudar, quandoMostrar, quandoComando, quandoPedirFicha, enviarFicha, resumoFicha, acessoDoMestre, rolagemNaMesa, entrarMesa, sairDaMesa, voltarSeEstavaNaMesa, normalizarCodigo, abrirMesa, codigoGuardadoDoMestre } from './mesa.js?v=0.50';
-import { acoesCris, abrirCopia, TIPO_COPIA } from './cris.js?v=0.50';
-import { sofrerDano, recuperar, adicionarCondicao } from './combate.js?v=0.50';
-import { definirRaizModal, abrirModal, fecharModal, htmlHistorico, ouvintesRolagem, quandoMudar, limparHistorico, proxima, ultimaRolagem, resolverEfeitoRitual, rolarDanoUI, animacoesLigadas, ligarAnimacoes, danoMedioLigado, ligarDanoMedio } from './rolagem.js?v=0.50';
+import { registrarMaldições } from './amaldicoados.js?v=0.52';
+import { LIVROS_DIGITALIZADOS, NOME_DO_SITE, MODOS, CLASSES, ORIGEM } from './catalogo.js?v=0.52';
+import { aplicarContaminacao } from './contaminacao.js?v=0.52';
+import { ELEMENTOS_VISUAIS, aplicarElemento, aplicarAnimacoes, sistemaReduzMovimento, $, esc, avisar, htmlMantendoFoco, definir, inteiro, numero, baixarArquivo, escolherArquivo, imagemOpcional, sigilo, abertos } from './util.js?v=0.52';
+import { htmlEstiloDados, mudarEstiloDados, aplicarCorResultado } from './dados3d.js?v=0.52';
+import { normalizar, derivar, fotoDoEstado } from './regras.js?v=0.52';
+import { carregarFichas, salvarFichas, carregarElemento, salvarElemento, carregarAnimacoes, salvarAnimacoes, espacoUsado } from './armazenamento.js?v=0.52';
+import { telaCriador, novoRascunho, acoesCriador, campoCriador, problemasDoPasso } from './criador.js?v=0.52';
+import { telaFicha, acoesFicha, checksFicha, carregarTextos, filtrarRitualDesconhecido } from './fichaUI.js?v=0.52';
+import { telaMestre, acoesMestre, campoMestre, htmlFeed } from './mestre.js?v=0.52';
+import { mesa, quandoMesaMudar, quandoMostrar, quandoComando, quandoPedirFicha, enviarFicha, resumoFicha, acessoDoMestre, rolagemNaMesa, entrarMesa, sairDaMesa, voltarSeEstavaNaMesa, normalizarCodigo, abrirMesa, codigoGuardadoDoMestre } from './mesa.js?v=0.52';
+import { acoesCris, abrirCopia, TIPO_COPIA } from './cris.js?v=0.52';
+import { sofrerDano, recuperar, adicionarCondicao } from './combate.js?v=0.52';
+import { definirRaizModal, abrirModal, fecharModal, htmlHistorico, ouvintesRolagem, quandoMudar, limparHistorico, proxima, ultimaRolagem, resolverEfeitoRitual, rolarDanoUI, animacoesLigadas, ligarAnimacoes, danoMedioLigado, ligarDanoMedio } from './rolagem.js?v=0.52';
 // app.js — o "maestro": estado, rotas (#/…), desenhar a tela e distribuir os cliques.
 // Ciclo (igual ao Arcana): estado → render() → clique em [data-acao] → muda o estado → salva → render().
 
-export const VERSAO = '0.50';
+export const VERSAO = '0.52';
 const estado = {
   fichas: carregarFichas(),
   rota: { tela: 'inicio' },
@@ -34,7 +35,7 @@ let buscaLivroDigital = '';
 async function abrirLivroDigital(id, pagina=1) {
   if (!LIVROS_DIGITALIZADOS.some(v=>v.id===id)) return;
   try {
-    const resp = await fetch('dados/biblioteca/'+id+'.json?v=0.50', {cache:'no-cache'});
+    const resp = await fetch('dados/biblioteca/'+id+'.json?v=0.52', {cache:'no-cache'});
     if (!resp.ok) throw new Error('Não foi possível carregar esta transcrição.');
     livroDigital = await resp.json(); paginaDigital = Math.min(Math.max(1, Number(pagina)||1),livroDigital.paginas.length); buscaLivroDigital = '';
     render();
@@ -45,11 +46,11 @@ async function abrirLivroDigital(id, pagina=1) {
 }
 
 async function carregarSuplementos(){
-  try { const r=await fetch('dados/suplementos.json?v=0.50'); if(r.ok) SUPLEMENTOS=await r.json(); } catch(e){ console.warn('Suplementos não disponíveis',e); }
+  try { const r=await fetch('dados/suplementos.json?v=0.52'); if(r.ok) SUPLEMENTOS=await r.json(); } catch(e){ console.warn('Suplementos não disponíveis',e); }
 }
 async function carregarReferenciasSAH(){
   try {
-    const r = await fetch('dados/sah_referencias.json?v=0.50', {cache:'no-cache'});
+    const r = await fetch('dados/sah_referencias.json?v=0.52', {cache:'no-cache'});
     if(r.ok) SAH_REF = await r.json();
   } catch(e){ console.warn('Índice do Sobrevivendo ao Horror não disponível', e); }
 }
@@ -197,8 +198,8 @@ function listaAgentes() {
   <div class="titulo-secao"><h1 class="faixa">Agentes</h1>
     <div class="linha"><a class="btn sangue" href="#/novo" data-acao="novo-agente">+ Novo agente</a><button class="btn" data-acao="importar">Importar</button><button class="btn" data-acao="cris-abrir">Importar do C.R.I.S.</button>${fs.length ? '<button class="btn fantasma" data-acao="exportar-todos">Exportar todos</button>' : ''}</div></div>
     ${fs.length ? `<div class="lista-fichas">${fs.map(f => {
-      const d = derivar(f);
-      return `<a class="ficha-cartao" href="#/agente/${esc(f.id)}"><span class="mini" style="${f.retrato ? `background-image:url(${esc(f.retrato)})` : ''}">${f.retrato ? '' : esc((f.nome || '?')[0].toUpperCase())}</span>
+      const d = derivar(f), foto = fotoDoEstado(f, d);
+      return `<a class="ficha-cartao" href="#/agente/${esc(f.id)}"><span class="mini" style="${foto ? `background-image:url(${esc(foto)})` : ''}">${foto ? '' : esc((f.nome || '?')[0].toUpperCase())}</span>
         <span><b>${esc(f.nome || 'Sem nome')}</b><br><small>${esc(CLASSES[f.classe].nome)} · ${esc(ORIGEM[f.origem]?.nome || f.origemPropria?.nome || '—')}</small><br>
         <small class="dossie-txt">${esc(d.textoNivel)} · PV ${d.atual.pv}/${d.pv}${d.pd ? ` · PD ${d.atual.pd}/${d.pdMax}` : ` · PE ${d.atual.pe}/${d.pe} · SAN ${d.atual.san}/${d.san}`}</small><br>
         <span class="etiqueta ${f.modo === 'sah' ? 'sah' : 'lr'}" style="margin-top:4px">${esc(MODOS[f.modo].nome)}</span>
@@ -259,7 +260,7 @@ function sobre() {
     <p>As descrições de rituais e habilidades localizadas nos arquivos enviados foram transcritas para consulta pessoal. Os itens não localizados estão indicados como pendentes. Verifique o livro oficial para confirmar diagramação, tabelas e regras adicionais. A publicação pública de textos integrais pode exigir autorização dos titulares.</p>
     <div class="so-celular aparencia">${escolhaElemento()}${botaoAnimacoes()}</div>
     <h3 class="titulo-vermelho">Imagens</h3><p>Você pode colocar imagens suas na pasta <span class="dossie-txt">assets/imagens/</span> do site (veja o LEIA-ME de lá): <span class="dossie-txt">capa.jpg</span>, <span class="dossie-txt">classe-combatente.jpg</span>, <span class="dossie-txt">origem-academico.jpg</span> etc. Se o arquivo existir, ele aparece; se não, o espaço some.</p>
-    <h3 class="titulo-vermelho">Dados 3D</h3><label class="check"><input type="checkbox" data-acao-check="animacoes" ${animacoesLigadas() ? 'checked' : ''}> <span>Mostrar a animação dos dados 3D</span></label>
+    <h3 class="titulo-vermelho">Dados 3D</h3><label class="check"><input type="checkbox" data-acao-check="animacoes" ${animacoesLigadas() ? 'checked' : ''}> <span>Mostrar a animação dos dados 3D</span></label>${htmlEstiloDados()}
     <h3 class="titulo-vermelho">Dano médio</h3><label class="check"><input type="checkbox" data-acao-check="dano-medio" ${danoMedioLigado() ? 'checked' : ''}> <span>Usar o dano médio em vez de rolar (dano, cura e efeitos). Os testes de d20 continuam rolando.</span></label>
     <h3 class="titulo-vermelho">Elementos</h3><p>${[['sangue', '#c8141f', 'Sangue'], ['morte', '#8d8d8d', 'Morte'], ['conhecimento', '#d9a521', 'Conhecimento'], ['energia', '#a64dff', 'Energia'], ['medo', '#f2efe8', 'Medo']].map(([id, cor, n]) => `<span class="etiqueta" style="border-color:${cor}">${sigilo(id, cor)} ${n}</span>`).join(' ')}</p>
     <p class="apagado" style="font-size:.88rem">Os sigilos, o círculo ritual e as pinceladas deste site são desenhos originais, não os símbolos oficiais.</p></section></div>`;
@@ -289,8 +290,8 @@ function render() {
   else if (r.tela === 'sobre') corpo = sobre();
   else corpo = inicio();
   const fichaVisual = r.tela === 'ficha' ? ctx.fichaAtual() : null;
-  aplicarContaminacao(fichaVisual, estado.elemento, raizContaminacao);
   htmlMantendoFoco(app, `${topo()}<div class="area-trabalho">${barraContexto()}<main id="conteudo" tabindex="-1">${corpo}</main><footer class="rodape">${NOME_DO_SITE} v${VERSAO} · projeto pessoal de Thiago Silva · ferramenta de fãs para Ordem Paranormal RPG · salvo só neste navegador</footer>${bandeja()}</div>`);
+  aplicarContaminacao(fichaVisual, estado.elemento, raizContaminacao);
 }
 quandoMudar(() => { if (estado.historicoAberto) render(); });
 
@@ -372,6 +373,7 @@ function aoEditar(ev, final) {
     }
     return;
   }
+  if (el.dataset.estiloDados) { if (final) { mudarEstiloDados(el.dataset.estiloDados, el.value); render(); } return; }
   if (el.dataset.acaoCheck) { if (final) checks[el.dataset.acaoCheck]?.(el, ev); return; }
   if (el.dataset.limiteItem != null) { // limites de itens por categoria (editados à mão)
     if (!final) return; const f = ctx.fichaAtual(); if (!f) return; const d = derivar(f);
@@ -442,6 +444,7 @@ document.addEventListener('change', ev => aoEditar(ev, true));
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('#modal-raiz').firstChild) fecharModal(); });
 
 // ---------- Início ----------
+aplicarCorResultado();
 estado.rota = lerRota();
 if (estado.rota.tela === 'novo') estado.criador = novoRascunho();
 if (estado.rota.tela === 'acervo' && estado.rota.livro) abrirLivroDigital(estado.rota.livro, estado.rota.pagina);

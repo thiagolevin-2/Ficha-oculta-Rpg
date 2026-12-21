@@ -1,10 +1,10 @@
-import { sofrerDano, resolverCondicoesDoTurno, iniciarTurno, encerrarTurno, fimDeCena, d as dado, rolarTeste } from './combate.js?v=0.50';
-import { ELEMENTOS, ATRIBUTOS, CONDICOES, EVENTOS_INVESTIGACAO, CLASSES, LIVROS_DIGITALIZADOS } from './catalogo.js?v=0.50';
-import { temPeso, derivar, normalizar } from './regras.js?v=0.50';
-import { carregarMestre, salvarMestre } from './armazenamento.js?v=0.50';
-import { esc, uid, inteiro, semAcento, sigilo, baixarArquivo, escolherArquivo, comSinal, reduzirImagem, abertos, botaoAbrir, recolhida } from './util.js?v=0.50';
-import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.50';
-import { mesa, abrirMesa, fecharMesa, publicarIniciativa, comandoParaJogador, linkConvite, mostrarAosJogadores, imagemValida } from './mesa.js?v=0.50';
+import { sofrerDano, resolverCondicoesDoTurno, iniciarTurno, encerrarTurno, fimDeCena, d as dado, rolarTeste, textoTeste, registrarVirada, desfazerVirada } from './combate.js?v=0.52';
+import { ELEMENTOS, ATRIBUTOS, CONDICOES, EVENTOS_INVESTIGACAO, CLASSES, LIVROS_DIGITALIZADOS } from './catalogo.js?v=0.52';
+import { temPeso, derivar, normalizar, fotoDoEstado } from './regras.js?v=0.52';
+import { carregarMestre, salvarMestre } from './armazenamento.js?v=0.52';
+import { esc, uid, inteiro, semAcento, sigilo, baixarArquivo, escolherArquivo, comSinal, reduzirImagem, abertos, botaoAbrir, recolhida } from './util.js?v=0.52';
+import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.52';
+import { mesa, abrirMesa, fecharMesa, publicarIniciativa, comandoParaJogador, linkConvite, mostrarAosJogadores, imagemValida } from './mesa.js?v=0.52';
 // ═══════════ bestiario ═══════════
 // Fichas de referência. As habilidades de texto são resolvidas pelo mestre.
 export const AMEACAS_BASE = [
@@ -63,7 +63,7 @@ export function definirBestiario(lista) { BESTIARIO = lista.map(preparar); retur
 export async function carregarBestiario() {
   if (BESTIARIO) return BESTIARIO;
   let lista = [];
-  const partes = await Promise.all(ARQUIVOS_BESTIARIO.map(async n => { try { const r = await fetch(`dados/${n}.json?v=0.50`); return r.ok ? await r.json() : []; } catch (e) { console.warn('Bestiário indisponível', n, e); return []; } }));
+  const partes = await Promise.all(ARQUIVOS_BESTIARIO.map(async n => { try { const r = await fetch(`dados/${n}.json?v=0.52`); return r.ok ? await r.json() : []; } catch (e) { console.warn('Bestiário indisponível', n, e); return []; } }));
   lista = partes.flat();
   return definirBestiario(lista);
 }
@@ -276,39 +276,84 @@ function abaMesa() {
   <section class="painel"><h2 class="faixa">Feed da mesa</h2>${htmlFeed(mesa.feed, { mestre: true })}</section></div>`;
 }
 
+// Quem está aberto ao lado da iniciativa: null = segue a vez; '-' = ninguém
+let escolhido = null;
+// shortcut: o "Voltar turno" vale até recarregar a página (até 20 turnos); guardar no navegador se fizer falta
+let turnos = [];
+const ehAmeaca = p => p.tipo === 'ameaca' || p.tipo === 'npc';
+const abertoNoCombate = () => { const c = mestre.combate; return escolhido === '-' ? -1 : Math.max(c.participantes.findIndex(p => p.uid === escolhido), escolhido ? -1 : c.ativo ? c.vez : -1); };
+// Junta o participante com os números vivos: ficha deste navegador, jogador da mesa ou ameaça
+function participanteVivo(p, fichas) {
+  if (p.tipo === 'jogador') {
+    const j = mesa.jogadores[p.ref];
+    return { ...p, nome: j?.nome || p.nome, pv: j?.pv ?? p.pv, pvMax: j?.pvMax ?? p.pvMax, condicoes: j?.condicoes || [], online: !!j?.online,
+      recursos: !j ? [] : j.pd != null ? [['PD', j.pd, j.pdMax]] : [['PE', j.pe, j.peMax], ['SAN', j.san, j.sanMax]] };
+  }
+  const ficha = p.tipo === 'agente' && p.ref ? fichas.find(f => f.id === p.ref) : null;
+  if (!ficha) return { ...p, condicoes: p.condicoes || [], recursos: [], imagem: ehAmeaca(p) ? (npcPorId(p.ref) || fichaDe(p.ref))?.imagem : '' };
+  const d = derivar(ficha);
+  return { ...p, nome: ficha.nome || p.nome, pv: d.atual.pv, pvMax: d.pv, condicoes: ficha.condicoes, imagem: fotoDoEstado(ficha, d),
+    recursos: d.pd ? [['PD', d.atual.pd, d.pdMax]] : [['PE', d.atual.pe, d.pe], ['SAN', d.atual.san, d.san]] };
+}
+const CORES_RECURSO = { PV: 'var(--pv)', PE: 'var(--pe)', SAN: 'var(--san)', PD: 'var(--pd)' };
+function linhaIniciativa(p, i, vez, aberto) {
+  const conds = p.condicoes.map(id => CONDICOES.find(c => c.id === id)?.nome || id);
+  const tipo = p.tipo === 'agente' ? 'agente' : p.tipo === 'npc' ? 'NPC' : p.tipo === 'jogador' ? `jogador ${p.online ? '<span class="online-sim">● online</span>' : '<span class="online-nao">○ offline</span>'}` : 'ameaça';
+  return `<div class="ini-linha${vez ? ' vez' : ''}${p.pv <= 0 ? ' caido' : ''}${aberto ? ' aberta' : ''}">
+    <input type="number" class="ini" data-m-part="${i}.ini" id="mp-ini-${i}" value="${p.ini ?? ''}" placeholder="—" aria-label="Iniciativa de ${esc(p.nome)}">
+    <button class="ini-quem" data-acao="m-escolher" data-uid="${esc(p.uid)}" aria-expanded="${aberto}">${p.imagem ? `<img src="${esc(p.imagem)}" alt="">` : ''}<span class="ini-dados"><span class="ini-nome"><b>${esc(p.nome)}</b> <small class="apagado">${tipo}</small>${ehAmeaca(p) ? ` <small class="etiqueta">${estadoPV(p)}</small>` : ''}</span>
+      <span class="ini-recursos">${[['PV', p.pv, p.pvMax], ...p.recursos].map(([n, v, max]) => `<span><small>${n} <b>${esc(v)}</b>/${esc(max)}</small>${barra(v, max, CORES_RECURSO[n])}</span>`).join('')}</span>
+      ${conds.length || p.nota ? `<small class="ini-conds">${[...conds, p.nota].filter(Boolean).map(esc).join(' · ')}</small>` : ''}</span></button>
+    <div class="ini-botoes">${ehAmeaca(p) && fichaDe(p.ref)?.ataques.length ? `<button class="icone-btn" data-acao="m-atacar-alvo" data-i="${i}" aria-label="Atacar um alvo" title="Atacar um alvo">🎯</button>` : ''}<button class="icone-btn" data-acao="m-tirar" data-i="${i}" aria-label="Tirar ${esc(p.nome)} do combate">✕</button></div>
+    ${aberto ? `<div class="ini-controles">
+      <div class="linha"><input type="number" min="0" id="mp-q-${i}" placeholder="qtd" aria-label="Quantidade"><button class="btn pequeno" data-acao="m-dano" data-i="${i}" data-s="-1">Dano</button><button class="btn pequeno" data-acao="m-dano" data-i="${i}" data-s="1">Cura</button>
+      ${p.tipo === 'jogador' ? '' : `<label class="ini-pv"><small>PV</small><input type="number" data-m-part="${i}.pv" id="mp-pv-${i}" value="${esc(p.pv)}" aria-label="PV de ${esc(p.nome)}"></label>`}
+      <button class="btn pequeno" data-acao="m-condicoes" data-i="${i}">Condições</button><button class="btn pequeno so-estreito" data-acao="m-ficha" data-i="${i}">👁 Ficha</button></div>
+      <input data-m-part="${i}.nota" id="mp-nota-${i}" value="${esc(p.nota)}" placeholder="anotação…" aria-label="Anotação"></div>` : ''}
+  </div>`;
+}
+// Ficha pronta para rolar de quem está aberto (painel ao lado no computador, janela no celular)
+function fichaNoCombate(p, i, fichas) {
+  if (p.tipo === 'jogador') { const j = mesa.jogadores[p.ref]; return j ? `${cartaoJogador(p.ref, j, i)}<p class="apagado">As perícias e os ataques ficam na ficha do jogador, que rola do navegador dele.</p>` : '<p class="apagado">Este jogador não está na mesa agora.</p>'; }
+  if (ehAmeaca(p)) {
+    const a = fichaDe(p.ref), n = npcPorId(p.ref); if (!a) return '<p class="apagado">A ficha desta ameaça foi apagada.</p>';
+    return `<div class="ameaca-bloco no-combate"><div class="npc-topo">${retratoMini(n?.imagem || a.imagem, a.nome)}<p class="apagado">${n ? esc(n.ocupacao || 'NPC') : `${esc(a.tipo)} · ${esc(elNome(a))} · ${esc(a.tamanho)} · VD ${a.vd}`}</p></div>
+      ${blocoNumeros(a, { pericias: n?.pericias || [] })}${textoLongo('Habilidades e ações', a.habilidades)}
+      ${a.enigma ? `<p class="linha-stat"><b>Enigma de medo</b>${esc(a.enigma)}</p>` : ''}${textoLongo('Descrição', n ? n.aparencia : a.descricao)}</div>`;
+  }
+  const f = fichas.find(x => x.id === p.ref); if (!f) return '<p class="apagado">Entrou só pelo nome: não tem ficha.</p>';
+  const d = derivar(f), rol = (extra, rotulo, dis = '') => `<button class="rolavel" data-acao="m-agente-rolar" data-id="${esc(f.id)}" ${extra} ${dis ? 'disabled' : ''}><span class="d">${rotulo}</span></button>`;
+  const per = l => `<p class="linha-stat">${l.map(x => rol(`data-pericia="${x.id}"`, `${esc(x.nome)} ${textoTeste(x.dados, x.bonus)}`)).join(' ')}</p>`;
+  const treinadas = d.pericias.filter(x => (f.pericias[x.id] || 0) > 0 && !x.bloqueada), outras = d.pericias.filter(x => !(f.pericias[x.id] > 0) && !x.bloqueada);
+  return `<div class="ameaca-bloco no-combate"><p class="apagado">${esc(CLASSES[f.classe]?.nome || '')} · ${esc(d.textoNivel)}</p>
+    <div class="numeros-chave" style="margin:10px 0"><div class="chave"><b>${d.defesa}</b><span>Defesa</span></div><div class="chave"><b>${d.esquivaTotal ?? '—'}</b><span>Esquiva</span></div><div class="chave"><b>${d.desl}m</b><span>Desloc.</span></div></div>
+    <p class="linha-stat"><b>Atributos</b>${ATRIBUTOS.map(x => `${x.sigla} ${d.atributosEfetivos[x.id]}`).join(' · ')}</p>
+    ${d.ataques.map((x, k) => `<p class="linha-stat"><b>${esc(x.nome)}</b>${rol(`data-ataque="${k}"`, textoTeste(x.dados, x.bonus), x.bloqueadaTamanho)} ${rol(`data-dano="${k}"`, esc(x.formula))}</p>`).join('')}
+    <h4 class="titulo-vermelho">Perícias treinadas</h4>${treinadas.length ? per(treinadas) : '<p class="apagado">Nenhuma.</p>'}
+    <details class="texto-livro-box"><summary>Outras perícias</summary>${per(outras)}</details>
+    <p class="apagado">Rola sem gastar PE nem munição. Para isso, <a href="#/agente/${esc(f.id)}">abra a ficha</a>.</p></div>`;
+}
 function abaCombate(fichas) {
-  const c = mestre.combate;
-  const ordem = c.participantes.map(p => {
-    if (p.tipo === 'jogador') { const j = mesa.jogadores[p.ref]; return { ...p, nome: j?.nome || p.nome, pv: j?.pv ?? p.pv, pvMax: j?.pvMax ?? p.pvMax, condicoes: j?.condicoes || [], online: !!j?.online }; }
-    const ficha = p.tipo === 'agente' && p.ref ? fichas.find(f => f.id === p.ref) : null;
-    if (!ficha) return { ...p, condicoes: p.condicoes || [] };
-    const d = derivar(ficha);
-    return { ...p, nome: ficha.nome || p.nome, pv: d.atual.pv, pvMax: d.pv, condicoes: ficha.condicoes };
-  });
-  return `<div class="grade c2" style="grid-template-columns:minmax(0,2fr) minmax(260px,1fr)">
-  <section class="painel">${c.encontro ? `<p class="encontro-atual">⚔ Encontro: <b>${esc(c.encontro.nome)}</b></p>` : ''}<div class="titulo-secao"><h2 class="faixa">Rodada ${c.rodada}</h2>
-    <div class="linha" style="flex-wrap:wrap"><button class="btn pequeno" data-acao="m-puxar">+ Puxar jogadores</button>${c.participantes.length ? '<button class="btn pequeno" data-acao="m-area">💥 Dano/condição em vários</button>' : ''}<button class="btn pequeno" data-acao="m-rolar-ini">Rolar iniciativa das ameaças</button><button class="btn pequeno" data-acao="m-ordenar">Ordenar</button><button class="btn pequeno sangue" data-acao="m-proximo">${c.ativo ? 'Próximo turno →' : 'Iniciar turnos'}</button></div></div>
-    ${ordem.length ? `<div class="iniciativa">${ordem.map((p, i) => `<div class="ini-linha ${i === c.vez ? 'vez' : ''} ${p.pv <= 0 ? 'caido' : ''}">
-      <input type="number" class="ini" data-m-part="${i}.ini" id="mp-ini-${i}" value="${p.ini ?? ''}" placeholder="—" aria-label="Iniciativa de ${esc(p.nome)}">
-      <div><b>${esc(p.nome)}</b> <small class="apagado">${p.tipo === 'agente' ? 'agente' : p.tipo === 'npc' ? 'NPC' : p.tipo === 'jogador' ? `jogador ${p.online ? '<span class="online-sim">● online</span>' : '<span class="online-nao">○ offline</span>'}` : 'ameaça'}</small>
-        <div class="linha" style="gap:6px;margin-top:4px"><span class="dossie-txt">PV</span><input type="number" style="width:80px" data-m-part="${i}.pv" id="mp-pv-${i}" value="${esc(p.pv)}" aria-label="PV de ${esc(p.nome)}"><span class="apagado">/ ${esc(p.pvMax)}</span>
-        <input type="number" style="width:70px" id="mp-q-${i}" placeholder="qtd" aria-label="Quantidade"><button class="btn pequeno" data-acao="m-dano" data-i="${i}" data-s="-1">Dano</button><button class="btn pequeno" data-acao="m-dano" data-i="${i}" data-s="1">Cura</button>
-        ${p.tipo === 'ameaca' || p.tipo === 'npc' ? `<span class="etiqueta">${estadoPV(p)}</span>` : ''}</div>
-        ${p.condicoes ? `<button class="btn pequeno" data-acao="m-condicoes" data-i="${i}">Condições</button> <small>${p.condicoes.map(id => esc(CONDICOES.find(c => c.id === id)?.nome || id)).join(' · ')}</small>` : ''}
-        <input data-m-part="${i}.nota" id="mp-nota-${i}" value="${esc(p.nota)}" placeholder="condições, anotações…" style="margin-top:4px;min-height:30px;font-size:.9rem" aria-label="Anotação"></div>
-      <div class="linha" style="flex-direction:column;gap:2px">${(p.tipo === 'ameaca' || p.tipo === 'npc') && fichaDe(p.ref)?.ataques.length ? `<button class="icone-btn" data-acao="m-atacar-alvo" data-i="${i}" aria-label="Atacar um alvo" title="Atacar um alvo">🎯</button>` : ''}${p.tipo === 'ameaca' || p.tipo === 'npc' ? `<button class="icone-btn" data-acao="m-ver" data-ref="${esc(p.ref)}" aria-label="Ver ficha">👁</button>` : ''}<button class="icone-btn" data-acao="m-tirar" data-i="${i}" aria-label="Tirar do combate">✕</button></div>
-    </div>`).join('')}</div>` : '<p class="vazio">Ninguém no combate. Use o painel Adicionar para pôr agentes e ameaças.</p>'}
+  const c = mestre.combate, ordem = c.participantes.map(p => participanteVivo(p, fichas)), aberto = abertoNoCombate();
+  const ams = c.participantes.filter(p => p.tipo === 'ameaca').map(p => ameacaPorId(p.ref)).filter(Boolean);
+  return `<div class="grade c2 combate-mestre" style="grid-template-columns:minmax(0,3fr) minmax(300px,2fr)">
+  <section class="painel">${c.encontro ? `<p class="encontro-atual">⚔ Encontro: <b>${esc(c.encontro.nome)}</b></p>` : ''}<div class="titulo-secao"><h2 class="faixa">Rodada ${c.rodada}</h2>${ams.length ? `<span class="etiqueta" title="Soma do VD das ameaças neste combate">VD total ${somaVd(ams.map(a => [a, 1]))}</span>` : ''}
+    <div class="linha turnos"><button class="btn pequeno" data-acao="m-voltar" ${turnos.length ? '' : 'disabled'}>← Voltar turno</button><button class="btn pequeno sangue" data-acao="m-proximo">${c.ativo ? 'Próximo turno →' : 'Iniciar turnos'}</button></div></div>
+    <div class="linha" style="flex-wrap:wrap;gap:6px;margin-bottom:10px"><button class="btn pequeno" data-acao="m-puxar">+ Puxar jogadores</button>${ordem.length ? '<button class="btn pequeno" data-acao="m-area">💥 Dano/condição em vários</button>' : ''}<button class="btn pequeno" data-acao="m-rolar-ini">Rolar iniciativa das ameaças</button><button class="btn pequeno" data-acao="m-ordenar">Ordenar</button></div>
+    ${ordem.length ? `<div class="iniciativa">${ordem.map((p, i) => linhaIniciativa(p, i, i === c.vez, i === aberto)).join('')}</div>` : '<p class="vazio">Ninguém no combate. Use o painel Adicionar para pôr agentes e ameaças.</p>'}
     ${ordem.length ? '<div class="linha fim" style="margin-top:10px"><button class="btn pequeno perigo" data-acao="m-encerrar">Encerrar combate</button></div>' : ''}
   </section>
-  <section class="painel"><h2 class="faixa">Adicionar</h2>
+  <div class="combate-lado" data-guardar-rolagem="combate-lado">
+  ${ordem.length ? `<section class="painel ficha-lado"><div class="titulo-secao"><h2 class="faixa">${aberto >= 0 ? esc(ordem[aberto].nome) : 'Ficha'}</h2></div>${aberto >= 0 ? fichaNoCombate(ordem[aberto], aberto, fichas) : '<p class="apagado">Clique em alguém da iniciativa para abrir a ficha aqui.</p>'}</section>` : ''}
+  <details class="painel combate-adicionar" data-guardar-aberto="combate-adicionar" ${ordem.length ? '' : 'open'}><summary><span class="faixa">Adicionar</span></summary>
     ${mesa.papel === 'mestre' && Object.keys(mesa.jogadores).length ? `<h3 class="titulo-vermelho">Jogadores da mesa online</h3>${Object.entries(mesa.jogadores).map(([peer, j]) => `<button class="btn pequeno" style="margin:2px" data-acao="m-add-jogador" data-peer="${esc(peer)}" ${c.participantes.some(p => p.tipo === 'jogador' && p.ref === peer) ? 'disabled' : ''}>+ ${esc(j.nome)}${j.online ? '' : ' (offline)'}</button>`).join('')}` : ''}
     <h3 class="titulo-vermelho">Agentes deste navegador</h3>
     ${fichas.length ? fichas.map(f => `<button class="btn pequeno" style="margin:2px" data-acao="m-add-agente" data-id="${f.id}">+ ${esc(f.nome || 'Sem nome')}</button>`).join('') : '<p class="apagado">Nenhuma ficha salva aqui. Também dá para adicionar pelo nome:</p>'}
     <div class="linha" style="margin-top:6px"><input id="m-nome-livre" placeholder="Nome do jogador/NPC" aria-label="Nome"><button class="btn pequeno" data-acao="m-add-livre">+</button></div>
     <h3 class="titulo-vermelho">Ameaças</h3>
-    ${mestre.ameacas.length ? mestre.ameacas.map(a => `<button class="btn pequeno el-${a.elemento || 'nenhum'}" style="margin:2px;border-color:var(--el)" data-acao="m-add-ameaca" data-id="${a.id}">${a.elemento ? sigilo(a.elemento, 'var(--el)') : ''} ${esc(a.nome)}</button>`).join('') : '<p class="apagado">Crie ameaças na aba Ameaças.</p>'}
+    ${mestre.ameacas.length ? mestre.ameacas.map(a => `<button class="btn pequeno el-${a.elemento || 'nenhum'}" style="margin:2px;border-color:var(--el)" data-acao="m-add-ameaca" data-id="${a.id}">${a.elemento ? sigilo(a.elemento, 'var(--el)') : ''} ${esc(a.nome)} <small class="apagado">VD ${a.vd}</small></button>`).join('') : '<p class="apagado">Crie ameaças na aba Ameaças.</p>'}
     ${mestre.npcs.some(n => n.combate) ? `<h3 class="titulo-vermelho">NPCs</h3>${mestre.npcs.filter(n => n.combate).map(n => `<button class="btn pequeno" style="margin:2px" data-acao="m-add-npc" data-id="${n.id}">+ ${esc(n.nome)}</button>`).join('')}` : ''}
-  </section></div>`;
+  </details></div></div>`;
 }
 // ---------- Janelas flutuantes do Escudo ----------
 const itensBusca = () => [
@@ -387,6 +432,8 @@ function formHomebrew(h) {
 
 // ---------- Encontros ----------
 const ameacaPorId = id => mestre.ameacas.find(a => a.id === id);
+const somaVd = pares => pares.reduce((t, [a, qtd]) => t + a.vd * qtd, 0);
+const vdDoFormulario = () => somaVd([...document.querySelectorAll('[data-enc-am],[data-enc-iam]')].map(i => [ameacaPorId(i.dataset.encAm || i.dataset.encIam), inteiro(i.value, 0, 20, 0)]).filter(([a]) => a));
 function abaEncontros() {
   return `<div class="linha" style="margin-bottom:12px;flex-wrap:wrap"><button class="btn sangue" data-acao="m-enc-novo">+ Novo encontro</button>${mestre.combate.encontro ? `<span class="etiqueta">Em andamento: ${esc(mestre.combate.encontro.nome)}</span>` : ''}</div>
   ${mestre.encontros.length ? `<div class="grade c2">${mestre.encontros.map(e => {
@@ -394,7 +441,7 @@ function abaEncontros() {
     return `<article class="ameaca-bloco encontro${mestre.combate.encontro?.id === e.id ? ' ativo' : ''}">
       <div class="titulo-secao"><h3>${esc(e.nome)}</h3>${e.local ? `<span class="etiqueta">📍 ${esc(e.local)}</span>` : ''}</div>
       ${e.descricao ? `<p style="white-space:pre-wrap;margin:6px 0">${esc(e.descricao)}</p>` : ''}
-      <p class="linha-stat"><b>Ameaças</b>${am.length ? am.map(x => `${esc(x.a.nome)}${x.qtd > 1 ? ` ×${x.qtd}` : ''} <small class="apagado">(VD ${x.a.vd})</small>`).join(' · ') : '<span class="apagado">nenhuma</span>'}</p>
+      <p class="linha-stat"><b>Ameaças</b>${am.length ? am.map(x => `${esc(x.a.nome)}${x.qtd > 1 ? ` ×${x.qtd}` : ''} <small class="apagado">(VD ${x.a.vd})</small>`).join(' · ') + ` · <b class="vd-total">VD total ${somaVd(am.map(x => [x.a, x.qtd]))}</b>` : '<span class="apagado">nenhuma</span>'}</p>
       ${npcs.length ? `<p class="linha-stat"><b>NPCs</b>${npcs.map(n => esc(n.nome)).join(' · ')}</p>` : ''}
       ${e.notas ? `<p class="linha-stat" style="white-space:pre-wrap"><b>Notas</b>${esc(e.notas)}</p>` : ''}
       <div class="linha fim" style="margin-top:8px;flex-wrap:wrap"><button class="btn pequeno sangue" data-acao="m-enc-iniciar" data-id="${e.id}">▶ Iniciar encontro</button><button class="btn pequeno" data-acao="m-enc-editar" data-id="${e.id}">Editar</button><button class="btn pequeno" data-acao="m-enc-duplicar" data-id="${e.id}">Duplicar</button><button class="btn pequeno perigo" data-acao="m-enc-apagar" data-id="${e.id}">Apagar</button></div>
@@ -404,7 +451,7 @@ function formEncontro(e) {
   const qtd = id => e.ameacas.find(a => a.ref === id)?.qtd || 0;
   return `<div class="grade c2"><label class="campo"><span>Nome do encontro</span><input id="enc-nome" value="${esc(e.nome)}" autofocus></label><label class="campo"><span>Local</span><input id="enc-local" value="${esc(e.local)}"></label></div>
     <label class="campo"><span>Descrição (o que acontece)</span><textarea id="enc-descricao">${esc(e.descricao)}</textarea></label>
-    <h3 class="titulo-vermelho">Ameaças (quantidade)</h3>
+    <h3 class="titulo-vermelho">Ameaças (quantidade) <span class="etiqueta">VD total <b id="enc-vd">${somaVd(e.ameacas.map(x => [ameacaPorId(x.ref), x.qtd]).filter(([a]) => a))}</b></span></h3>
     ${mestre.ameacas.length ? `<div class="grade c2">${mestre.ameacas.map(a => `<label class="linha enc-linha"><input type="number" min="0" max="20" style="width:64px" data-enc-am="${a.id}" value="${qtd(a.id)}" aria-label="Quantidade de ${esc(a.nome)}"><span>${esc(a.nome)} <small class="apagado">VD ${a.vd} · ${a.pv} PV</small></span></label>`).join('')}</div>` : '<p class="apagado">Crie ameaças na aba Ameaças (ou pelo Bestiário) para colocar aqui.</p>'}
     ${mestre.npcs.some(n => n.combate) ? `<h3 class="titulo-vermelho">NPCs</h3><div class="grade c2">${mestre.npcs.filter(n => n.combate).map(n => `<label class="check"><input type="checkbox" data-enc-npc="${n.id}" ${e.npcs.includes(n.id) ? 'checked' : ''}><span>${esc(n.nome)}</span></label>`).join('')}</div>` : ''}
     <label class="campo" style="margin-top:8px"><span>Notas do mestre</span><textarea id="enc-notas" placeholder="Táticas das ameaças, gatilhos, recompensas…">${esc(e.notas)}</textarea></label>
@@ -910,19 +957,22 @@ export function acoesMestre(ctx) {
     'm-add-ameaca': el => { adicionarAmeaca(el.dataset.id); att(); },
     'm-rolar-ini': () => {
       for (const p of mestre.combate.participantes) if (p.tipo === 'ameaca' || p.tipo === 'npc') { const a = fichaDe(p.ref); if (!a) continue; const n = a.atributos.agi; p.ini = rolarTeste({ qtd: Math.max(1, n || 2), pior: n < 1, bonus: a.iniciativa }).total; }
-      mestre.combate.participantes.sort((x, y) => (y.ini ?? -99) - (x.ini ?? -99)); mestre.combate.vez = 0; att(); ctx.avisar('Iniciativa das ameaças rolada. Peça aos jogadores as deles.');
+      mestre.combate.participantes.sort((x, y) => (y.ini ?? -99) - (x.ini ?? -99)); mestre.combate.vez = 0; turnos = []; att(); ctx.avisar('Iniciativa das ameaças rolada. Peça aos jogadores as deles.');
     },
-    'm-ordenar': () => { mestre.combate.participantes.sort((x, y) => (y.ini ?? -99) - (x.ini ?? -99)); mestre.combate.vez = 0; att(); },
+    'm-ordenar': () => { mestre.combate.participantes.sort((x, y) => (y.ini ?? -99) - (x.ini ?? -99)); mestre.combate.vez = 0; turnos = []; att(); },
     'm-proximo': () => {
       const c = mestre.combate;
       if (!c.participantes.length) return;
+      const mexidas = new Map(), guardar = f => { if (f && !mexidas.has(f.id)) mexidas.set(f.id, [f, structuredClone(f), derivar(f).atual]); };
+      const volta = { uid: c.participantes[c.vez]?.uid, vez: c.vez, rodada: c.rodada, ativo: c.ativo };
       const atual = fichaVinculada(ctx, c.participantes[c.vez]);
-      if (c.ativo && atual) { encerrarTurno(atual); ctx.salvarFicha(atual); }
+      if (c.ativo && atual) { guardar(atual); encerrarTurno(atual); ctx.salvarFicha(atual); }
       if (c.ativo && ++c.vez >= c.participantes.length) {
         c.vez = 0; c.rodada++;
         for (const p of c.participantes) {
           const ficha = fichaVinculada(ctx, p);
           if (ficha?.usosCena.surpresaIdade) {
+            guardar(ficha);
             ficha.condicoes = ficha.condicoes.filter(x => x !== 'surpreendido');
             delete ficha.usosCena.surpresaIdade;
             ctx.salvarFicha(ficha);
@@ -932,6 +982,7 @@ export function acoesMestre(ctx) {
       c.ativo = true;
       const ficha = fichaVinculada(ctx, c.participantes[c.vez]);
       if (ficha) {
+        guardar(ficha);
         iniciarTurno(ficha);
         const d = derivar(ficha);
         for (const msg of resolverCondicoesDoTurno(ficha, derivar)) ctx.avisar(`${ficha.nome}: ${msg}`);
@@ -940,7 +991,29 @@ export function acoesMestre(ctx) {
         if (temPeso(ficha, 'tosse') && dado(6) === 1) ctx.avisar(`${ficha.nome}: crise de tosse, perde este turno.`);
         ctx.salvarFicha(ficha);
       }
+      turnos = [...turnos, { ...volta, fichas: [...mexidas.values()].map(([f, antes, cheio]) => registrarVirada(antes, f, cheio)) }].slice(-20);
+      escolhido = null;
       att();
+    },
+    'm-voltar': () => {
+      const c = mestre.combate, t = turnos.pop(); if (!t) return;
+      for (const reg of t.fichas) {
+        const f = ctx.fichas().find(x => x.id === reg.id); if (!f) continue;
+        desfazerVirada(f, reg); Object.assign(f, normalizar(f)); ctx.salvarFicha(f);
+      }
+      const i = c.participantes.findIndex(p => p.uid === t.uid);
+      c.vez = i >= 0 ? i : Math.min(t.vez, Math.max(0, c.participantes.length - 1)); c.rodada = t.rodada; c.ativo = t.ativo;
+      escolhido = null; att();
+      ctx.avisar(t.ativo ? `Voltou para a vez de ${c.participantes[c.vez]?.nome || '?'}. O que a virada mudou nas fichas foi desfeito.` : 'Voltou para antes do primeiro turno.');
+    },
+    'm-escolher': el => { const i = mestre.combate.participantes.findIndex(p => p.uid === el.dataset.uid); escolhido = i === abertoNoCombate() ? '-' : el.dataset.uid; ctx.render(); },
+    'm-ficha': el => { const i = Number(el.dataset.i), p = mestre.combate.participantes[i]; if (!p) return; const vivo = participanteVivo(p, ctx.fichas()); abrirModal(vivo.nome, fichaNoCombate(vivo, i, ctx.fichas()), '', true); },
+    'm-agente-rolar': el => {
+      const f = ctx.fichas().find(x => x.id === el.dataset.id); if (!f) return; const d = derivar(f), quem = f.nome || 'Agente';
+      if (el.dataset.pericia) { const x = d.PER[el.dataset.pericia]; return x.id === 'reflexos' && d.reflexosFalha ? ctx.avisar('Falha automática em Reflexos.') : rolarTesteUI({ titulo: x.nome, quem, dados: x.dados, bonus: x.bonus }); }
+      const a = d.ataques[Number(el.dataset.ataque ?? el.dataset.dano)]; if (!a) return;
+      if (el.dataset.dano != null) return rolarDanoUI({ titulo: a.nome, quem, formula: a.formula });
+      return rolarTesteUI({ titulo: `Ataque · ${a.nome}`, quem, dados: a.dados, bonus: a.bonus, margem: a.margem, mult: a.mult, gruposCritico: a.gruposCritico, tipo: 'ataque', criticoExtra: a.criticoExtra, formulaDano: a.formula });
     },
     'm-dano': el => { const i = Number(el.dataset.i); const q = inteiro(document.getElementById('mp-q-' + i)?.value, 0, 99999, 0); if (!q) return; const p = mestre.combate.participantes[i]; if (!p) return;
       const msg = danoNoParticipante(ctx, p, Number(el.dataset.s) < 0 ? q : -q);
@@ -992,7 +1065,7 @@ export function acoesMestre(ctx) {
       const e = mestre.encontros.find(x => x.id === el.dataset.id); if (!e) return;
       const temGente = mestre.combate.participantes.length > 0;
       abrirModal(`Iniciar · ${e.nome}`, `<h3 class="titulo-vermelho" style="margin-top:0">Quem entra no encontro</h3>${listaPuxar(candidatosJogadores(ctx.fichas()))}
-        <h3 class="titulo-vermelho">Ameaças</h3>${e.ameacas.filter(a => ameacaPorId(a.ref)).map(a => `<label class="linha enc-linha"><input type="number" min="0" max="20" style="width:64px" data-enc-iam="${a.ref}" value="${a.qtd}"><span>${esc(ameacaPorId(a.ref).nome)}</span></label>`).join('') || '<p class="apagado">Nenhuma ameaça neste encontro.</p>'}
+        <h3 class="titulo-vermelho">Ameaças <span class="etiqueta">VD total <b id="enc-vd">${somaVd(e.ameacas.map(x => [ameacaPorId(x.ref), x.qtd]).filter(([a]) => a))}</b></span></h3>${e.ameacas.filter(a => ameacaPorId(a.ref)).map(a => `<label class="linha enc-linha"><input type="number" min="0" max="20" style="width:64px" data-enc-iam="${a.ref}" value="${a.qtd}"><span>${esc(ameacaPorId(a.ref).nome)}</span></label>`).join('') || '<p class="apagado">Nenhuma ameaça neste encontro.</p>'}
         ${e.npcs.filter(npcPorId).length ? `<h3 class="titulo-vermelho">NPCs</h3>${e.npcs.filter(npcPorId).map(id => `<label class="check"><input type="checkbox" data-enc-inpc="${id}" checked><span>${esc(npcPorId(id).nome)}</span></label>`).join('')}` : ''}
         ${temGente ? `<label class="check" style="margin-top:8px"><input type="checkbox" id="enc-substituir" checked><span><b>Limpar o combate atual</b><small>Desmarque para juntar este encontro a quem já está na iniciativa.</small></span></label>` : ''}`,
         `<button class="btn fantasma" data-acao="fechar-modal">Cancelar</button><button class="btn sangue" data-acao="m-enc-comecar" data-id="${e.id}">▶ Começar</button>`, true);
@@ -1002,7 +1075,7 @@ export function acoesMestre(ctx) {
       const jogs = [...document.querySelectorAll('[data-enc-jog]:checked')].map(c => c.dataset.encJog);
       const ams = [...document.querySelectorAll('[data-enc-iam]')].map(i => [i.dataset.encIam, inteiro(i.value, 0, 20, 0)]);
       const npcs = [...document.querySelectorAll('[data-enc-inpc]:checked')].map(c => c.dataset.encInpc);
-      if (!document.getElementById('enc-substituir') || document.getElementById('enc-substituir').checked) mestre.combate = { rodada: 1, vez: 0, ativo: false, participantes: [], encontro: null };
+      if (!document.getElementById('enc-substituir') || document.getElementById('enc-substituir').checked) { mestre.combate = { rodada: 1, vez: 0, ativo: false, participantes: [], encontro: null }; turnos = []; escolhido = null; }
       mestre.combate.encontro = { id: e.id, nome: e.nome };
       const n = puxarJogadores(ctx, jogs); for (const [id, q] of ams) adicionarAmeaca(id, q); for (const id of npcs) adicionarNpc(id);
       mestre.aba = 'combate'; fecharModal(); att(); ctx.avisar(`Encontro "${e.nome}" começou com ${n} jogador(es). Role a iniciativa.`);
@@ -1063,7 +1136,7 @@ export function acoesMestre(ctx) {
       }
       fecharModal(); att(); ctx.avisar(msgs.join(' · ') || 'Nada aplicado.');
     },
-    'm-tirar': el => { mestre.combate.participantes.splice(Number(el.dataset.i), 1); mestre.combate.vez = Math.min(mestre.combate.vez, Math.max(0, mestre.combate.participantes.length - 1)); att(); },
+    'm-tirar': el => { mestre.combate.participantes.splice(Number(el.dataset.i), 1); if (Number(el.dataset.i) < mestre.combate.vez) mestre.combate.vez--; mestre.combate.vez = Math.min(mestre.combate.vez, Math.max(0, mestre.combate.participantes.length - 1)); att(); },
     'm-encerrar': () => { if (!confirm('Encerrar o combate e limpar a lista?')) return; for (const p of mestre.combate.participantes) {
       const ficha = fichaVinculada(ctx, p);
       if (ficha) {
@@ -1071,17 +1144,18 @@ export function acoesMestre(ctx) {
         fimDeCena(ficha); ctx.salvarFicha(ficha);
       }
     }
-    mestre.combate = { rodada: 1, vez: 0, ativo: false, participantes: [] }; att(); },
+    mestre.combate = { rodada: 1, vez: 0, ativo: false, participantes: [] }; turnos = []; escolhido = null; att(); },
     'm-backup': () => baixarArquivo(`backup-mestre-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ tipo: 'fichaoculta-mestre', versao: 1, mestre }, null, 2)),
     'm-restaurar': async () => {
       const arq = await escolherArquivo('.json,application/json'); if (!arq) return;
-      try { const j = JSON.parse(await arq.text()); if (j.tipo !== 'fichaoculta-mestre') throw 0; if (!confirm('Substituir a Área do Mestre atual pelo backup?')) return; mestre = normalizarMestre(j.mestre); att(); ctx.avisar('Backup restaurado.'); } catch { ctx.avisar('Esse arquivo não é um backup da Área do Mestre.', true); }
+      try { const j = JSON.parse(await arq.text()); if (j.tipo !== 'fichaoculta-mestre') throw 0; if (!confirm('Substituir a Área do Mestre atual pelo backup?')) return; mestre = normalizarMestre(j.mestre); turnos = []; escolhido = null; att(); ctx.avisar('Backup restaurado.'); } catch { ctx.avisar('Esse arquivo não é um backup da Área do Mestre.', true); }
     },
   };
 }
 export function campoMestre(el, ctx, final = true) {
   if (el.dataset.mBest) { if (filtroBest[el.dataset.mBest] === el.value) return 'leve'; // o change ao sair do campo não redesenha (o clique no cartão continua valendo)
     filtroBest[el.dataset.mBest] = el.value; const box = document.getElementById('best-lista'); if (box) box.innerHTML = listaBest(); return 'leve'; }
+  if ('encAm' in el.dataset || 'encIam' in el.dataset) { const t = document.getElementById('enc-vd'); if (t) t.textContent = vdDoFormulario(); return 'leve'; }
   if ('npcCombate' in el.dataset) { const box = document.getElementById('npc-ficha'); if (box) box.hidden = !el.checked; return 'leve'; }
   if (el.dataset.mCena) {
     const k = el.dataset.mCena;

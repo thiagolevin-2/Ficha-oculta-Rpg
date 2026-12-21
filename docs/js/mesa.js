@@ -8,7 +8,7 @@
 //                      mostrar {item: nome, descricao, imagem} (o botão "Mostrar aos jogadores": sem números da ficha)
 //   comandos (cmd):    dano (tipo 'pv' | 'mental') · cura (recurso 'pv' | 'pe' | 'san' | 'pd') · condicao (+ ou −)
 
-import { inteiro } from './util.js?v=0.50';
+import { inteiro } from './util.js?v=0.52';
 
 const PEERJS = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const PREFIXO = 'fichaoculta-mesa-';

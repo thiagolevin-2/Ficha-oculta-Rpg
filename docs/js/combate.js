@@ -226,3 +226,36 @@ export function fimDeCena(ficha) {
   ficha.recursos.morrendo = 0;
   ficha.recursos.enlouquecendo = 0;
 }
+
+// ---------- Voltar turno ----------
+// Guarda só o que a virada do turno mudou numa ficha. "cheio" são os valores atuais antes da virada (null na ficha = cheio).
+const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+export function registrarVirada(antes, depois, cheio = {}) {
+  const chaves = Object.keys({ ...antes, ...depois }).filter(k => !igual(antes[k], depois[k]));
+  const parte = f => Object.fromEntries(chaves.filter(k => f[k] !== undefined).map(k => [k, structuredClone(f[k])]));
+  return { id: depois.id, chaves, antes: parte(antes), depois: parte(depois), cheio };
+}
+// Desfaz a mudança sem apagar o que aconteceu depois dela (dano tomado, condição nova)
+function reverter(antes, depois, agora, cheio) {
+  if (igual(agora, depois)) return antes;
+  if (igual(antes, depois)) return agora;
+  if (typeof agora === 'number' && typeof depois === 'number') return typeof (antes ?? cheio) === 'number' ? agora + (antes ?? cheio) - depois : agora;
+  if (Array.isArray(agora) && Array.isArray(antes) && Array.isArray(depois)) {
+    const id = x => x?.uid || JSON.stringify(x), em = (l, x) => l.find(y => id(y) === id(x));
+    const ficam = agora.filter(x => !em(depois, x) || em(antes, x)).map(x => (em(antes, x) && em(depois, x) ? reverter(em(antes, x), em(depois, x), x) : x));
+    return [...ficam, ...antes.filter(x => !em(depois, x) && !em(agora, x))];
+  }
+  if ([antes, depois, agora].every(x => x && typeof x === 'object' && !Array.isArray(x))) {
+    const r = {};
+    for (const k of Object.keys({ ...antes, ...depois, ...agora })) { const v = reverter(antes[k], depois[k], agora[k], cheio?.[k]); if (v !== undefined) r[k] = v; }
+    return r;
+  }
+  return agora;
+}
+export function desfazerVirada(ficha, reg) {
+  for (const k of reg.chaves) {
+    // o gasto do turno volta ao do turno anterior: o PE já gasto continua gasto
+    const v = ['gastoTurno', 'numTurno'].includes(k) ? reg.antes[k] : reverter(reg.antes[k], reg.depois[k], ficha[k], k === 'recursos' ? reg.cheio : undefined);
+    if (v === undefined) delete ficha[k]; else ficha[k] = structuredClone(v);
+  }
+}

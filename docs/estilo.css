@@ -1273,3 +1273,48 @@ html {scroll-padding:130px 0 84px}
   :root[data-tema] .pagina-mestre > .titulo-secao h1.faixa {font-size:24px}
   .pagina-mestre > .escudo-barra {order:1;margin-top:14px}
 }
+
+/* v0.51 — combate do mestre: linhas curtas e ficha ao lado */
+.combate-mestre .turnos {gap:6px;margin-left:auto}
+.combate-mestre .iniciativa {gap:6px}
+:root[data-tema] .ini-linha {grid-template-columns:54px minmax(0,1fr) auto;padding:6px 8px;gap:8px}
+.ini-linha.aberta {border-color:var(--linha-forte)}
+.ini-quem {display:flex;align-items:center;gap:10px;min-width:0;padding:1px 4px;border:0;border-radius:var(--raio);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.ini-quem:hover b {color:var(--sangue-texto)}
+.ini-quem img {width:44px;height:44px;object-fit:cover;border-radius:var(--raio);flex:none}
+.ini-dados {display:grid;gap:3px;min-width:0;flex:1}
+.ini-nome {overflow-wrap:anywhere;line-height:1.25}
+.ini-nome .etiqueta {padding:1px 6px}
+.ini-recursos {display:flex;gap:12px}.ini-recursos > span {flex:0 1 120px;min-width:0;line-height:1.2;white-space:nowrap}
+.ini-conds {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3}
+.ini-botoes {display:flex;gap:2px}
+.ini-controles {grid-column:1/-1;display:grid;gap:6px;padding-top:8px;border-top:1px solid var(--linha)}
+.ini-controles .linha {flex-wrap:wrap;gap:6px}.ini-controles .linha input {width:76px}
+.ini-pv {display:flex;align-items:center;gap:6px}
+.combate-lado {display:grid;gap:16px;align-content:start;min-width:0}
+.combate-lado > .painel {margin:0!important}
+.combate-adicionar > summary {cursor:pointer}
+:root[data-tema] .ameaca-bloco.no-combate {padding:0;border:0;background:none;box-shadow:none}
+.no-combate .npc-topo {align-items:center}
+.vd-total {white-space:nowrap}
+@media(min-width:1181px) {
+  .combate-lado {position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);overflow-y:auto;scrollbar-width:thin}
+  :root[data-tema] .so-estreito {display:none}
+}
+@media(max-width:1180px) {.ficha-lado {display:none}}
+@media(max-width:560px) {.combate-mestre .turnos {margin-left:0;width:100%}.combate-mestre .turnos .btn {flex:1}.ini-recursos {gap:8px}:root[data-tema] .ini-linha {grid-template-columns:46px minmax(0,1fr) auto;gap:4px}.ini-botoes {flex-direction:column}}
+
+/* ---------- v0.52: imagens, fotos por estado e cor do resultado ---------- */
+.mini-imagem {width:40px;height:40px;object-fit:cover;border-radius:var(--raio);border:1px solid var(--linha-forte);vertical-align:middle;margin-right:8px;flex:none}
+.campo-imagem {display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.campo-imagem img {width:120px;height:120px;object-fit:contain;border-radius:var(--raio);border:1px solid var(--linha-forte);background:var(--campo)}
+.fotos-agente {display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px}
+.foto-estado {display:grid;gap:4px;align-content:start;text-align:center}
+.foto-estado :is(img,.sem-foto) {width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:var(--raio);border:1px solid var(--linha-forte)}
+.sem-foto {display:grid;place-items:center;border-style:dashed!important;color:var(--apagado);font-size:12px}
+.chave b small {font-size:.6em;color:var(--apagado)}
+.ajuste-dt {display:inline-flex;align-items:center;gap:6px;font-size:12px}
+.ajuste-dt input {width:64px;min-height:32px}
+.estilo-dados {margin-top:10px}
+:root[data-cor-resultado] .resultado-grande .total, :root[data-cor-resultado] .dice3d-total {color:var(--cor-resultado)!important;text-shadow:none}
+@media (max-width:820px) {.ajuste-dt input {min-height:40px}}

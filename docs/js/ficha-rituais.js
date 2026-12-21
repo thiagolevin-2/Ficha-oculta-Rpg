@@ -1,15 +1,15 @@
 // Aba RITUAIS: grimório, prévia, cartões e a janela de conjurar (conjuração complexa, reter, ritual desconhecido) em etapas.
 
-import { perfilRitual, podeResolverRitual, problemaAoAprender, derivar, normalizar, temOpcional, opcoesGasto } from './regras.js?v=0.50';
-import { sofrerDano, recuperar, marcarCondicao, adicionarMarcador, rolar, analisar } from './combate.js?v=0.50';
-import { ATRIBUTOS, ELEMENTOS, CIRCULOS, CONDICOES, RITUAIS } from './catalogo.js?v=0.50';
-import { esc, sigilo, semAcento, inteiro, uid, botaoAbrir, recolhida } from './util.js?v=0.50';
-import { faltasDaForma, formaLiberada, protecaoVestida, requisitoForma, formaRitual, custoDaForma, duracaoCena, MATERIAL_ELEMENTO, efeitoElemental, V, VERSOES_RITUAL, NOME_FORMA, versoesDoRitual, versaoEscolhida, motivoEfeito, ondeEfeitoVale, maisUmDado, DESASTRES } from './rituais-regras.js?v=0.50';
-import { estado } from './ficha-estado.js?v=0.50';
-import { rolarTesteUI, rolarDanoUI, oferecerEfeitoRitual, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.50';
-import { ELEM, abrirPaginaSah, alvoDeFicha, blocoOcr, fonteTag, formulaDaForma, gastar, janelaEscolha, nomesElementos, opcoesAlvos, textoCompleto, textoOcr } from './ficha-base.js?v=0.50';
-import { estaEquipado, temConjuracao } from './ficha-inventario.js?v=0.50';
-import { acoesFicha } from './fichaUI.js?v=0.50';
+import { perfilRitual, podeResolverRitual, problemaAoAprender, derivar, normalizar, temOpcional, opcoesGasto } from './regras.js?v=0.52';
+import { sofrerDano, recuperar, marcarCondicao, adicionarMarcador, rolar, analisar } from './combate.js?v=0.52';
+import { ATRIBUTOS, ELEMENTOS, CIRCULOS, CONDICOES, RITUAIS } from './catalogo.js?v=0.52';
+import { esc, sigilo, semAcento, inteiro, uid, botaoAbrir, recolhida } from './util.js?v=0.52';
+import { faltasDaForma, formaLiberada, protecaoVestida, requisitoForma, formaRitual, custoDaForma, duracaoCena, MATERIAL_ELEMENTO, efeitoElemental, V, VERSOES_RITUAL, NOME_FORMA, versoesDoRitual, versaoEscolhida, motivoEfeito, ondeEfeitoVale, maisUmDado, DESASTRES } from './rituais-regras.js?v=0.52';
+import { estado } from './ficha-estado.js?v=0.52';
+import { rolarTesteUI, rolarDanoUI, oferecerEfeitoRitual, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.52';
+import { ELEM, miniatura, campoImagem, abrirPaginaSah, alvoDeFicha, blocoOcr, fonteTag, formulaDaForma, gastar, janelaEscolha, nomesElementos, opcoesAlvos, textoCompleto, textoOcr } from './ficha-base.js?v=0.52';
+import { estaEquipado, temConjuracao } from './ficha-inventario.js?v=0.52';
+import { acoesFicha } from './fichaUI.js?v=0.52';
 
 // ---------- Aba RITUAIS ----------
 // Pedido do projeto: cada ritual tem a SUA caixinha de seleção na cor do elemento.
@@ -27,7 +27,7 @@ export function abaRituais(f, d, ui) {
     <div class="lista-hab">${f.rituaisRetidos.map((r, i) => `<div class="hab"><span class="meta"><button class="btn pequeno" data-acao="soltar-ritual" data-i="${i}" title="Ação livre ou reação">Soltar</button><button class="btn pequeno sangue" data-acao="soltar-ritual-calma" data-i="${i}" title="Ação padrão">Soltar com calma (Ocultismo DT ${20 + r.custo})</button></span><b>${esc(r.nome)}</b><p>${r.custo} ${kR} retidos. Enquanto estiver retido, o efeito continua.</p></div>`).join('')}</div>
     <p class="apagado" style="font-size:.88rem">Reter Ritual (AS #01 p. 58): soltar devolve os ${kR} máximos, mas não os atuais; com calma, se passar no Ocultismo, devolve os dois. Ficar atordoado, exausto ou pasmo solta tudo. Os ${kR} retidos não contam no limite por turno.</p></section>` : '';
   return `${retidos}<section class="painel"><div class="titulo-secao"><h2 class="faixa sangue">Rituais conhecidos</h2>
-    <div class="linha"><span class="contador marcador-rituais ${lim && qtd > lim ? 'erro' : ''}" title="Rituais conhecidos / que pode conhecer">${qtd} / ${lim || '—'} rituais</span><span class="etiqueta">DT ${d.dtRitual}</span><span class="etiqueta">Círculo máx. ${d.circuloMax}º</span>${f.poderes.filter(p => p.id === 'especialista-em-elemento' && p.escolha).map(p => `<span class="etiqueta el-${p.escolha}" style="border-color:var(--el)">Especialista em ${esc(ELEM[p.escolha]?.nome || p.escolha)}: +2 DT</span>`).join('')}${f.poderes.filter(p => p.id === 'mestre-em-elemento' && p.escolha).map(p => `<span class="etiqueta el-${p.escolha}" style="border-color:var(--el)">Mestre em ${esc(ELEM[p.escolha]?.nome || p.escolha)}: −1 ${d.pd ? 'PD' : 'PE'}</span>`).join('')}<button class="btn pequeno" data-acao="ritual-proprio">+ Ritual próprio</button></div></div>
+    <div class="linha"><span class="contador marcador-rituais ${lim && qtd > lim ? 'erro' : ''}" title="Rituais conhecidos / que pode conhecer">${qtd} / ${lim || '—'} rituais</span><span class="etiqueta">DT ${d.dtRitual}</span><span class="etiqueta">Círculo máx. ${d.circuloMax}º</span>${f.poderes.filter(p => p.id === 'especialista-em-elemento' && p.escolha).map(p => `<span class="etiqueta el-${p.escolha}" style="border-color:var(--el)">Especialista em ${esc(ELEM[p.escolha]?.nome || p.escolha)}: +2 DT</span>`).join('')}${f.poderes.filter(p => p.id === 'mestre-em-elemento' && p.escolha).map(p => `<span class="etiqueta el-${p.escolha}" style="border-color:var(--el)">Mestre em ${esc(ELEM[p.escolha]?.nome || p.escolha)}: −1 ${d.pd ? 'PD' : 'PE'}</span>`).join('')}<label class="ajuste-dt"><span>Ajuste da DT</span><input type="number" data-campo="bonus.dtRitual" data-tipo="int" id="bonus-dtRitual" value="${f.bonus.dtRitual}" title="Soma ou tira da DT de todos os rituais"></label><button class="btn pequeno" data-acao="ritual-proprio">+ Ritual próprio</button></div></div>
     ${quadroCirculos(f, d)}
     ${temOpcional(f, 'conjuracaoComplexa') ? `<button class="btn sangue btn-desconhecido" data-acao="ritual-desconhecido-lista">${sigilo('medo', 'currentColor')}<span><b>Conjurar ritual que não conheço</b><small>Conjuração complexa · treinado em Ocultismo · DT +5 · desastre paranormal se falhar</small></span><span class="seta" aria-hidden="true">›</span></button>` : ''}
     ${!podeConjurar ? '<p class="apagado">Só ocultistas conjuram rituais desde o início (outros podem aprender por poderes, trilhas ou origem).</p>' : ''}
@@ -113,8 +113,8 @@ export function cartaoRitual(f, d, r, i) {
   const formula = especial ? '' : formulaDaForma(calc, cat, 'basica');
   const texto = textoCompleto('rituais', r.nome);
   const ocr = !texto ? textoOcr('rituais', r.nome) : null;
-  return `<details class="ritual ritual-compacto el-${r.elemento}">
-    <summary><span class="cab">${sigilo(r.elemento, 'var(--el)')}<b>${esc(r.nome)}</b></span>
+  return `<details class="ritual ritual-compacto el-${r.elemento}" data-guardar-aberto="rit-${esc(r.uid)}">
+    <summary><span class="cab">${sigilo(r.elemento, 'var(--el)')}${miniatura(r.imagem, r.nome)}<b>${esc(r.nome)}</b></span>
       <span class="linha resumo-rit"><span class="etiqueta">${custo} ${k}</span>${formula ? `<span class="etiqueta">${r.tipoDados === 'cura' ? 'cura' : 'dano'} ${esc(formula)}</span>` : ''}<span class="etiqueta">DT ${calc.dt ?? d.dtRitual}</span></span>
       <small class="apagado texto-disp">${texto ? 'Descrição disponível abaixo' : ocr ? 'Texto do OCR abaixo (conferir no livro)' : 'Transcrição ainda não revisada'}</small>
       <span class="linha" style="margin-top:6px"><button class="btn pequeno sangue" data-acao="conjurar" data-i="${i}">Conjurar</button>${/sustentad/i.test(r.duracao) ? `<button class="btn pequeno" data-acao="sustentar-ritual" data-i="${i}">Sustentar</button>` : ''}${formula ? `<button class="btn pequeno" data-acao="rolar-ritual" data-i="${i}">Rolar ${esc(formula)}</button>` : ''}</span></summary>
@@ -138,6 +138,7 @@ export function cartaoRitual(f, d, r, i) {
       ${texto ? `<div class="texto-completo">${esc(texto)}</div>` : ocr ? blocoOcr(ocr) : '<p class="apagado">O texto completo deste ritual ainda não está disponível nos livros anexados.</p>'}
       <label class="campo" style="margin-top:8px"><span>Efeito / anotações (cole aqui o texto do seu livro, se quiser)</span><textarea data-campo="rituais.${i}.efeito" id="rit-${i}-efeito">${esc(r.efeito)}</textarea></label>
       ${r.proprio ? `<div class="grade-mini">${[['discente', 'discente'], ['verdadeiro', 'verdadeira']].map(([id, rotulo]) => `<label class="campo"><span>Efeito da forma ${rotulo}</span><textarea data-campo="rituais.${i}.${id}" maxlength="400">${esc(r[id])}</textarea></label>`).join('')}</div>` : ''}
+      ${campoImagem(f, 'rituais', r.uid, r.nome)}
       <div class="linha fim" style="margin-top:6px"><button class="btn pequeno perigo" data-acao="esquecer-ritual" data-i="${i}">Esquecer ritual</button></div>
     </div></details>`;
 }

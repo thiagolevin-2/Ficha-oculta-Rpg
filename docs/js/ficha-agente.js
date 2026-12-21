@@ -1,17 +1,17 @@
 // Aba AGENTE: sinais vitais, Status operacional (condições e efeitos), defesa, pendências e níveis. Ações gerais da ficha.
 
-import { registrarMaldições } from './amaldicoados.js?v=0.50';
-import { abrirOrigem, pentagramaAtributos } from './criador.js?v=0.50';
-import { faixaEtaria, temPeso, origemAtiva, aumentoPermitido, tetoEtario, derivar, normalizar, ehSobrevivente, temOpcional, nexSeparado, opcoesGasto, periciaComAtributo } from './regras.js?v=0.50';
-import { sofrerDano, recuperar, resolverCondicoesDoTurno, marcarCondicao, perderFoco, iniciarTurno, encerrarTurno, fimDeCena, textoTeste, d as dado, rolar } from './combate.js?v=0.50';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, ORIGEM, PODER, ITENS_CATALOGO, CONDICOES, PATENTES, FERIMENTOS, EXPOSICOES, PODER_PARANORMAL, USAVEIS, CRIACAO_ATRIBUTOS, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.50';
-import { esc, inteiro, uid, reduzirImagem, escolherArquivo, baixarArquivo, abertos, botaoAbrir, recolhida } from './util.js?v=0.50';
-import { estado } from './ficha-estado.js?v=0.50';
-import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.50';
-import { DURA, HABILIDADES_MANUAIS, ICONE_D20, botaoUsar, consumirProximas, descreverEf, gastar, janelaEscolha, janelaGasto, janelaMultipla } from './ficha-base.js?v=0.50';
-import { acoesFicha } from './fichaUI.js?v=0.50';
-import { janelaDano } from './ficha-combate.js?v=0.50';
-import { registrosTranscender } from './ficha-poderes.js?v=0.50';
+import { registrarMaldições } from './amaldicoados.js?v=0.52';
+import { abrirOrigem, pentagramaAtributos } from './criador.js?v=0.52';
+import { ESTADOS_FOTO, faixaEtaria, temPeso, origemAtiva, aumentoPermitido, tetoEtario, derivar, normalizar, ehSobrevivente, temOpcional, nexSeparado, opcoesGasto, periciaComAtributo } from './regras.js?v=0.52';
+import { sofrerDano, recuperar, resolverCondicoesDoTurno, marcarCondicao, perderFoco, iniciarTurno, encerrarTurno, fimDeCena, textoTeste, d as dado, rolar } from './combate.js?v=0.52';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, ORIGEM, PODER, ITENS_CATALOGO, CONDICOES, PATENTES, FERIMENTOS, EXPOSICOES, PODER_PARANORMAL, USAVEIS, CRIACAO_ATRIBUTOS, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.52';
+import { esc, inteiro, uid, reduzirImagem, escolherArquivo, baixarArquivo, abertos, botaoAbrir, recolhida } from './util.js?v=0.52';
+import { estado } from './ficha-estado.js?v=0.52';
+import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.52';
+import { DURA, campoImagem, HABILIDADES_MANUAIS, ICONE_D20, botaoUsar, consumirProximas, descreverEf, gastar, janelaEscolha, janelaGasto, janelaMultipla } from './ficha-base.js?v=0.52';
+import { acoesFicha } from './fichaUI.js?v=0.52';
+import { janelaDano } from './ficha-combate.js?v=0.52';
+import { registrosTranscender } from './ficha-poderes.js?v=0.52';
 
 // ---------- Aba AGENTE ----------
 export function recurso(sigla, nome, cor, atual, max, campo, extra = '') {
@@ -70,7 +70,7 @@ export function abaAgente(f, d) {
   <section class="painel painel-status"><h2 class="faixa">Status operacional</h2>
     <div class="numeros-chave" style="margin-top:12px">
       <div class="chave"><b>${d.defesa}</b><span>Defesa</span></div>
-      <div class="chave"><b>${d.desl}m</b><span>Desloc.</span></div>
+      <div class="chave"><b>${d.desl}m <small>/ ${Math.floor(d.desl / 1.5)}q</small></b><span title="1 quadrado = 1,5 m">Desloc.</span></div>
       <div class="chave"><b>${d.limitePE}</b><span>Limite ${d.pd ? 'PD' : 'PE'}/turno</span></div>
       <div class="chave"><b>${d.rd || 0}</b><span>RD</span></div>
       ${d.bloqueio != null ? `<div class="chave"><b>${d.bloqueio}</b><span>Bloqueio (RD)</span></div>` : ''}
@@ -82,12 +82,19 @@ export function abaAgente(f, d) {
       ${ehSobrevivente(f) || temOpcional(f, 'patentes') ? '' : `<label class="campo"><span>Patente (PP: ${f.pp})</span><input type="number" min="0" data-campo="pp" data-tipo="int" id="f-pp2" value="${f.pp}" aria-label="Pontos de prestígio"></label>`}
     </div>${botoesExposicao}
     <div class="linha" style="margin-top:12px"><button class="btn" data-acao="rolar-iniciativa">Iniciativa ${textoTeste(d.iniciativa.dados, d.iniciativa.bonus)}</button>
-      ${d.atual.pv <= 0 ? `<span class="etiqueta alerta">Morrendo ${f.recursos.morrendo}/3</span><button class="btn pequeno" data-acao="contador" data-c="morrendo">+1 turno morrendo</button>` : ''}
-      ${!d.pd && d.atual.san <= 0 ? `<span class="etiqueta alerta">Enlouquecendo ${f.recursos.enlouquecendo}/3</span><button class="btn pequeno" data-acao="contador" data-c="enlouquecendo">+1 turno</button>` : ''}
+      ${d.atual.pv <= 0 ? `<span class="etiqueta alerta">Morrendo ${f.recursos.morrendo}/3</span><button class="btn pequeno" data-acao="contador" data-c="morrendo">+1 turno morrendo</button><button class="btn pequeno" data-acao="contador-curar" data-c="morrendo" title="Zera as marcas e volta com 1 PV">Curar</button>` : ''}
+      ${!d.pd && d.atual.san <= 0 ? `<span class="etiqueta alerta">Enlouquecendo ${f.recursos.enlouquecendo}/3</span><button class="btn pequeno" data-acao="contador" data-c="enlouquecendo">+1 turno</button><button class="btn pequeno" data-acao="contador-curar" data-c="enlouquecendo" title="Zera as marcas e volta com 1 de Sanidade">Curar</button>` : ''}
     </div>
     ${painelStatus(f, d)}
   </section>
   ${efeitos ? `<div class="ficha-acompanhamento">${efeitos}</div>` : ''}`;
+}
+function janelaFotos(f) {
+  abrirModal('Fotos do agente', `<p class="apagado" style="margin-top:0">A foto muda sozinha conforme o estado do agente. Sem foto para um estado, fica a normal.</p>
+    <div class="fotos-agente">${[['', 'Normal', 'a de sempre'], ...ESTADOS_FOTO.slice().reverse()].map(([id, nome, quando]) => { const img = id ? f.fotos[id] : f.retrato;
+      return `<div class="foto-estado">${img ? `<img src="${esc(img)}" alt="Foto: ${nome}">` : '<span class="sem-foto">sem foto</span>'}<b>${nome}</b><small class="apagado">${quando}</small>
+        <button class="btn pequeno" data-acao="foto-escolher" data-estado="${id}" aria-label="${img ? 'Trocar' : 'Escolher'} foto: ${nome}">${img ? 'Trocar' : 'Escolher'}</button>${img ? `<button class="btn pequeno fantasma" data-acao="foto-tirar" data-estado="${id}" aria-label="Tirar foto: ${nome}">Tirar</button>` : ''}</div>`; }).join('')}</div>`,
+    '<button class="btn sangue" data-acao="fechar-modal">Pronto</button>', true);
 }
 export function usaveisDaFicha(f, d) {
   const nomes = new Set();
@@ -201,6 +208,14 @@ export function painelPendencias(d) {
 // Ações (botões data-acao) da aba
 export function acoesAgente(ctx, h) {
   const { f, salvar, quem, testar, ataqueValido, consumirDisparo, danoDaIdade } = h;
+  const trocarImagem = (el, img) => {
+    const ficha = f(), { alvo, chave, nome } = el.dataset;
+    if (alvo === 'imagensHabilidade') ficha.imagensHabilidade[chave] = img; else { const x = ficha[alvo].find(y => y.uid === chave); if (!x) return; x.imagem = img; }
+    salvar();
+    // dentro de uma janela aberta (arma, proteção), troca só o campo: o que já foi digitado fica
+    const campo = [...document.querySelectorAll('.modal [data-acao="imagem-escolher"]')].find(b => b.dataset.chave === chave)?.closest('.campo-imagem');
+    if (campo) campo.outerHTML = campoImagem(f(), alvo, chave, nome);
+  };
   return {
         'ver-origem': el => abrirOrigem(el.dataset.id),
         'aba': el => {
@@ -463,6 +478,8 @@ export function acoesAgente(ctx, h) {
     },
         'rec-cheio': el => { const ficha = f(); ficha.recursos[el.dataset.rec] = null; if (el.dataset.rec === 'pv') ficha.recursos.morrendo = 0; salvar(); },
         'contador': el => { const ficha = f(); ficha.recursos[el.dataset.c] = Math.min(3, ficha.recursos[el.dataset.c] + 1); salvar(); if (ficha.recursos[el.dataset.c] >= 3) ctx.avisar(el.dataset.c === 'morrendo' ? 'Três turnos morrendo: o agente morreu.' : 'Três turnos enlouquecendo: o agente ficou insano.', true); },
+        'contador-curar': el => { const ficha = f(), c = el.dataset.c; ficha.recursos[c] = 0; ficha.recursos[c === 'morrendo' ? 'pv' : 'san'] = 1;
+      ficha.condicoes = ficha.condicoes.filter(x => x !== c); delete ficha.prazosCondicao[c]; delete ficha.origemCondicao[c]; salvar(); ctx.avisar(c === 'morrendo' ? 'Voltou com 1 PV.' : 'Voltou com 1 de Sanidade.'); },
         'condicao': el => { const ficha = f(); const id = el.dataset.id; if (ficha.condicoes.includes(id)) {
         ficha.condicoes = ficha.condicoes.filter(c => c !== id);
         delete ficha.prazosCondicao[id]; delete ficha.origemCondicao[id];
@@ -501,10 +518,17 @@ export function acoesAgente(ctx, h) {
       abrirModal('Atributos', `<p class="apagado">Edite os valores base para aumentos de atributo (NEX 20%, 50%, 80%, 95%) ou correções. Os bônus dos itens equipados entram automaticamente na roda.</p><div class="grade c3">${ATRIBUTOS.map(a => `<label class="campo"><span>${a.nome}</span><input type="number" min="0" max="7" data-modal-atr="${a.id}" value="${at[a.id]}"></label>`).join('')}</div>`, '<button class="btn fantasma" data-acao="fechar-modal">Cancelar</button><button class="btn sangue" data-acao="salvar-atributos">Salvar</button>');
     },
         'salvar-atributos': () => { const ficha = f(); document.querySelectorAll('[data-modal-atr]').forEach(i => { ficha.atributos[i.dataset.modalAtr] = inteiro(i.value, 0, tetoEtario(ficha, i.dataset.modalAtr, 7), 1); }); fecharModal(); salvar(); },
-        'retrato': async () => {
+        'retrato': () => janelaFotos(f()),
+        'foto-escolher': async el => {
       const arq = await escolherArquivo('image/png,image/jpeg,image/webp'); if (!arq) return;
-      try { f().retrato = await reduzirImagem(arq); salvar(); } catch (e) { ctx.avisar(e.message, true); }
+      try { const img = await reduzirImagem(arq), ficha = f(); if (el.dataset.estado) ficha.fotos[el.dataset.estado] = img; else ficha.retrato = img; salvar(); janelaFotos(f()); } catch (e) { ctx.avisar(e.message, true); }
     },
+        'foto-tirar': el => { const ficha = f(); if (el.dataset.estado) delete ficha.fotos[el.dataset.estado]; else ficha.retrato = ''; salvar(); janelaFotos(f()); },
+        'imagem-escolher': async el => {
+      const arq = await escolherArquivo('image/png,image/jpeg,image/webp'); if (!arq) return;
+      try { trocarImagem(el, await reduzirImagem(arq, 240, .8)); } catch (e) { ctx.avisar(e.message, true); }
+    },
+        'imagem-tirar': el => trocarImagem(el, ''),
         'escolher-opcao': el => { const e = estado.escolhaPendente; if (!e?.aoEscolher) return; estado.escolhaPendente = null; e.aoEscolher(el.dataset.valor); },
         'confirmar-multipla': () => { const e = estado.escolhaPendente; if (!e?.aoConfirmar) return; const ids = [...document.querySelectorAll('[data-multi]:checked')].map(c => c.dataset.multi); if (e.max && ids.length > e.max) return ctx.avisar(`Escolha no máximo ${e.max}.`, true); if (!ids.length) return ctx.avisar('Marque pelo menos uma opção.', true); estado.escolhaPendente = null; e.aoConfirmar(ids); },
         'exportar-ficha': () => { const ficha = f(); baixarArquivo(`agente-${(ficha.nome || 'sem-nome').toLowerCase().replace(/[^a-z0-9]+/gi, '-')}.json`, JSON.stringify({ tipo: 'fichaoculta-ficha', versao: 1, ficha }, null, 2)); },

@@ -1,8 +1,8 @@
-import { condicoesEfetivas } from './combate.js?v=0.50';
-import { OPCIONAIS_LIVRES } from './catalogo.js?v=0.50';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, nivelDoNex, CLASSES, ORIGEM, TRILHA, PODER, PODERES, VIRARAM_GERAIS, PATENTES, patenteDosPP, PROG_PATENTE, CIRCULOS, DESLOCAMENTO_BASE, EFEITO_CONDICAO, CRIACAO_ATRIBUTOS, PROTECOES, ALTERACOES_GERAIS, ALTERACOES_ELEMENTO, PODERES_PARANORMAIS, PODER_PARANORMAL, USAVEIS, TROCAS_PERICIA, MODIFICACAO, RITUAIS } from './catalogo.js?v=0.50';
-import { CAPACIDADE_ARMAS, MOD_ACESSORIOS, PASSIVOS_ITENS } from './equipamentos.js?v=0.50';
-import { passivosDeItens, passivoAmaldicoado, AMALDICOADOS, CONJURACAO, ELEMENTOS_MALDICAO } from './amaldicoados.js?v=0.50';
+import { condicoesEfetivas } from './combate.js?v=0.52';
+import { OPCIONAIS_LIVRES } from './catalogo.js?v=0.52';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, nivelDoNex, CLASSES, ORIGEM, TRILHA, PODER, PODERES, VIRARAM_GERAIS, PATENTES, patenteDosPP, PROG_PATENTE, CIRCULOS, DESLOCAMENTO_BASE, EFEITO_CONDICAO, CRIACAO_ATRIBUTOS, PROTECOES, ALTERACOES_GERAIS, ALTERACOES_ELEMENTO, PODERES_PARANORMAIS, PODER_PARANORMAL, USAVEIS, TROCAS_PERICIA, MODIFICACAO, RITUAIS } from './catalogo.js?v=0.52';
+import { CAPACIDADE_ARMAS, MOD_ACESSORIOS, PASSIVOS_ITENS } from './equipamentos.js?v=0.52';
+import { passivosDeItens, passivoAmaldicoado, AMALDICOADOS, CONJURACAO, ELEMENTOS_MALDICAO } from './amaldicoados.js?v=0.52';
 // ═══════════ aprendizado ═══════════
 export const RITUAIS_DE_TRILHA = {
   'canalizar-o-medo': 'conduite',
@@ -160,6 +160,7 @@ const modsEquipamento = mods => (Array.isArray(mods) ? mods : []).filter(m => ty
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 const txt = (v, max = 200) => (typeof v === 'string' ? v : v == null ? '' : String(v)).slice(0, max);
 const int = (v, min, max, padrao = 0) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : padrao; };
+const imagem = v => (typeof v === 'string' && v.length < 200000 && /^data:image\/(png|jpeg|webp);base64,[\w+/=]+$/.test(v) ? v : '');
 const lista = (v, max = 200) => (Array.isArray(v) ? v.slice(0, max) : []);
 const FORMULA = /^[0-9d+\-\s]{0,40}$/i;
 // Efeitos de cena vindos de arquivos: só números ou nomes de atributo
@@ -175,6 +176,9 @@ function limparEf(ef) {
 const semAcento = v => String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
 const RITUAL_POR_NOME = new Map(RITUAIS.map(r => [semAcento(r.nome), r]));
 const ritualDoCatalogo = nome => RITUAL_POR_NOME.get(semAcento(nome));
+
+// do mais grave para o mais leve
+export const ESTADOS_FOTO = [['morrendo', 'Morrendo', 'PV em 0'], ['enlouquecendo', 'Enlouquecendo', 'Sanidade em 0'], ['machucado', 'Machucado', 'PV na metade ou menos'], ['perturbado', 'Perturbado', 'Sanidade na metade ou menos']];
 
 // ---------- Ficha nova ----------
 export function novaFicha(modo = 'padrao', opcionais = {}) {
@@ -209,8 +213,9 @@ export function normalizar(f) {
     treinoOrigem: Array.isArray(f.treinoOrigem) ? f.treinoOrigem.slice(0, 2).map(id => PERICIA[id] ? id : '') : null,
     treinoOutrasFontes: [...new Set(lista(f.treinoOutrasFontes, 40))].filter(id => PERICIA[id]),
     beneficiosOrigem: [...new Set(lista(f.beneficiosOrigem, 3))].filter(id => ['0', '1', 'poder'].includes(id)).slice(0, faixaEtaria(f)?.origem || 3),
-    aparencia: txt(f.aparencia, 10000), historia: txt(f.historia, 30000), notas: txt(f.notas, 30000),
+    aparencia: txt(f.aparencia, 10000), historia: txt(f.historia, 30000), notas: txt(f.notas, 30000), personalidade: txt(f.personalidade, 10000), objetivo: txt(f.objetivo, 10000),
     retrato: typeof f.retrato === 'string' && f.retrato.startsWith('data:image/') && f.retrato.length < 400000 ? f.retrato : '',
+    fotos: Object.fromEntries(ESTADOS_FOTO.map(([id]) => [id, imagem(f.fotos?.[id])]).filter(([, v]) => v)),
     atributos, classe, trilha: trilhaOk ? f.trilha : '', origem,
     origemPropria: { nome: txt(f.origemPropria?.nome, 60), poder: txt(f.origemPropria?.poder, 60), resumo: txt(f.origemPropria?.resumo, 600) },
     nex: classe === 'mundano' ? 0 : NEX.includes(Number(f.nex)) ? Number(f.nex) : 5,
@@ -226,8 +231,9 @@ export function normalizar(f) {
     profissao: txt(f.profissao, 40),
     poderes: lista(f.poderes, 60).map(p => ({ id: PODER[p?.id] ? p.id : 'proprio', nome: txt(p?.nome, 80), resumo: txt(p?.resumo, 1000), escolha: txt(p?.escolha, 60), via: txt(p?.via, 60), deVersatilidade: !!p?.deVersatilidade && !TRILHA[f.escolhas?.versatilidade], uid: txt(p?.uid, 60) || uid() }))
       .filter(p => p.id !== 'proprio' || p.nome),
-    habilidadesProprias: lista(f.habilidadesProprias, 60).map(h => ({ nome: txt(h?.nome, 80), resumo: txt(h?.resumo, 6000), custo: txt(h?.custo, 30), uid: txt(h?.uid, 60) || uid() })).filter(h => h.nome),
+    habilidadesProprias: lista(f.habilidadesProprias, 60).map(h => ({ nome: txt(h?.nome, 80), resumo: txt(h?.resumo, 6000), custo: txt(h?.custo, 30), imagem: imagem(h?.imagem), uid: txt(h?.uid, 60) || uid() })).filter(h => h.nome),
     notasHabilidade: Object.fromEntries(Object.entries(f.notasHabilidade || {}).slice(0, 120).map(([k, v]) => [txt(k, 80), txt(v, 1500)])),
+    imagensHabilidade: Object.fromEntries(Object.entries(f.imagensHabilidade || {}).slice(0, 120).map(([k, v]) => [txt(k, 80), imagem(v)]).filter(([, v]) => v)),
     // Campos vazios (ritual aprendido em versão antiga, por exemplo) são completados com os dados do catálogo.
     rituais: lista(f.rituais, 80).map(x => { const c = ritualDoCatalogo(x?.nome) || {}; const vazio = (v, max, alt) => txt(v, max) || txt(alt, max); return ({
       formulasAvancadas: Object.fromEntries(['discente', 'verdadeiro'].map(id => [id, txt(x?.formulasAvancadas?.[id], 40).trim()])),
@@ -237,10 +243,10 @@ export function normalizar(f) {
       elementos: c.elementos || [], idCatalogo: c.id || '', proprio: !c.id || !!x?.proprio,
       uid: txt(x?.uid, 60) || uid(), nome: txt(x?.nome, 80) || 'Ritual', elemento: txt(x?.elemento, 20) || 'conhecimento', circulo: int(x?.circulo ?? c.circulo, 1, 4, 1),
       execucao: vazio(x?.execucao, 40, c.execucao), alcance: vazio(x?.alcance, 40, c.alcance), alvo: vazio(x?.alvo, 80, c.alvo || c.area || c.efeitoArea), duracao: vazio(x?.duracao, 40, c.duracao), resistencia: vazio(x?.resistencia, 60, c.resistencia),
-      efeito: vazio(x?.efeito, 6000, c.resumo), formula: txt(x?.formula, 40).trim() || (FORMULA.test(txt(c.dados, 40)) ? txt(c.dados, 40) : ''), discente: txt(x?.discente, 400), verdadeiro: txt(x?.verdadeiro, 400),
+      efeito: vazio(x?.efeito, 6000, c.resumo), formula: txt(x?.formula, 40).trim() || (FORMULA.test(txt(c.dados, 40)) ? txt(c.dados, 40) : ''), discente: txt(x?.discente, 400), verdadeiro: txt(x?.verdadeiro, 400), imagem: imagem(x?.imagem),
     }); }),
     armas: lista(f.armas, 40).map(a => ({
-      uid: txt(a?.uid, 60) || uid(), nome: txt(a?.nome, 60) || 'Arma', prof: ['simples', 'taticas', 'pesadas'].includes(a?.prof) ? a.prof : 'simples',
+      imagem: imagem(a?.imagem), uid: txt(a?.uid, 60) || uid(), nome: txt(a?.nome, 60) || 'Arma', prof: ['simples', 'taticas', 'pesadas'].includes(a?.prof) ? a.prof : 'simples',
       uso: ['corpo', 'disparo', 'fogo', 'arremesso'].includes(a?.uso) ? a.uso : 'corpo', categoria: int(a?.categoria, 0, 4, 0),
       dano: FORMULA.test(txt(a?.dano, 40)) && txt(a?.dano, 40) ? txt(a?.dano, 40) : '1d4', margem: int(a?.margem, 2, 20, 20), mult: int(a?.mult, 2, 6, 2),
       alcance: txt(a?.alcance, 20), tipo: txt(a?.tipo, 3), espacos: Number.isFinite(+a?.espacos) ? Math.min(20, Math.max(0, +a.espacos)) : 1,
@@ -252,7 +258,7 @@ export function normalizar(f) {
       criticoExtra: FORMULA.test(txt(a?.criticoExtra, 30)) && /\d/.test(txt(a?.criticoExtra, 30)) ? txt(a?.criticoExtra, 30).replace(/\s+/g, '').replace(/^\+/, '') : '',
       mods: modsEquipamento(a?.mods), maldicao: { tipo: txt(a?.maldicao?.tipo, 20), elemento: txt(a?.maldicao?.elemento, 20), dados: FORMULA.test(txt(a?.maldicao?.dados, 20)) ? txt(a?.maldicao?.dados, 20) : '', texto: txt(a?.maldicao?.texto, 600) },
     })),
-    protecoes: lista(f.protecoes, 10).map(p => ({ uid: txt(p?.uid, 60) || uid(), nome: txt(p?.nome, 60) || 'Proteção', peso: ['leve', 'pesada', 'escudo'].includes(p?.peso) ? p.peso : 'leve', defesa: int(p?.defesa, 0, 20, 5), rd: int(p?.rd, 0, 20, 0), categoria: int(p?.categoria, 0, 4, 1), espacos: Number.isFinite(+p?.espacos) ? Math.min(20, Math.max(0, +p.espacos)) : 2, vestida: p?.vestida !== false, mods: modsEquipamento(p?.mods), nota: txt(p?.nota, 6000) })),
+    protecoes: lista(f.protecoes, 10).map(p => ({ imagem: imagem(p?.imagem), uid: txt(p?.uid, 60) || uid(), nome: txt(p?.nome, 60) || 'Proteção', peso: ['leve', 'pesada', 'escudo'].includes(p?.peso) ? p.peso : 'leve', defesa: int(p?.defesa, 0, 20, 5), rd: int(p?.rd, 0, 20, 0), categoria: int(p?.categoria, 0, 4, 1), espacos: Number.isFinite(+p?.espacos) ? Math.min(20, Math.max(0, +p.espacos)) : 2, vestida: p?.vestida !== false, mods: modsEquipamento(p?.mods), nota: txt(p?.nota, 6000) })),
     penalidadeSanPermanente: int(f.penalidadeSanPermanente, 0, 999),
     projetosFabricacao: lista(f.projetosFabricacao, 20).filter(p => p?.nome).map(p => ({
       uid: txt(p.uid, 60) || uid(), nome: txt(p.nome, 80), categoria: int(p.categoria, 0, 4), espacos: int(p.espacos, 0, 20, 1),
@@ -270,7 +276,7 @@ export function normalizar(f) {
         return [{ nome, el: ELEMENTOS_MALDICAO.includes(el) ? el : '' }];
       });
       return {
-      expiraCena: !!i?.expiraCena, diasVestido: int(i?.diasVestido, 0, 999, 0), ativo: !!i?.ativo, carga: int(i?.carga, 0, 999, 0), usosDia: int(i?.usosDia, 0, 99, 0),
+      imagem: imagem(i?.imagem), expiraCena: !!i?.expiraCena, diasVestido: int(i?.diasVestido, 0, 999, 0), ativo: !!i?.ativo, carga: int(i?.carga, 0, 999, 0), usosDia: int(i?.usosDia, 0, 99, 0),
       ritualConjuracao: (i?.nome === CONJURACAO || maldicoes.some(m => m.nome === CONJURACAO)) && RITUAIS.some(r => r.circulo === 1 && r.id === i?.ritualConjuracao) ? i.ritualConjuracao : '',
       ritualSelo: RITUAIS.some(r => r.id === i?.ritualSelo) ? i.ritualSelo : '',
       poderDedo: PODER_PARANORMAL[i?.poderDedo] ? i.poderDedo : '',
@@ -324,7 +330,7 @@ export function normalizar(f) {
     mochilaUtilidades: txt(f.mochilaUtilidades, 60), // uid do item guardado na Mochila de Utilidades
     aumentos: lista(f.aumentos, 10).filter(a => ['agi', 'for', 'int', 'pre', 'vig'].includes(a)),
     grausAplicados: int(f.grausAplicados, 0, 10, 0),
-    bonus: Object.fromEntries(['defesa', 'esquiva', 'pv', 'pe', 'san', 'pd', 'desl', 'carga', 'rd', 'resistencia', 'iniciativaDados', 'paranormais', 'rituais'].map(k => [k, int(f.bonus?.[k], -99, 999, 0)])),
+    bonus: Object.fromEntries(['defesa', 'esquiva', 'pv', 'pe', 'san', 'pd', 'desl', 'carga', 'rd', 'resistencia', 'iniciativaDados', 'paranormais', 'rituais', 'dtRitual'].map(k => [k, int(f.bonus?.[k], -99, 999, 0)])),
     elementoAfinidade: txt(f.elementoAfinidade, 20),
     // Livro de Regras p. 124: em NEX 50% o personagem se CONECTA a um elemento; a AFINIDADE só se desenvolve no próximo Transcender.
     // Fichas antigas (sem o campo) que já tinham elemento continuam com afinidade.
@@ -336,6 +342,13 @@ export function normalizar(f) {
 }
 
 // ---------- Ajudantes ----------
+// Foto conforme o estado. Se a do estado mais grave não existe, vale a do seguinte; sem nenhuma, a normal.
+export function fotoDoEstado(f, d) {
+  const cond = id => f.condicoes.includes(id);
+  const agora = { morrendo: f.morto || d.atual.pv <= 0 || cond('morrendo'), enlouquecendo: (!d.pd && d.atual.san <= 0) || cond('enlouquecendo'), machucado: d.machucado, perturbado: !d.pd && d.atual.san <= d.san / 2 };
+  const id = ESTADOS_FOTO.find(([k]) => agora[k] && f.fotos[k])?.[0];
+  return id ? f.fotos[id] : f.retrato;
+}
 export const temOpcional = (f, k) => (OPCIONAIS_LIVRES.includes(k) || f.modo === 'sah') && !!f.opcionais?.[k];
 export const usaPD = f => temOpcional(f, 'determinacao') || temOpcional(f, 'patentes');
 export const ehSobrevivente = f => f.classe === 'sobrevivente';
@@ -763,7 +776,7 @@ export function derivar(f, { armaUid, periciaAtaque, atributoDano, ritualExtra }
   const circulosAprender = f.paranormais.filter(p => p.id === 'aprender-ritual').slice(0, Math.max(0, at.int))
     .map(p => p.circuloAprender || circuloDeAprender(nexAtual));
   const circuloMax = Math.max(circuloClasse, ...circulosAprender);
-  const dtRitual = 10 + limitePE + at.pre + ativo.dtRitual;
+  const dtRitual = 10 + limitePE + at.pre + ativo.dtRitual + f.bonus.dtRitual;
   const elementosEsp = f.poderes.filter(p => p.id === 'especialista-em-elemento').map(p => semAcento(p.escolha));
   const elementosMestre = f.poderes.filter(p => p.id === 'mestre-em-elemento').map(p => semAcento(p.escolha));
   const prediletos = f.poderes.filter(p => p.id === 'ritual-predileto').map(p => semAcento(p.escolha));

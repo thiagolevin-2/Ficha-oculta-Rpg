@@ -1,17 +1,17 @@
 // Aba INVENTÁRIO: itens, proteções, modificações e maldições, componentes e acessórios.
-import { carregarModelosItens, salvarModelosItens } from './armazenamento.js?v=0.50';
-import { registrarMaldições, AMALDICOADOS, CONJURACAO, PROTECAO_ELEMENTAL, ELEMENTOS_MALDICAO, passivoAmaldicoado } from './amaldicoados.js?v=0.50';
-import { derivar, normalizar, ehSobrevivente, temOpcional, TIPOS_EFEITO_ITEM, quantidadeMaldicoes, categoriaEquipamento } from './regras.js?v=0.50';
-import { sofrerDano } from './combate.js?v=0.50';
-import { ATRIBUTOS, PERICIAS, PERICIA, CIRCULOS, ITENS_CATALOGO, ITEM_INFO, PATENTES, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, MODIFICACOES, MODIFICACAO } from './catalogo.js?v=0.50';
-import { MOD_ACESSORIOS, moverPacoteParaReserva, PASSIVOS_ITENS } from './equipamentos.js?v=0.50';
-import { esc, comSinal, romano, sigilo, semAcento, uid } from './util.js?v=0.50';
+import { carregarModelosItens, salvarModelosItens } from './armazenamento.js?v=0.52';
+import { registrarMaldições, AMALDICOADOS, CONJURACAO, PROTECAO_ELEMENTAL, ELEMENTOS_MALDICAO, passivoAmaldicoado } from './amaldicoados.js?v=0.52';
+import { derivar, normalizar, ehSobrevivente, temOpcional, TIPOS_EFEITO_ITEM, quantidadeMaldicoes, categoriaEquipamento } from './regras.js?v=0.52';
+import { sofrerDano } from './combate.js?v=0.52';
+import { ATRIBUTOS, PERICIAS, PERICIA, CIRCULOS, ITENS_CATALOGO, ITEM_INFO, PATENTES, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, MODIFICACOES, MODIFICACAO } from './catalogo.js?v=0.52';
+import { MOD_ACESSORIOS, moverPacoteParaReserva, PASSIVOS_ITENS } from './equipamentos.js?v=0.52';
+import { esc, comSinal, romano, sigilo, semAcento, uid } from './util.js?v=0.52';
 
 
-import { rolarTesteUI, abrirModal, fecharModal } from './rolagem.js?v=0.50';
-import { NOME_EL, descreverPassivo } from './ficha-combate.js?v=0.50';
-import { ELEM, alfa, cat, fonteTag, janelaEscolha } from './ficha-base.js?v=0.50';
-import { acoesFicha } from './fichaUI.js?v=0.50';
+import { rolarTesteUI, abrirModal, fecharModal } from './rolagem.js?v=0.52';
+import { NOME_EL, descreverPassivo } from './ficha-combate.js?v=0.52';
+import { ELEM, alfa, cat, miniatura, campoImagem, fonteTag, janelaEscolha } from './ficha-base.js?v=0.52';
+import { acoesFicha } from './fichaUI.js?v=0.52';
 
 // ---------- Modificar e Amaldiçoar (cartões que abrem janelas; a ficha recalcula categoria, espaços e carga) ----------
 export const MALDICOES_ACESSORIO = Object.keys(AMALDICOADOS).filter(n => n.startsWith('Acessório amaldiçoado: '));
@@ -162,7 +162,7 @@ export function cartaoItem(f, d, itemSalvo, i) {
     : efeito ? `Na ficha: ${efeito}${tipo && !eq ? ' (desligado enquanto estiver desequipado)' : ''}`
     : comp && !it.elemento ? 'Escolha o elemento destes componentes.' : info?.resumo || it.nota || 'Clique para ver e editar.';
   return `<details class="ritual ritual-compacto item-cartao${eq ? ' equipado' : ''}${pendente ? ' pendente' : ''}${comp ? ` componente${it.elemento ? ` comp-${it.elemento}` : ''}` : ''}" data-item-uid="${esc(it.uid)}" ${ITENS_ABERTOS.has(it.uid) ? 'open' : ''}>
-    <summary${pendente ? ` data-acao="item-escolher" data-i="${i}"` : ''}><span class="cab">${comp && it.elemento ? sigilo(it.elemento, 'var(--el)') : ''}<b>${esc(it.nome)}</b>${it.qtd !== 1 ? `<span class="etiqueta">×${it.qtd}</span>` : ''}</span>
+    <summary${pendente ? ` data-acao="item-escolher" data-i="${i}"` : ''}><span class="cab">${comp && it.elemento ? sigilo(it.elemento, 'var(--el)') : ''}${miniatura(it.imagem, it.nome)}<b>${esc(it.nome)}</b>${it.qtd !== 1 ? `<span class="etiqueta">×${it.qtd}</span>` : ''}</span>
       <span class="linha resumo-rit"><span class="etiqueta">cat. ${cat(catEf)}</span><span class="etiqueta">${espEf} esp.</span>${tipo ? `<span class="etiqueta ${eq ? 'estado-equipado' : 'estado-desequipado'}">${eq ? 'Equipado' : 'Desequipado'}</span>` : ''}${naMochila ? '<span class="etiqueta">Mochila de Utilidades</span>' : ''}</span>
       <small class="apagado">${esc(linhaResumo)}</small>
       <span class="linha" style="margin-top:6px">${comp ? `<button class="btn pequeno${it.elemento ? '' : ' sangue'}" data-acao="componente-elemento" data-i="${i}">${it.elemento ? 'Trocar elemento' : 'Escolher elemento'}</button>` : ''}${tipo ? `<button class="btn pequeno${eq ? '' : ' sangue'}" data-acao="item-equipar" data-i="${i}" aria-pressed="${eq}">${eq ? 'Desequipar' : 'Equipar'}</button>` : ''}${pendente ? `<button class="btn pequeno" data-acao="item-escolher" data-i="${i}">Escolher perícia</button>` : ''}${info ? `<button class="icone-btn" data-acao="item-info" data-nome="${esc(it.nome)}" aria-label="O que faz ${esc(it.nome)}" title="O que este item faz">?</button>` : ''}</span>
@@ -190,6 +190,7 @@ export function cartaoItem(f, d, itemSalvo, i) {
         <label class="campo"><span>Espaços</span><input type="number" min="0" step="0.25" data-campo="itens.${i}.espacos" data-tipo="num" id="it-e-${i}" value="${it.espacos}" aria-label="Espaços"></label>
       </div>
       <label class="campo" style="margin-top:6px"><span>Anotação</span><input data-campo="itens.${i}.nota" id="it-o-${i}" value="${esc(it.nota)}" placeholder="anotação" aria-label="Anotação"></label>
+      ${campoImagem(f, 'itens', it.uid, it.nome)}
       <div class="linha fim" style="margin-top:6px"><button class="btn pequeno" data-acao="item-salvar-modelo" data-uid="${esc(it.uid)}">Salvar em Meus Itens</button><button class="btn pequeno perigo" data-acao="remover" data-lista="itens" data-i="${i}" aria-label="Remover ${esc(it.nome)}">Remover item</button></div>
     </div></details>`;
 }
@@ -217,8 +218,8 @@ export function abaInventario(f, d) {
   </section></div>
   <section class="painel" style="margin-top:14px"><div class="titulo-secao"><h2 class="faixa sangue">Itens</h2><div class="linha"><button class="btn pequeno" data-acao="add-arma">+ Arma</button><button class="btn pequeno" data-acao="add-protecao">+ Proteção</button><button class="btn pequeno" data-acao="add-item-lista">+ Item da lista</button><button class="btn pequeno" data-acao="add-item">+ Item personalizado</button><button class="btn pequeno" data-acao="item-modelos">Meus Itens</button></div></div>
     ${f.itens.length ? `<div class="lista-itens">${f.itens.map((it, i) => cartaoItem(f, d, it, i)).join('')}</div>` : '<p class="vazio">Mochila vazia.</p>'}
-    ${f.armas.length || f.protecoes.length ? `<h3 class="titulo-vermelho">Armas e proteções</h3><div class="lista-hab">${f.armas.map((a, i) => `<div class="hab"><span class="meta"><button class="btn pequeno" data-acao="editar-arma" data-i="${i}">Editar</button></span><b>${esc(a.nome)}</b><p>${esc(a.dano)}${a.mods.length ? ' · ' + a.mods.map(m => MODIFICACAO[m].nome).join(', ') : ''}${a.maldicao?.tipo ? ' · Amaldiçoar Arma' : ''}</p>${cartoesMod(d, 'arma', i, a)}</div>`).join('')}
-      ${f.protecoes.map((p, i) => `<div class="hab"><span class="meta"><button class="btn pequeno" data-acao="editar-protecao" data-i="${i}">Editar</button></span><b>${esc(p.nome)}</b><p>Defesa +${p.defesa}${p.mods.length ? ' · ' + p.mods.map(m => MODIFICACAO[m].nome).join(', ') : ''}</p>${cartoesMod(d, 'protecao', i, p)}</div>`).join('')}</div>` : ''}
+    ${f.armas.length || f.protecoes.length ? `<h3 class="titulo-vermelho">Armas e proteções</h3><div class="lista-hab">${f.armas.map((a, i) => `<div class="hab"><span class="meta"><button class="btn pequeno" data-acao="editar-arma" data-i="${i}">Editar</button></span>${miniatura(a.imagem, a.nome)}<b>${esc(a.nome)}</b><p>${esc(a.dano)}${a.mods.length ? ' · ' + a.mods.map(m => MODIFICACAO[m].nome).join(', ') : ''}${a.maldicao?.tipo ? ' · Amaldiçoar Arma' : ''}</p>${cartoesMod(d, 'arma', i, a)}</div>`).join('')}
+      ${f.protecoes.map((p, i) => `<div class="hab"><span class="meta"><button class="btn pequeno" data-acao="editar-protecao" data-i="${i}">Editar</button></span>${miniatura(p.imagem, p.nome)}<b>${esc(p.nome)}</b><p>Defesa +${p.defesa}${p.mods.length ? ' · ' + p.mods.map(m => MODIFICACAO[m].nome).join(', ') : ''}</p>${cartoesMod(d, 'protecao', i, p)}</div>`).join('')}</div>` : ''}
     <p class="apagado" style="font-size:.88rem;margin-top:8px">Clique num item para ver o que ele faz, equipar ou desequipar, escolher perícias e editar. Itens desequipados continuam ocupando espaço e categoria. Armas e proteções também aparecem na aba Combate e contam na carga. Cada modificação aumenta a categoria em +1.</p>
   </section>`;
 }

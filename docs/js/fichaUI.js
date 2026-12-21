@@ -1,23 +1,23 @@
 // Tela da FICHA: monta a página do agente e junta as ações e caixinhas de todas as abas.
 // Cada aba fica no seu arquivo (ficha-agente.js, ficha-combate.js, ficha-rituais.js…); as peças comuns, em ficha-base.js.
 
-import { faixaEtaria, PESOS_IDADE, derivar, normalizar, ehSobrevivente, temOpcional } from './regras.js?v=0.50';
-import { MODOS, CLASSES, ORIGEM, RITUAIS } from './catalogo.js?v=0.50';
-import { esc, botaoAbrir, recolhida } from './util.js?v=0.50';
-import { estado } from './ficha-estado.js?v=0.50';
-import { abaAgente, acoesAgente, painelPendencias } from './ficha-agente.js?v=0.50';
-import { abaCombate, acoesCombate } from './ficha-combate.js?v=0.50';
-import { abaMacros, abaRolagens, acoesMacros } from './ficha-macros.js?v=0.50';
-import { abaHabilidades, abaPoderes, acoesPoderes } from './ficha-poderes.js?v=0.50';
-import { abaRituais, acoesRituais, atualizarEtapaSimbolo, janelaPreviaRitual } from './ficha-rituais.js?v=0.50';
-import { abaInventario, acoesInventario } from './ficha-inventario.js?v=0.50';
-import { abaNotas, acoesNotas } from './ficha-notas.js?v=0.50';
-import { ABAS, avisosDeRegra, ferramentasFicha } from './ficha-base.js?v=0.50';
+import { faixaEtaria, PESOS_IDADE, derivar, normalizar, ehSobrevivente, temOpcional, fotoDoEstado } from './regras.js?v=0.52';
+import { MODOS, CLASSES, ORIGEM, RITUAIS } from './catalogo.js?v=0.52';
+import { esc, botaoAbrir, recolhida } from './util.js?v=0.52';
+import { estado } from './ficha-estado.js?v=0.52';
+import { abaAgente, acoesAgente, painelPendencias } from './ficha-agente.js?v=0.52';
+import { abaCombate, acoesCombate } from './ficha-combate.js?v=0.52';
+import { abaMacros, abaRolagens, acoesMacros } from './ficha-macros.js?v=0.52';
+import { abaHabilidades, abaPoderes, acoesPoderes } from './ficha-poderes.js?v=0.52';
+import { abaRituais, acoesRituais, atualizarEtapaSimbolo, janelaPreviaRitual } from './ficha-rituais.js?v=0.52';
+import { abaInventario, acoesInventario } from './ficha-inventario.js?v=0.52';
+import { abaNotas, acoesNotas } from './ficha-notas.js?v=0.52';
+import { ABAS, avisosDeRegra, ferramentasFicha } from './ficha-base.js?v=0.52';
 
 // ---------- Tela ----------
 // O app.js importa daqui: estas vêm de outros arquivos da ficha
-export { carregarTextos } from './ficha-base.js?v=0.50';
-export { filtrarRitualDesconhecido } from './ficha-rituais.js?v=0.50';
+export { carregarTextos } from './ficha-base.js?v=0.52';
+export { filtrarRitualDesconhecido } from './ficha-rituais.js?v=0.52';
 
 export function telaFicha(f, ui, botoes = '') {
   const d = derivar(f);
@@ -46,8 +46,9 @@ function barraVitais(f, d, botoes) {
 function cabecalho(f, d) {
   const cls = CLASSES[f.classe];
   const origem = ORIGEM[f.origem]?.nome || (f.origem === 'propria' ? f.origemPropria.nome || 'Origem própria' : 'Sem origem');
+  const foto = fotoDoEstado(f, d);
   return `<header class="ficha-cabeca">
-    <button class="retrato" data-acao="retrato" style="${f.retrato ? `background-image:url(${esc(f.retrato)})` : ''}" aria-label="Trocar retrato">${f.retrato ? '' : 'Retrato'}</button>
+    <button class="retrato" data-acao="retrato" style="${foto ? `background-image:url(${esc(foto)})` : ''}" aria-label="Fotos do agente">${foto ? '' : 'Retrato'}</button>
     <div><h1><input data-campo="nome" id="f-nome" value="${esc(f.nome)}" placeholder="Nome do agente" aria-label="Nome do agente" maxlength="80"></h1>
       <div class="sub-cabeca">
         <span class="etiqueta">${esc(cls.nome)}</span>${d.faixa ? `<span class="etiqueta">${esc(d.faixa.nome)} · ${esc(f.idade)} anos</span>` : ''}${d.trilha ? `<span class="etiqueta">${esc(d.trilha.nome)}</span>` : ''}${ORIGEM[f.origem] ? `<button class="etiqueta etiqueta-origem" data-acao="ver-origem" data-id="${esc(f.origem)}" aria-label="Ler origem ${esc(origem)}">${esc(origem)}</button>` : `<span class="etiqueta">${esc(origem)}</span>`}
