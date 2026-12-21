@@ -1,12 +1,12 @@
 // Aba NOTAS: anotações e ações de interlúdio (fabricação).
 
-import { parametrosFabricacao, faixaEtaria, temPeso, PESOS_IDADE, derivar, nexSeparado } from './regras.js?v=0.48';
-import { OPCIONAIS_LIVRES, MODOS, OPCIONAIS, ELEMENTOS } from './catalogo.js?v=0.48';
-import { esc, inteiro, uid } from './util.js?v=0.48';
+import { parametrosFabricacao, faixaEtaria, temPeso, PESOS_IDADE, derivar, nexSeparado } from './regras.js?v=0.49';
+import { OPCIONAIS_LIVRES, MODOS, OPCIONAIS, ELEMENTOS } from './catalogo.js?v=0.49';
+import { esc, inteiro, uid } from './util.js?v=0.49';
 
 
-import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.48';
-import { cat } from './ficha-base.js?v=0.48';
+import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.49';
+import { cat } from './ficha-base.js?v=0.49';
 
 // ---------- Aba NOTAS ----------
 export const ACOES_INTERLUDIO = {

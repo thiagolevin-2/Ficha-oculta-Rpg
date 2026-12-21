@@ -30,7 +30,9 @@ export function htmlMantendoFoco(alvo, html) {
   const chave = ativo && alvo.contains(ativo) ? (ativo.id || ativo.dataset.campo || ativo.name) : null;
   const sel = chave && 'selectionStart' in ativo ? [ativo.selectionStart, ativo.selectionEnd] : null;
   const rolagens = $$('[data-guardar-rolagem]', alvo).map(e => [e.dataset.guardarRolagem, e.scrollLeft, e.scrollTop]);
+  const abertos = $$('details[data-guardar-aberto][open]', alvo).map(e => e.dataset.guardarAberto);
   alvo.innerHTML = html;
+  for (const k of abertos) { const e = alvo.querySelector(`[data-guardar-aberto="${k}"]`); if (e) e.open = true; }
   for (const [k, l, t] of rolagens) { const e = alvo.querySelector(`[data-guardar-rolagem="${k}"]`); if (e) { e.scrollLeft = l; e.scrollTop = t; } }
   if (!chave) return;
   const novo = alvo.querySelector(`#${CSS.escape(chave)}`) || alvo.querySelector(`[data-campo="${CSS.escape(chave)}"]`) || alvo.querySelector(`[name="${CSS.escape(chave)}"]`);

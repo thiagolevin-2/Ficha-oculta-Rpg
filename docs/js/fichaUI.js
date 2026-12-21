@@ -1,25 +1,25 @@
 // Tela da FICHA: monta a página do agente e junta as ações e caixinhas de todas as abas.
 // Cada aba fica no seu arquivo (ficha-agente.js, ficha-combate.js, ficha-rituais.js…); as peças comuns, em ficha-base.js.
 
-import { faixaEtaria, PESOS_IDADE, derivar, normalizar, ehSobrevivente, temOpcional } from './regras.js?v=0.48';
-import { MODOS, CLASSES, ORIGEM, RITUAIS } from './catalogo.js?v=0.48';
-import { esc } from './util.js?v=0.48';
-import { estado } from './ficha-estado.js?v=0.48';
-import { abaAgente, acoesAgente } from './ficha-agente.js?v=0.48';
-import { abaCombate, acoesCombate } from './ficha-combate.js?v=0.48';
-import { abaMacros, abaRolagens, acoesMacros } from './ficha-macros.js?v=0.48';
-import { abaHabilidades, abaPoderes, acoesPoderes } from './ficha-poderes.js?v=0.48';
-import { abaRituais, acoesRituais, atualizarEtapaSimbolo, janelaPreviaRitual } from './ficha-rituais.js?v=0.48';
-import { abaInventario, acoesInventario } from './ficha-inventario.js?v=0.48';
-import { abaNotas, acoesNotas } from './ficha-notas.js?v=0.48';
-import { ABAS, avisosDeRegra, ferramentasFicha } from './ficha-base.js?v=0.48';
+import { faixaEtaria, PESOS_IDADE, derivar, normalizar, ehSobrevivente, temOpcional } from './regras.js?v=0.49';
+import { MODOS, CLASSES, ORIGEM, RITUAIS } from './catalogo.js?v=0.49';
+import { esc } from './util.js?v=0.49';
+import { estado } from './ficha-estado.js?v=0.49';
+import { abaAgente, acoesAgente, painelPendencias } from './ficha-agente.js?v=0.49';
+import { abaCombate, acoesCombate } from './ficha-combate.js?v=0.49';
+import { abaMacros, abaRolagens, acoesMacros } from './ficha-macros.js?v=0.49';
+import { abaHabilidades, abaPoderes, acoesPoderes } from './ficha-poderes.js?v=0.49';
+import { abaRituais, acoesRituais, atualizarEtapaSimbolo, janelaPreviaRitual } from './ficha-rituais.js?v=0.49';
+import { abaInventario, acoesInventario } from './ficha-inventario.js?v=0.49';
+import { abaNotas, acoesNotas } from './ficha-notas.js?v=0.49';
+import { ABAS, avisosDeRegra, ferramentasFicha } from './ficha-base.js?v=0.49';
 
 // ---------- Tela ----------
 // O app.js importa daqui: estas vêm de outros arquivos da ficha
-export { carregarTextos } from './ficha-base.js?v=0.48';
-export { filtrarRitualDesconhecido } from './ficha-rituais.js?v=0.48';
+export { carregarTextos } from './ficha-base.js?v=0.49';
+export { filtrarRitualDesconhecido } from './ficha-rituais.js?v=0.49';
 
-export function telaFicha(f, ui) {
+export function telaFicha(f, ui, botoes = '') {
   const d = derivar(f);
   estado.dAtual = d;
   const aba = ui.aba || 'agente';
@@ -28,10 +28,19 @@ export function telaFicha(f, ui) {
   ${f.morto ? '<p class="etiqueta alerta" role="status">Agente morto</p>' : ''}
   <div class="ficha-identificador"><span>DOSSIÊ DE AGENTE / REGISTRO INDIVIDUAL</span><span class="selo">CONFIDENCIAL</span></div>
   ${cabecalho(f, d)}
-  ${aba !== 'agente' ? avisosDeRegra(d) : ''}
-  <nav class="abas" role="tablist" data-guardar-rolagem="abas">${ABAS.map(([id, nome]) => `<button role="tab" data-acao="aba" data-aba="${id}" aria-selected="${aba === id}">${nome}</button>`).join('')}</nav>
+  <div class="ficha-fixa">${barraVitais(f, d, botoes)}
+  <nav class="abas" role="tablist" data-guardar-rolagem="abas">${ABAS.map(([id, nome]) => `<button role="tab" data-acao="aba" data-aba="${id}" aria-selected="${aba === id}">${nome}</button>`).join('')}</nav></div>
   <div class="secao-aba"><span>${String(ABAS.findIndex(([id]) => id === aba) + 1).padStart(2, '0')} / ${esc(ABAS.find(([id]) => id === aba)?.[1] || 'Agente')}</span><small>ARQUIVO PESSOAL · ALTERAÇÕES SALVAS AUTOMATICAMENTE</small></div>
+  <div class="ficha-alertas">${avisosDeRegra(d)}${aba === 'agente' ? painelPendencias(d) : ''}</div>
   <div class="conteudo-aba">${corpo}</div></div>`;
+}
+// Fica presa no topo junto das abas: os números consultados o tempo todo na sessão
+function barraVitais(f, d, botoes) {
+  const item = (sigla, nome, cor, v, max) => `<span class="vital" role="img" style="--cor:${cor}" aria-label="${nome}: ${v}${max == null ? '' : ` de ${max}`}"><small>${sigla}</small> <b>${v}</b>${max == null ? '' : `<i>/${max}</i>`}</span>`;
+  const n = f.condicoes.length;
+  const recursos = d.pd ? item('PD', 'Determinação', 'var(--pd)', d.atual.pd, d.pdMax)
+    : item('PE', 'Esforço', 'var(--pe)', d.atual.pe, d.pe) + item('SAN', 'Sanidade', 'var(--san)', d.atual.san, d.san);
+  return `<div class="barra-vitais" role="group" aria-label="Resumo do agente">${item('PV', 'Vida', 'var(--pv)', d.atual.pv, d.pv)}${recursos}${item('DEF', 'Defesa', 'var(--linha-forte)', d.defesa)}${n ? `<button class="btn pequeno" data-acao="ver-status">${n} ${n > 1 ? 'condições' : 'condição'}</button>` : ''}${botoes}</div>`;
 }
 function cabecalho(f, d) {
   const cls = CLASSES[f.classe];
