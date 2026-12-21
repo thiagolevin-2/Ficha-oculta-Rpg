@@ -1,10 +1,10 @@
-import { sofrerDano, resolverCondicoesDoTurno, iniciarTurno, encerrarTurno, fimDeCena, d as dado, rolarTeste } from './combate.js?v=0.49';
-import { ELEMENTOS, ATRIBUTOS, CONDICOES, EVENTOS_INVESTIGACAO, CLASSES, LIVROS_DIGITALIZADOS } from './catalogo.js?v=0.49';
-import { temPeso, derivar, normalizar } from './regras.js?v=0.49';
-import { carregarMestre, salvarMestre } from './armazenamento.js?v=0.49';
-import { esc, uid, inteiro, semAcento, sigilo, baixarArquivo, escolherArquivo, comSinal, reduzirImagem } from './util.js?v=0.49';
-import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.49';
-import { mesa, abrirMesa, fecharMesa, publicarIniciativa, comandoParaJogador, linkConvite, mostrarAosJogadores, imagemValida } from './mesa.js?v=0.49';
+import { sofrerDano, resolverCondicoesDoTurno, iniciarTurno, encerrarTurno, fimDeCena, d as dado, rolarTeste } from './combate.js?v=0.50';
+import { ELEMENTOS, ATRIBUTOS, CONDICOES, EVENTOS_INVESTIGACAO, CLASSES, LIVROS_DIGITALIZADOS } from './catalogo.js?v=0.50';
+import { temPeso, derivar, normalizar } from './regras.js?v=0.50';
+import { carregarMestre, salvarMestre } from './armazenamento.js?v=0.50';
+import { esc, uid, inteiro, semAcento, sigilo, baixarArquivo, escolherArquivo, comSinal, reduzirImagem, abertos, botaoAbrir, recolhida } from './util.js?v=0.50';
+import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.50';
+import { mesa, abrirMesa, fecharMesa, publicarIniciativa, comandoParaJogador, linkConvite, mostrarAosJogadores, imagemValida } from './mesa.js?v=0.50';
 // ═══════════ bestiario ═══════════
 // Fichas de referência. As habilidades de texto são resolvidas pelo mestre.
 export const AMEACAS_BASE = [
@@ -63,7 +63,7 @@ export function definirBestiario(lista) { BESTIARIO = lista.map(preparar); retur
 export async function carregarBestiario() {
   if (BESTIARIO) return BESTIARIO;
   let lista = [];
-  const partes = await Promise.all(ARQUIVOS_BESTIARIO.map(async n => { try { const r = await fetch(`dados/${n}.json?v=0.49`); return r.ok ? await r.json() : []; } catch (e) { console.warn('Bestiário indisponível', n, e); return []; } }));
+  const partes = await Promise.all(ARQUIVOS_BESTIARIO.map(async n => { try { const r = await fetch(`dados/${n}.json?v=0.50`); return r.ok ? await r.json() : []; } catch (e) { console.warn('Bestiário indisponível', n, e); return []; } }));
   lista = partes.flat();
   return definirBestiario(lista);
 }
@@ -213,8 +213,9 @@ export function telaMestre(fichas) {
   if (mesa.papel === 'mestre') publicarIniciativa(mestre.combate);
   const corpo = mestre.aba === 'mesa' ? abaMesa() : mestre.aba === 'encontros' ? abaEncontros(fichas) : mestre.aba === 'ameacas' ? abaAmeacas() : mestre.aba === 'npcs' ? abaNpcs() : mestre.aba === 'anotacoes' ? abaAnotacoes() : mestre.aba === 'homebrew' ? abaHomebrew() : mestre.aba === 'cenas' ? abaCenas(fichas) : abaCombate(fichas);
   const aba = ([id, n]) => `<button role="tab" data-acao="m-aba" data-aba="${id}" aria-selected="${mestre.aba === id}">${n}${conta[id] != null ? ` (${conta[id]})` : ''}${id === 'mesa' && mesa.papel === 'mestre' ? ` · ${Object.values(mesa.jogadores).filter(j => j.online).length}` : ''}</button>`;
-  return `<div class="pagina"><div class="titulo-secao"><h1 class="faixa sangue">Área do Mestre</h1><div class="linha"><button class="btn pequeno" data-acao="m-backup">Backup</button><button class="btn pequeno fantasma" data-acao="m-restaurar">Restaurar</button></div></div>
-  <div class="mestre-partes">
+  return `<div class="pagina pagina-mestre"><div class="titulo-secao"><h1 class="faixa sangue">Área do Mestre</h1><div class="linha"><button class="btn pequeno" data-acao="m-backup">Backup</button><button class="btn pequeno fantasma" data-acao="m-restaurar">Restaurar</button></div></div>
+  ${botaoAbrir('abas-mestre', `<span>${esc([...ABAS_BASE, ...ABAS_ESCUDO].find(([id]) => id === mestre.aba)?.[1] || 'Combate')}</span><small>trocar de aba</small>`, '<span>Escolha a aba</span><small>fechar</small>')}
+  <div class="mestre-partes${recolhida('abas-mestre')}">
     <nav class="parte-mestre${escudo ? '' : ' ativa'}" aria-label="Base do Mestre"><span class="parte-titulo">📚 Base do Mestre <small>preparar</small></span><div class="abas" role="tablist">${ABAS_BASE.map(aba).join('')}</div></nav>
     <nav class="parte-mestre${escudo ? ' ativa' : ''}" aria-label="Escudo do Mestre"><span class="parte-titulo">🛡 Escudo do Mestre <small>na sessão</small></span><div class="abas" role="tablist">${ABAS_ESCUDO.map(aba).join('')}</div></nav>
   </div>
@@ -296,7 +297,7 @@ function abaCombate(fichas) {
         ${p.condicoes ? `<button class="btn pequeno" data-acao="m-condicoes" data-i="${i}">Condições</button> <small>${p.condicoes.map(id => esc(CONDICOES.find(c => c.id === id)?.nome || id)).join(' · ')}</small>` : ''}
         <input data-m-part="${i}.nota" id="mp-nota-${i}" value="${esc(p.nota)}" placeholder="condições, anotações…" style="margin-top:4px;min-height:30px;font-size:.9rem" aria-label="Anotação"></div>
       <div class="linha" style="flex-direction:column;gap:2px">${(p.tipo === 'ameaca' || p.tipo === 'npc') && fichaDe(p.ref)?.ataques.length ? `<button class="icone-btn" data-acao="m-atacar-alvo" data-i="${i}" aria-label="Atacar um alvo" title="Atacar um alvo">🎯</button>` : ''}${p.tipo === 'ameaca' || p.tipo === 'npc' ? `<button class="icone-btn" data-acao="m-ver" data-ref="${esc(p.ref)}" aria-label="Ver ficha">👁</button>` : ''}<button class="icone-btn" data-acao="m-tirar" data-i="${i}" aria-label="Tirar do combate">✕</button></div>
-    </div>`).join('')}</div>` : '<p class="vazio">Ninguém no combate. Adicione agentes e ameaças ao lado.</p>'}
+    </div>`).join('')}</div>` : '<p class="vazio">Ninguém no combate. Use o painel Adicionar para pôr agentes e ameaças.</p>'}
     ${ordem.length ? '<div class="linha fim" style="margin-top:10px"><button class="btn pequeno perigo" data-acao="m-encerrar">Encerrar combate</button></div>' : ''}
   </section>
   <section class="painel"><h2 class="faixa">Adicionar</h2>
@@ -685,7 +686,7 @@ export function acoesMestre(ctx) {
   const rodapeSalvar = acao => `<button class="btn fantasma" data-acao="fechar-modal">Cancelar</button><button class="btn sangue" data-acao="${acao}">Salvar</button>`;
   const best = id => (BESTIARIO || []).find(b => b.id === id);
   return {
-    'm-aba': el => { mestre.aba = el.dataset.aba; att(); },
+    'm-aba': el => { mestre.aba = el.dataset.aba; abertos.delete('abas-mestre'); att(); },
     'm-mesa-abrir': async () => { await abrirMesa(); att(); },
     'm-mesa-escondido': el => { mesa.escondido = !!el.checked; ctx.avisar(mesa.escondido ? 'Rolagens escondidas dos jogadores.' : 'Rolagens visíveis para os jogadores.'); },
     'm-mesa-fechar': () => { if (!confirm('Fechar a mesa? Os jogadores serão desconectados e o código deixa de valer.')) return; fecharMesa(); att(); },

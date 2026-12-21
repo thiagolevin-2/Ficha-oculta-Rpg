@@ -1,20 +1,20 @@
-import { registrarMaldições } from './amaldicoados.js?v=0.49';
-import { LIVROS_DIGITALIZADOS, NOME_DO_SITE, MODOS, CLASSES, ORIGEM } from './catalogo.js?v=0.49';
-import { aplicarContaminacao } from './contaminacao.js?v=0.49';
-import { ELEMENTOS_VISUAIS, aplicarElemento, aplicarAnimacoes, sistemaReduzMovimento, $, esc, avisar, htmlMantendoFoco, definir, inteiro, numero, baixarArquivo, escolherArquivo, imagemOpcional, sigilo } from './util.js?v=0.49';
-import { normalizar, derivar } from './regras.js?v=0.49';
-import { carregarFichas, salvarFichas, carregarElemento, salvarElemento, carregarAnimacoes, salvarAnimacoes, espacoUsado } from './armazenamento.js?v=0.49';
-import { telaCriador, novoRascunho, acoesCriador, campoCriador, problemasDoPasso } from './criador.js?v=0.49';
-import { telaFicha, acoesFicha, checksFicha, carregarTextos, filtrarRitualDesconhecido } from './fichaUI.js?v=0.49';
-import { telaMestre, acoesMestre, campoMestre, htmlFeed } from './mestre.js?v=0.49';
-import { mesa, quandoMesaMudar, quandoMostrar, quandoComando, quandoPedirFicha, enviarFicha, resumoFicha, acessoDoMestre, rolagemNaMesa, entrarMesa, sairDaMesa, voltarSeEstavaNaMesa, normalizarCodigo, abrirMesa, codigoGuardadoDoMestre } from './mesa.js?v=0.49';
-import { acoesCris, abrirCopia, TIPO_COPIA } from './cris.js?v=0.49';
-import { sofrerDano, recuperar, adicionarCondicao } from './combate.js?v=0.49';
-import { definirRaizModal, abrirModal, fecharModal, htmlHistorico, ouvintesRolagem, quandoMudar, limparHistorico, proxima, ultimaRolagem, resolverEfeitoRitual, rolarDanoUI, animacoesLigadas, ligarAnimacoes, danoMedioLigado, ligarDanoMedio } from './rolagem.js?v=0.49';
+import { registrarMaldições } from './amaldicoados.js?v=0.50';
+import { LIVROS_DIGITALIZADOS, NOME_DO_SITE, MODOS, CLASSES, ORIGEM } from './catalogo.js?v=0.50';
+import { aplicarContaminacao } from './contaminacao.js?v=0.50';
+import { ELEMENTOS_VISUAIS, aplicarElemento, aplicarAnimacoes, sistemaReduzMovimento, $, esc, avisar, htmlMantendoFoco, definir, inteiro, numero, baixarArquivo, escolherArquivo, imagemOpcional, sigilo, abertos } from './util.js?v=0.50';
+import { normalizar, derivar } from './regras.js?v=0.50';
+import { carregarFichas, salvarFichas, carregarElemento, salvarElemento, carregarAnimacoes, salvarAnimacoes, espacoUsado } from './armazenamento.js?v=0.50';
+import { telaCriador, novoRascunho, acoesCriador, campoCriador, problemasDoPasso } from './criador.js?v=0.50';
+import { telaFicha, acoesFicha, checksFicha, carregarTextos, filtrarRitualDesconhecido } from './fichaUI.js?v=0.50';
+import { telaMestre, acoesMestre, campoMestre, htmlFeed } from './mestre.js?v=0.50';
+import { mesa, quandoMesaMudar, quandoMostrar, quandoComando, quandoPedirFicha, enviarFicha, resumoFicha, acessoDoMestre, rolagemNaMesa, entrarMesa, sairDaMesa, voltarSeEstavaNaMesa, normalizarCodigo, abrirMesa, codigoGuardadoDoMestre } from './mesa.js?v=0.50';
+import { acoesCris, abrirCopia, TIPO_COPIA } from './cris.js?v=0.50';
+import { sofrerDano, recuperar, adicionarCondicao } from './combate.js?v=0.50';
+import { definirRaizModal, abrirModal, fecharModal, htmlHistorico, ouvintesRolagem, quandoMudar, limparHistorico, proxima, ultimaRolagem, resolverEfeitoRitual, rolarDanoUI, animacoesLigadas, ligarAnimacoes, danoMedioLigado, ligarDanoMedio } from './rolagem.js?v=0.50';
 // app.js — o "maestro": estado, rotas (#/…), desenhar a tela e distribuir os cliques.
 // Ciclo (igual ao Arcana): estado → render() → clique em [data-acao] → muda o estado → salva → render().
 
-export const VERSAO = '0.49';
+export const VERSAO = '0.50';
 const estado = {
   fichas: carregarFichas(),
   rota: { tela: 'inicio' },
@@ -34,7 +34,7 @@ let buscaLivroDigital = '';
 async function abrirLivroDigital(id, pagina=1) {
   if (!LIVROS_DIGITALIZADOS.some(v=>v.id===id)) return;
   try {
-    const resp = await fetch('dados/biblioteca/'+id+'.json?v=0.49', {cache:'no-cache'});
+    const resp = await fetch('dados/biblioteca/'+id+'.json?v=0.50', {cache:'no-cache'});
     if (!resp.ok) throw new Error('Não foi possível carregar esta transcrição.');
     livroDigital = await resp.json(); paginaDigital = Math.min(Math.max(1, Number(pagina)||1),livroDigital.paginas.length); buscaLivroDigital = '';
     render();
@@ -45,11 +45,11 @@ async function abrirLivroDigital(id, pagina=1) {
 }
 
 async function carregarSuplementos(){
-  try { const r=await fetch('dados/suplementos.json?v=0.49'); if(r.ok) SUPLEMENTOS=await r.json(); } catch(e){ console.warn('Suplementos não disponíveis',e); }
+  try { const r=await fetch('dados/suplementos.json?v=0.50'); if(r.ok) SUPLEMENTOS=await r.json(); } catch(e){ console.warn('Suplementos não disponíveis',e); }
 }
 async function carregarReferenciasSAH(){
   try {
-    const r = await fetch('dados/sah_referencias.json?v=0.49', {cache:'no-cache'});
+    const r = await fetch('dados/sah_referencias.json?v=0.50', {cache:'no-cache'});
     if(r.ok) SAH_REF = await r.json();
   } catch(e){ console.warn('Índice do Sobrevivendo ao Horror não disponível', e); }
 }
@@ -107,6 +107,7 @@ function icone(nome) {
   const paths = {inicio:'M3 10 12 3l9 7v10h-6v-6H9v6H3Z', agentes:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M20 8v6 M17 11h6', mestre:'M12 3 3 7v6c0 5 9 9 9 9s9-4 9-9V7Z M8 12l3 3 5-6', acervo:'M4 3h7v18H4Z M14 4l5-1 4 17-5 1Z M4 7h7 M4 17h7', sobre:'M12 8h.01 M12 11v6 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0', tema:'M12 3a9 9 0 1 0 9 9c-5 2-11-4-9-9Z'};
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[nome] || paths.inicio}"/></svg>`;
 }
+const escolhaElemento = () => `<label class="escolha-elemento"><span>ELEMENTO DA INTERFACE</span><select data-elemento-visual aria-label="Elemento da interface">${ELEMENTOS_VISUAIS.map(e => `<option value="${e.id}" ${estado.elemento === e.id ? 'selected' : ''}>${e.nome}</option>`).join('')}</select><small>ESTILO VISUAL · SEM ALTERAR REGRAS</small></label>`;
 function topo() {
   const r = estado.rota.tela;
   const link = (href, nome, id, ativo, num) => `<a href="${href}" ${ativo ? 'aria-current="page"' : ''}>${icone(id)}<span>${nome}</span><small>${num}</small></a>`;
@@ -114,7 +115,7 @@ function topo() {
   <header class="topo"><a class="marca" href="#/"><img src="assets/favicon.svg" alt=""><span>Ficha <b>Oculta</b><small>ORDEM PARANORMAL · RPG</small></span></a>
   <div class="nav-legenda">CENTRAL DE INVESTIGAÇÃO</div>
   <nav aria-label="Navegação principal">${link('#/', 'Início', 'inicio', r === 'inicio','00')}${link('#/agentes', 'Agentes', 'agentes', ['agentes', 'ficha', 'novo'].includes(r),'01')}${link('#/mestre', 'Mestre', 'mestre', r === 'mestre','02')}${link('#/acervo', 'Suplementos', 'acervo', r === 'acervo','03')}${link('#/sobre', 'Sobre', 'sobre', r === 'sobre','04')}</nav>
-  <div class="nav-base"><div class="nav-sigilo" aria-hidden="true"></div><p>O paranormal não vem<br>para a nossa realidade<br><em>por vontade própria.</em></p><label class="escolha-elemento"><span>ELEMENTO DA INTERFACE</span><select data-elemento-visual aria-label="Elemento da interface">${ELEMENTOS_VISUAIS.map(e => `<option value="${e.id}" ${estado.elemento === e.id ? 'selected' : ''}>${e.nome}</option>`).join('')}</select><small>ESTILO VISUAL · SEM ALTERAR REGRAS</small></label>${botaoAnimacoes()}<span class="nav-local">● ARQUIVO LOCAL · v${VERSAO}</span></div></header>`;
+  <div class="nav-base"><div class="nav-sigilo" aria-hidden="true"></div><p>O paranormal não vem<br>para a nossa realidade<br><em>por vontade própria.</em></p>${escolhaElemento()}${botaoAnimacoes()}<span class="nav-local">● ARQUIVO LOCAL · v${VERSAO}</span></div></header>`;
 }
 function inicio() {
   return `<div class="pagina pagina-inicio"><section class="hero-arquivo" aria-labelledby="hero-titulo">
@@ -256,6 +257,7 @@ function sobre() {
     <p><b>${NOME_DO_SITE}</b> v${VERSAO} é uma ferramenta de fãs para jogar <i>Ordem Paranormal RPG</i>. Não é um produto oficial.</p>
     <p>Projeto pessoal de <b>Thiago Silva</b>, feito para uso próprio e para aprender programação.</p>
     <p>As descrições de rituais e habilidades localizadas nos arquivos enviados foram transcritas para consulta pessoal. Os itens não localizados estão indicados como pendentes. Verifique o livro oficial para confirmar diagramação, tabelas e regras adicionais. A publicação pública de textos integrais pode exigir autorização dos titulares.</p>
+    <div class="so-celular aparencia">${escolhaElemento()}${botaoAnimacoes()}</div>
     <h3 class="titulo-vermelho">Imagens</h3><p>Você pode colocar imagens suas na pasta <span class="dossie-txt">assets/imagens/</span> do site (veja o LEIA-ME de lá): <span class="dossie-txt">capa.jpg</span>, <span class="dossie-txt">classe-combatente.jpg</span>, <span class="dossie-txt">origem-academico.jpg</span> etc. Se o arquivo existir, ele aparece; se não, o espaço some.</p>
     <h3 class="titulo-vermelho">Dados 3D</h3><label class="check"><input type="checkbox" data-acao-check="animacoes" ${animacoesLigadas() ? 'checked' : ''}> <span>Mostrar a animação dos dados 3D</span></label>
     <h3 class="titulo-vermelho">Dano médio</h3><label class="check"><input type="checkbox" data-acao-check="dano-medio" ${danoMedioLigado() ? 'checked' : ''}> <span>Usar o dano médio em vez de rolar (dano, cura e efeitos). Os testes de d20 continuam rolando.</span></label>
@@ -315,6 +317,7 @@ const acoes = {
   'mesa-ir': () => { const c = normalizarCodigo(document.getElementById('mesa-codigo')?.value); if (!c) return avisar('Código inválido. Use o formato OCULTA-XXXX.', true); location.hash = `#/mesa/${c}`; },
   'mesa-entrar': async el => { await entrarMesa(el.dataset.codigo, el.dataset.id); estado.mesaAberta = true; location.hash = `#/agente/${el.dataset.id}`; },
   'mesa-sair': () => { if (!confirm('Sair da mesa online?')) return; sairDaMesa(); estado.mesaAberta = false; render(); },
+  'mostrar': el => { const k = el.dataset.k; if (!abertos.delete(k)) abertos.add(k); render(); },
   'alternar-animacoes': () => {
     estado.animacoes = estado.animacoes === 'sempre' && animacoesLigadas() ? 'sistema' : 'sempre';
     salvarAnimacoes(estado.animacoes);

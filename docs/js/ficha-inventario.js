@@ -1,17 +1,17 @@
 // Aba INVENTÁRIO: itens, proteções, modificações e maldições, componentes e acessórios.
-import { carregarModelosItens, salvarModelosItens } from './armazenamento.js?v=0.49';
-import { registrarMaldições, AMALDICOADOS, CONJURACAO, PROTECAO_ELEMENTAL, ELEMENTOS_MALDICAO, passivoAmaldicoado } from './amaldicoados.js?v=0.49';
-import { derivar, normalizar, ehSobrevivente, temOpcional, TIPOS_EFEITO_ITEM, quantidadeMaldicoes, categoriaEquipamento } from './regras.js?v=0.49';
-import { sofrerDano } from './combate.js?v=0.49';
-import { ATRIBUTOS, PERICIAS, PERICIA, CIRCULOS, ITENS_CATALOGO, ITEM_INFO, PATENTES, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, MODIFICACOES, MODIFICACAO } from './catalogo.js?v=0.49';
-import { MOD_ACESSORIOS, moverPacoteParaReserva, PASSIVOS_ITENS } from './equipamentos.js?v=0.49';
-import { esc, comSinal, romano, sigilo, semAcento, uid } from './util.js?v=0.49';
+import { carregarModelosItens, salvarModelosItens } from './armazenamento.js?v=0.50';
+import { registrarMaldições, AMALDICOADOS, CONJURACAO, PROTECAO_ELEMENTAL, ELEMENTOS_MALDICAO, passivoAmaldicoado } from './amaldicoados.js?v=0.50';
+import { derivar, normalizar, ehSobrevivente, temOpcional, TIPOS_EFEITO_ITEM, quantidadeMaldicoes, categoriaEquipamento } from './regras.js?v=0.50';
+import { sofrerDano } from './combate.js?v=0.50';
+import { ATRIBUTOS, PERICIAS, PERICIA, CIRCULOS, ITENS_CATALOGO, ITEM_INFO, PATENTES, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, MODIFICACOES, MODIFICACAO } from './catalogo.js?v=0.50';
+import { MOD_ACESSORIOS, moverPacoteParaReserva, PASSIVOS_ITENS } from './equipamentos.js?v=0.50';
+import { esc, comSinal, romano, sigilo, semAcento, uid } from './util.js?v=0.50';
 
 
-import { rolarTesteUI, abrirModal, fecharModal } from './rolagem.js?v=0.49';
-import { NOME_EL, descreverPassivo } from './ficha-combate.js?v=0.49';
-import { ELEM, alfa, cat, fonteTag, janelaEscolha } from './ficha-base.js?v=0.49';
-import { acoesFicha } from './fichaUI.js?v=0.49';
+import { rolarTesteUI, abrirModal, fecharModal } from './rolagem.js?v=0.50';
+import { NOME_EL, descreverPassivo } from './ficha-combate.js?v=0.50';
+import { ELEM, alfa, cat, fonteTag, janelaEscolha } from './ficha-base.js?v=0.50';
+import { acoesFicha } from './fichaUI.js?v=0.50';
 
 // ---------- Modificar e Amaldiçoar (cartões que abrem janelas; a ficha recalcula categoria, espaços e carga) ----------
 export const MALDICOES_ACESSORIO = Object.keys(AMALDICOADOS).filter(n => n.startsWith('Acessório amaldiçoado: '));

@@ -1,23 +1,23 @@
 // Tela da FICHA: monta a página do agente e junta as ações e caixinhas de todas as abas.
 // Cada aba fica no seu arquivo (ficha-agente.js, ficha-combate.js, ficha-rituais.js…); as peças comuns, em ficha-base.js.
 
-import { faixaEtaria, PESOS_IDADE, derivar, normalizar, ehSobrevivente, temOpcional } from './regras.js?v=0.49';
-import { MODOS, CLASSES, ORIGEM, RITUAIS } from './catalogo.js?v=0.49';
-import { esc } from './util.js?v=0.49';
-import { estado } from './ficha-estado.js?v=0.49';
-import { abaAgente, acoesAgente, painelPendencias } from './ficha-agente.js?v=0.49';
-import { abaCombate, acoesCombate } from './ficha-combate.js?v=0.49';
-import { abaMacros, abaRolagens, acoesMacros } from './ficha-macros.js?v=0.49';
-import { abaHabilidades, abaPoderes, acoesPoderes } from './ficha-poderes.js?v=0.49';
-import { abaRituais, acoesRituais, atualizarEtapaSimbolo, janelaPreviaRitual } from './ficha-rituais.js?v=0.49';
-import { abaInventario, acoesInventario } from './ficha-inventario.js?v=0.49';
-import { abaNotas, acoesNotas } from './ficha-notas.js?v=0.49';
-import { ABAS, avisosDeRegra, ferramentasFicha } from './ficha-base.js?v=0.49';
+import { faixaEtaria, PESOS_IDADE, derivar, normalizar, ehSobrevivente, temOpcional } from './regras.js?v=0.50';
+import { MODOS, CLASSES, ORIGEM, RITUAIS } from './catalogo.js?v=0.50';
+import { esc, botaoAbrir, recolhida } from './util.js?v=0.50';
+import { estado } from './ficha-estado.js?v=0.50';
+import { abaAgente, acoesAgente, painelPendencias } from './ficha-agente.js?v=0.50';
+import { abaCombate, acoesCombate } from './ficha-combate.js?v=0.50';
+import { abaMacros, abaRolagens, acoesMacros } from './ficha-macros.js?v=0.50';
+import { abaHabilidades, abaPoderes, acoesPoderes } from './ficha-poderes.js?v=0.50';
+import { abaRituais, acoesRituais, atualizarEtapaSimbolo, janelaPreviaRitual } from './ficha-rituais.js?v=0.50';
+import { abaInventario, acoesInventario } from './ficha-inventario.js?v=0.50';
+import { abaNotas, acoesNotas } from './ficha-notas.js?v=0.50';
+import { ABAS, avisosDeRegra, ferramentasFicha } from './ficha-base.js?v=0.50';
 
 // ---------- Tela ----------
 // O app.js importa daqui: estas vêm de outros arquivos da ficha
-export { carregarTextos } from './ficha-base.js?v=0.49';
-export { filtrarRitualDesconhecido } from './ficha-rituais.js?v=0.49';
+export { carregarTextos } from './ficha-base.js?v=0.50';
+export { filtrarRitualDesconhecido } from './ficha-rituais.js?v=0.50';
 
 export function telaFicha(f, ui, botoes = '') {
   const d = derivar(f);
@@ -29,7 +29,8 @@ export function telaFicha(f, ui, botoes = '') {
   <div class="ficha-identificador"><span>DOSSIÊ DE AGENTE / REGISTRO INDIVIDUAL</span><span class="selo">CONFIDENCIAL</span></div>
   ${cabecalho(f, d)}
   <div class="ficha-fixa">${barraVitais(f, d, botoes)}
-  <nav class="abas" role="tablist" data-guardar-rolagem="abas">${ABAS.map(([id, nome]) => `<button role="tab" data-acao="aba" data-aba="${id}" aria-selected="${aba === id}">${nome}</button>`).join('')}</nav></div>
+  ${botaoAbrir('abas', `<span>${esc(ABAS.find(([id]) => id === aba)?.[1] || 'Agente')}</span><small>trocar de aba</small>`, '<span>Escolha a aba</span><small>fechar</small>')}
+  <nav class="abas${recolhida('abas')}" role="tablist" data-guardar-rolagem="abas">${ABAS.map(([id, nome]) => `<button role="tab" data-acao="aba" data-aba="${id}" aria-selected="${aba === id}">${nome}</button>`).join('')}</nav></div>
   <div class="secao-aba"><span>${String(ABAS.findIndex(([id]) => id === aba) + 1).padStart(2, '0')} / ${esc(ABAS.find(([id]) => id === aba)?.[1] || 'Agente')}</span><small>ARQUIVO PESSOAL · ALTERAÇÕES SALVAS AUTOMATICAMENTE</small></div>
   <div class="ficha-alertas">${avisosDeRegra(d)}${aba === 'agente' ? painelPendencias(d) : ''}</div>
   <div class="conteudo-aba">${corpo}</div></div>`;

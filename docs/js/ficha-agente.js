@@ -1,17 +1,17 @@
 // Aba AGENTE: sinais vitais, Status operacional (condições e efeitos), defesa, pendências e níveis. Ações gerais da ficha.
 
-import { registrarMaldições } from './amaldicoados.js?v=0.49';
-import { abrirOrigem, pentagramaAtributos } from './criador.js?v=0.49';
-import { faixaEtaria, temPeso, origemAtiva, aumentoPermitido, tetoEtario, derivar, normalizar, ehSobrevivente, temOpcional, nexSeparado, opcoesGasto, periciaComAtributo } from './regras.js?v=0.49';
-import { sofrerDano, recuperar, resolverCondicoesDoTurno, marcarCondicao, perderFoco, iniciarTurno, encerrarTurno, fimDeCena, textoTeste, d as dado, rolar } from './combate.js?v=0.49';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, ORIGEM, PODER, ITENS_CATALOGO, CONDICOES, PATENTES, FERIMENTOS, EXPOSICOES, PODER_PARANORMAL, USAVEIS, CRIACAO_ATRIBUTOS, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.49';
-import { esc, inteiro, uid, reduzirImagem, escolherArquivo, baixarArquivo } from './util.js?v=0.49';
-import { estado } from './ficha-estado.js?v=0.49';
-import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.49';
-import { DURA, HABILIDADES_MANUAIS, ICONE_D20, botaoUsar, consumirProximas, descreverEf, gastar, janelaEscolha, janelaGasto, janelaMultipla } from './ficha-base.js?v=0.49';
-import { acoesFicha } from './fichaUI.js?v=0.49';
-import { janelaDano } from './ficha-combate.js?v=0.49';
-import { registrosTranscender } from './ficha-poderes.js?v=0.49';
+import { registrarMaldições } from './amaldicoados.js?v=0.50';
+import { abrirOrigem, pentagramaAtributos } from './criador.js?v=0.50';
+import { faixaEtaria, temPeso, origemAtiva, aumentoPermitido, tetoEtario, derivar, normalizar, ehSobrevivente, temOpcional, nexSeparado, opcoesGasto, periciaComAtributo } from './regras.js?v=0.50';
+import { sofrerDano, recuperar, resolverCondicoesDoTurno, marcarCondicao, perderFoco, iniciarTurno, encerrarTurno, fimDeCena, textoTeste, d as dado, rolar } from './combate.js?v=0.50';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, ORIGEM, PODER, ITENS_CATALOGO, CONDICOES, PATENTES, FERIMENTOS, EXPOSICOES, PODER_PARANORMAL, USAVEIS, CRIACAO_ATRIBUTOS, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.50';
+import { esc, inteiro, uid, reduzirImagem, escolherArquivo, baixarArquivo, abertos, botaoAbrir, recolhida } from './util.js?v=0.50';
+import { estado } from './ficha-estado.js?v=0.50';
+import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.50';
+import { DURA, HABILIDADES_MANUAIS, ICONE_D20, botaoUsar, consumirProximas, descreverEf, gastar, janelaEscolha, janelaGasto, janelaMultipla } from './ficha-base.js?v=0.50';
+import { acoesFicha } from './fichaUI.js?v=0.50';
+import { janelaDano } from './ficha-combate.js?v=0.50';
+import { registrosTranscender } from './ficha-poderes.js?v=0.50';
 
 // ---------- Aba AGENTE ----------
 export function recurso(sigla, nome, cor, atual, max, campo, extra = '') {
@@ -51,13 +51,13 @@ export function abaAgente(f, d) {
   </section>
   <section class="painel painel-vitais"><div class="titulo-secao"><h2 class="faixa">Sinais vitais</h2><small class="apagado dossie-txt">CONTROLE DE RECURSOS</small></div><div class="recursos">${recursos.join('')}</div></section>
   </div>
-  <section class="painel painel-pericias"><div class="titulo-secao"><h2 class="faixa">Perícias</h2><span class="apagado dossie-txt">Toque no dado para rolar</span></div>
+  <section class="painel painel-pericias${recolhida('pericias')}"><div class="titulo-secao"><h2 class="faixa">Perícias</h2><span class="apagado dossie-txt">Toque no dado para rolar</span>${botaoAbrir('pericias', 'Editar perícias', 'Pronto')}</div>
     ${(() => { const cont = [0, 1, 2, 3].map(g => d.pericias.filter(p => (f.pericias[p.id] || 0) === g).length);
       return `<div class="pericias-legenda">${GRAUS.map((g, k) => `<span class="grau-chip grau-${g.id}"><i></i>${g.nome}${g.bonus ? ` +${g.bonus}` : ''} <b>${cont[k]}</b></span>`).join('')}</div>`; })()}
     <div class="pericias-grade" role="table" aria-label="Perícias">
       <div class="pericia-linha pericia-cabeca" role="row"><span role="columnheader">Perícia</span><span role="columnheader">Atr.</span><span role="columnheader">Grau</span><span role="columnheader" class="esconde-celular">Outros</span><span role="columnheader">Rolar</span></div>
     ${d.pericias.map(p => { const g = f.pericias[p.id] || 0; return `<div class="pericia-linha grau-${g}${p.bloqueada ? ' pericia-bloq' : ''}" role="row">
-      <span class="pericia-nome" role="cell">${esc(p.nome)}${p.id === 'profissao' && f.profissao ? ` <small>(${esc(f.profissao)})</small>` : ''}${p.treinada ? ' <small title="Só treinada">*</small>' : ''}${p.carga ? ' <small title="Penalidade de carga">+</small>' : ''}</span>
+      <span class="pericia-nome" role="cell">${esc(p.nome)}${p.id === 'profissao' && f.profissao ? ` <small>(${esc(f.profissao)})</small>` : ''}${p.treinada ? ' <small title="Só treinada">*</small>' : ''}${p.carga ? ' <small title="Penalidade de carga">+</small>' : ''}${g ? `<small class="so-celular grau-curto">${GRAUS[g].nome}</small>` : ''}</span>
       <span class="pericia-atr" role="cell"><select data-campo="atributosPericias.${p.id}" aria-label="Atributo padrão de ${esc(p.nome)}"><option value="">Auto${f.atributosPericias[p.id] ? '' : ` · ${p.atrUsado.toUpperCase()}`}</option>${opcoesAtributos(f.atributosPericias[p.id])}</select></span>
       <span role="cell"><select class="pericia-grau" data-campo="pericias.${p.id}" data-tipo="int" aria-label="Grau em ${esc(p.nome)}">${GRAUS.map(x => `<option value="${x.id}" ${g === x.id ? 'selected' : ''}>${x.nome}</option>`).join('')}</select></span>
       <span class="esconde-celular" role="cell"><input type="number" class="pericia-outros" data-campo="bonusPericia.${p.id}" data-tipo="int" id="bp-${p.id}" value="${f.bonusPericia[p.id] || ''}" placeholder="0" aria-label="Bônus extra em ${esc(p.nome)}"></span>
@@ -76,7 +76,8 @@ export function abaAgente(f, d) {
       ${d.bloqueio != null ? `<div class="chave"><b>${d.bloqueio}</b><span>Bloqueio (RD)</span></div>` : ''}
       ${d.esquiva != null ? `<div class="chave"><b>${d.esquivaTotal}</b><span>Esquiva</span></div>` : ''}
     </div>
-    ${blocoDefesa(f, d)}
+    ${botaoAbrir('defesa', 'Ver a conta da Defesa e da Esquiva', 'Esconder a conta')}
+    <div class="conta-defesa${recolhida('defesa')}">${blocoDefesa(f, d)}</div>
     <div class="grade c2" style="margin-top:12px">${nivelCampo}
       ${ehSobrevivente(f) || temOpcional(f, 'patentes') ? '' : `<label class="campo"><span>Patente (PP: ${f.pp})</span><input type="number" min="0" data-campo="pp" data-tipo="int" id="f-pp2" value="${f.pp}" aria-label="Pontos de prestígio"></label>`}
     </div>${botoesExposicao}
@@ -202,7 +203,12 @@ export function acoesAgente(ctx, h) {
   const { f, salvar, quem, testar, ataqueValido, consumirDisparo, danoDaIdade } = h;
   return {
         'ver-origem': el => abrirOrigem(el.dataset.id),
-        'aba': el => { ctx.estado.ui.aba = el.dataset.aba; ctx.render(); },
+        'aba': el => {
+      ctx.estado.ui.aba = el.dataset.aba; abertos.delete('abas');
+      const presa = document.querySelector('.ficha-fixa')?.getBoundingClientRect().top <= 0;
+      ctx.render();
+      if (presa) document.querySelector('.secao-aba')?.scrollIntoView({ block: 'start' }); // a aba nova começa do começo
+    },
         'ver-status': () => { ctx.estado.ui.aba = 'agente'; ctx.render(); document.querySelector('.painel-status')?.scrollIntoView({ block: 'start' }); },
         'pericia-atributo': el => {
       const ficha = f(), d = derivar(ficha), p = d.PER[el.dataset.id];

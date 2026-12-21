@@ -1,15 +1,15 @@
 // Aba RITUAIS: grimório, prévia, cartões e a janela de conjurar (conjuração complexa, reter, ritual desconhecido) em etapas.
 
-import { perfilRitual, podeResolverRitual, problemaAoAprender, derivar, normalizar, temOpcional, opcoesGasto } from './regras.js?v=0.49';
-import { sofrerDano, recuperar, marcarCondicao, adicionarMarcador, rolar, analisar } from './combate.js?v=0.49';
-import { ATRIBUTOS, ELEMENTOS, CIRCULOS, CONDICOES, RITUAIS } from './catalogo.js?v=0.49';
-import { esc, sigilo, semAcento, inteiro, uid } from './util.js?v=0.49';
-import { faltasDaForma, formaLiberada, protecaoVestida, requisitoForma, formaRitual, custoDaForma, duracaoCena, MATERIAL_ELEMENTO, efeitoElemental, V, VERSOES_RITUAL, NOME_FORMA, versoesDoRitual, versaoEscolhida, motivoEfeito, ondeEfeitoVale, maisUmDado, DESASTRES } from './rituais-regras.js?v=0.49';
-import { estado } from './ficha-estado.js?v=0.49';
-import { rolarTesteUI, rolarDanoUI, oferecerEfeitoRitual, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.49';
-import { ELEM, abrirPaginaSah, alvoDeFicha, blocoOcr, fonteTag, formulaDaForma, gastar, janelaEscolha, nomesElementos, opcoesAlvos, textoCompleto, textoOcr } from './ficha-base.js?v=0.49';
-import { estaEquipado, temConjuracao } from './ficha-inventario.js?v=0.49';
-import { acoesFicha } from './fichaUI.js?v=0.49';
+import { perfilRitual, podeResolverRitual, problemaAoAprender, derivar, normalizar, temOpcional, opcoesGasto } from './regras.js?v=0.50';
+import { sofrerDano, recuperar, marcarCondicao, adicionarMarcador, rolar, analisar } from './combate.js?v=0.50';
+import { ATRIBUTOS, ELEMENTOS, CIRCULOS, CONDICOES, RITUAIS } from './catalogo.js?v=0.50';
+import { esc, sigilo, semAcento, inteiro, uid, botaoAbrir, recolhida } from './util.js?v=0.50';
+import { faltasDaForma, formaLiberada, protecaoVestida, requisitoForma, formaRitual, custoDaForma, duracaoCena, MATERIAL_ELEMENTO, efeitoElemental, V, VERSOES_RITUAL, NOME_FORMA, versoesDoRitual, versaoEscolhida, motivoEfeito, ondeEfeitoVale, maisUmDado, DESASTRES } from './rituais-regras.js?v=0.50';
+import { estado } from './ficha-estado.js?v=0.50';
+import { rolarTesteUI, rolarDanoUI, oferecerEfeitoRitual, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.50';
+import { ELEM, abrirPaginaSah, alvoDeFicha, blocoOcr, fonteTag, formulaDaForma, gastar, janelaEscolha, nomesElementos, opcoesAlvos, textoCompleto, textoOcr } from './ficha-base.js?v=0.50';
+import { estaEquipado, temConjuracao } from './ficha-inventario.js?v=0.50';
+import { acoesFicha } from './fichaUI.js?v=0.50';
 
 // ---------- Aba RITUAIS ----------
 // Pedido do projeto: cada ritual tem a SUA caixinha de seleção na cor do elemento.
@@ -41,14 +41,15 @@ export function abaRituais(f, d, ui) {
       <select data-rit-filtro="elemento" style="width:auto" aria-label="Elemento"><option value="">Todos os elementos</option>${ELEMENTOS.map(e => `<option value="${e.id}" ${filtro.elemento === e.id ? 'selected' : ''}>${e.nome}</option>`).join('')}</select>
       <select data-rit-filtro="circulo" style="width:auto" aria-label="Círculo"><option value="">Todos os círculos</option>${CIRCULOS.map(c => `<option value="${c.n}" ${Number(filtro.circulo) === c.n ? 'selected' : ''}>${c.n}º círculo</option>`).join('')}</select>
     </div>
-    <div class="caixas-ritual">${lista.map(r => {
+    ${filtro.busca || filtro.elemento || filtro.circulo ? '' : botaoAbrir('grimorio', `Mostrar os ${lista.length} rituais`, 'Recolher a lista')}
+    <div class="caixas-ritual${recolhida('grimorio', !!(filtro.busca || filtro.elemento || filtro.circulo))}">${lista.map(r => {
       const marcado = conhecidos.has(semAcento(r.nome) + '|' + r.elemento);
       const acima = r.circulo > d.circuloMax;
       return `<label class="caixa-ritual el-${r.elemento} ${marcado ? 'marcada' : ''} ${acima ? 'acima' : ''}">
         <input type="checkbox" data-acao-check="ritual-catalogo" data-id="${r.id}" data-elemento="${r.elemento}" ${marcado ? 'checked' : ''} aria-label="${esc(r.nome)} (${nomesElementos(r)}, ${r.circulo}º círculo)">
         <span class="caixa-check" aria-hidden="true"></span>
         ${sigilo(r.elemento, 'var(--el)')}
-        <span class="txt"><b>${esc(r.nome)}</b> <small class="dossie-txt">${nomesElementos(r)} ${r.circulo}${fonteTag(r.fonte)}</small><small>${textoCompleto('rituais', r.nome) ? 'Texto integral disponível' : textoOcr('rituais', r.nome) ? 'Texto do OCR disponível (conferir)' : 'Descrição integral pendente — consulte o livro'}</small>${acima ? '<small class="aviso-circulo">Círculo acima do seu acesso</small>' : ''}</span>
+        <span class="txt"><b>${esc(r.nome)}</b> <small class="dossie-txt">${nomesElementos(r)} ${r.circulo}${fonteTag(r.fonte)}</small><small class="texto-disp">${textoCompleto('rituais', r.nome) ? 'Texto integral disponível' : textoOcr('rituais', r.nome) ? 'Texto do OCR disponível (conferir)' : 'Descrição integral pendente — consulte o livro'}</small>${acima ? '<small class="aviso-circulo">Círculo acima do seu acesso</small>' : ''}</span>
       </label>`;
     }).join('')}</div>
   </section>`;
@@ -115,7 +116,7 @@ export function cartaoRitual(f, d, r, i) {
   return `<details class="ritual ritual-compacto el-${r.elemento}">
     <summary><span class="cab">${sigilo(r.elemento, 'var(--el)')}<b>${esc(r.nome)}</b></span>
       <span class="linha resumo-rit"><span class="etiqueta">${custo} ${k}</span>${formula ? `<span class="etiqueta">${r.tipoDados === 'cura' ? 'cura' : 'dano'} ${esc(formula)}</span>` : ''}<span class="etiqueta">DT ${calc.dt ?? d.dtRitual}</span></span>
-      <small class="apagado">${texto ? 'Descrição disponível abaixo' : ocr ? 'Texto do OCR abaixo (conferir no livro)' : 'Transcrição ainda não revisada'}</small>
+      <small class="apagado texto-disp">${texto ? 'Descrição disponível abaixo' : ocr ? 'Texto do OCR abaixo (conferir no livro)' : 'Transcrição ainda não revisada'}</small>
       <span class="linha" style="margin-top:6px"><button class="btn pequeno sangue" data-acao="conjurar" data-i="${i}">Conjurar</button>${/sustentad/i.test(r.duracao) ? `<button class="btn pequeno" data-acao="sustentar-ritual" data-i="${i}">Sustentar</button>` : ''}${formula ? `<button class="btn pequeno" data-acao="rolar-ritual" data-i="${i}">Rolar ${esc(formula)}</button>` : ''}</span></summary>
     <div class="detalhes-rit">
       ${especial}
@@ -155,7 +156,7 @@ export function quadroCirculos(f, d) {
     return `<div class="circulo-cartao${travado ? ' travado' : ''}${conhecidos > max ? ' erro' : ''}"><b>${c}º círculo</b><span class="circulo-num">${conhecidos}<small> / ${max}</small></span>
       <small>${travado ? 'ainda não liberado' : `pode ter até ${max}`} · ${CIRCULOS[c - 1].custo} ${k}</small></div>`;
   }).join('')}</div>
-  <p class="apagado" style="font-size:.82rem;margin:2px 0 8px">Conhecidos / máximo de cada círculo. Seus ${vagas.length} rituais vêm de: ${origem}${d.vagasEspecificas?.length ? ` (mais ${d.vagasEspecificas.length} ritual(is) específico(s) da trilha)` : ''}. Um ritual de círculo menor pode ocupar o lugar de um maior, por isso o máximo de um círculo inclui os ganhos dos círculos acima, e os máximos não se somam: o total é ${vagas.length + (d.vagasEspecificas?.length || 0)}.</p>`;
+  ${botaoAbrir('circulos', 'Como os círculos são contados', 'Esconder a explicação')}<p class="apagado${recolhida('circulos')}" style="font-size:.82rem;margin:2px 0 8px">Conhecidos / máximo de cada círculo. Seus ${vagas.length} rituais vêm de: ${origem}${d.vagasEspecificas?.length ? ` (mais ${d.vagasEspecificas.length} ritual(is) específico(s) da trilha)` : ''}. Um ritual de círculo menor pode ocupar o lugar de um maior, por isso o máximo de um círculo inclui os ganhos dos círculos acima, e os máximos não se somam: o total é ${vagas.length + (d.vagasEspecificas?.length || 0)}.</p>`;
 }
 export const ritualDeToque = (ritual, catalogo) =>
   /\btoque\b/i.test(ritual.alcance || catalogo.alcance || '');

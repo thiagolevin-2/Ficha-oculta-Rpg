@@ -25,6 +25,11 @@ export function avisar(texto, erro = false) {
 
 // Redesenha um elemento SEM tirar o foco do campo em que a pessoa está digitando
 // (lição do Arcana: senão o teclado do celular fecha a cada letra).
+// Partes que no celular ficam recolhidas: o botão só aparece lá (.so-celular); no computador tudo fica à mostra
+export const abertos = new Set();
+export const botaoAbrir = (k, fechado, aberto = fechado) => `<button class="btn so-celular botao-abrir" data-acao="mostrar" data-k="${k}" aria-expanded="${abertos.has(k)}">${abertos.has(k) ? aberto : fechado}</button>`;
+export const recolhida = (k, sempreAberta = false) => (abertos.has(k) || sempreAberta ? '' : ' recolhida');
+
 export function htmlMantendoFoco(alvo, html) {
   const ativo = document.activeElement;
   const chave = ativo && alvo.contains(ativo) ? (ativo.id || ativo.dataset.campo || ativo.name) : null;
