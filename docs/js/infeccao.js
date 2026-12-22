@@ -210,42 +210,29 @@ export function criarInfeccao(fundo, frente, { paineis, fixos, caixas, parado })
       };
       return quadro;
     },
-    // ---------------- ENERGIA: curto-circuito. Raios sorteados na hora, corrente correndo nas bordas e falha na imagem ----------------
+    // ---------------- ENERGIA: corrente calma. Tudo nasce e some devagar, sem piscar nem mudar de forma, num tom só, para não cansar a leitura ----------------
     energia() {
-      const roxo = mancha('#6a2cf0ff'), rosa = mancha('#d02fd0ff'), ciano = mancha('#7ff4ffff'), raios = [], faiscas = [], CORES = ['#c07bff', '#8df3ff', '#ff6fe0'];
+      const roxo = mancha('#6a2cf0ff'), lilas = mancha('#8d5ae0ff'), CORES = ['#a678e6', '#8f7fdc'];
       const quebra = (ax, ay, bx, by, des) => { let pts = [[ax, ay], [bx, by]]; while (des > 3) { const nv = [pts[0]]; for (let i = 1; i < pts.length; i++) { const [px, py] = pts[i - 1], [qx, qy] = pts[i]; nv.push([(px + qx) / 2 + entre(-des, des), (py + qy) / 2 + entre(-des, des)], pts[i]); } pts = nv; des *= .52; } return pts; };
-      const risca = (g, pts, cor, w, a) => { g.lineJoin = 'round'; for (const [c, l, o] of [[cor, w * 5, .2], [cor, w * 2.2, .65], ['#ffffff', w * .8, 1]]) { g.strokeStyle = c; g.lineWidth = l; g.globalAlpha = a * o; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); } g.globalAlpha = 1; };
-      const borda = () => { const k = acaso() * 4 | 0; return k === 0 ? [0, acaso() * A] : k === 1 ? [L, acaso() * A] : k === 2 ? [acaso() * L, 0] : [acaso() * L, A]; };
-      const canto = () => { const v = P.filter(visivel); if (!v.length) return borda(); const p = v[acaso() * v.length | 0]; return contorno(p, acaso() * 2 * (p.w + p.h), 3); };
-      let falha = 0, cortes = [], tensao = 0, batida = -1, fixos9 = [];
+      const risca = (g, pts, cor, w, a) => { g.lineJoin = 'round'; for (const [c, l, o] of [[cor, w * 5, .14], [cor, w * 2, .45], ['#e6dafa', w * .7, .7]]) { g.strokeStyle = c; g.lineWidth = l; g.globalAlpha = a * o; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); } g.globalAlpha = 1; };
+      // brilho de um fio ao longo da vida: sobe e desce devagar
+      let tensao = 0; const brilho = x => suave((tensao - x.ini) / 1.4) * suave((x.fim - tensao) / 1.8), fios = [];
+      // trecho aceso do contorno; a ondulação fica parada e só a luz anda
+      const trecho = (p, s, tam) => { const pts = []; for (let d = 0; d < tam; d += 8) { const [x, y] = contorno(p, s + d), o = Math.sin((s + d) * .11) * (.6 + n * .9); pts.push([x + o, y + o]); } return pts; };
       const quadro = dt => {
-        tensao += dt; const k = .5 + .5 * Math.sin(tensao * 1.7);
-        luz(cf, roxo, 0, A * .35, L, A * 1.1, n * .55); luz(cf, rosa, L, A * .8, L * .9, A, n * (.3 + .12 * k)); luz(cf, ciano, L * .72, 0, L * .7, A * .5, n * (.16 + .1 * (1 - k)));
-        // corrente fixa: poucos fios sempre tremendo entre pontos que mudam devagar
-        const fios = Math.round(1 + n * 6), nova = Math.floor(tensao * 9) !== batida; batida = Math.floor(tensao * 9); if (nova) fixos9 = [];
-        for (let i = 0; i < fios; i++) { const a = i * 2.4 + Math.floor(tensao / (2.1 + i * .3)) * 1.9, ax = i % 2 ? L : 0; risca(cf, fixos9[i] ||= quebra(ax, (Math.sin(a) * .5 + .5) * A, L - ax, (Math.cos(a * 1.7) * .5 + .5) * A, 42 + n * 50), CORES[i % 2], .8 + n * .9, .3 + n * .5); }
-        // descargas: da borda da tela até um painel
-        if (raios.length < 9 && acaso() < dt * (n * 2.6 + surto * 14)) { const [ax, ay] = acaso() < .5 ? borda() : canto(), [bx, by] = canto(); raios.push({ ax, ay, bx, by, vida: entre(.16, .42), id: 0, cor: CORES[acaso() * 3 | 0] }); }
-        for (const x of raios) { x.id += dt; const a = 1 - x.id / x.vida, d = Math.hypot(x.bx - x.ax, x.by - x.ay) * .16; if (nova || !x.pts) { x.pts = quebra(x.ax, x.ay, x.bx, x.by, d); x.ramos = [0, 1].map(() => { const [px, py] = x.pts[acaso() * x.pts.length | 0]; return quebra(px, py, px + entre(-90, 90), py + entre(-90, 90), 20); }); } const pts = x.pts; risca(cf, pts, x.cor, 1.3 + n * 1.7, lim(a));
-          for (const ramo of x.ramos) risca(cf, ramo, x.cor, .8, lim(a) * .8);
-          luz(cf, ciano, x.bx, x.by, 90, 90, lim(a)); if (acaso() < .6) faiscas.push({ x: x.bx, y: x.by, vx: entre(-170, 170), vy: entre(-220, 60), v: entre(.3, .8) }); }
-        for (let i = raios.length - 1; i >= 0; i--) if (raios[i].id >= raios[i].vida) raios.splice(i, 1);
-        for (const f of faiscas) { f.v -= dt; f.vy += 520 * dt; f.x += f.vx * dt; f.y += f.vy * dt; cf.globalAlpha = lim(f.v * 2.5); cf.fillStyle = '#d6fbff'; cf.fillRect(f.x, f.y, 2.2, 2.2); } cf.globalAlpha = 1;
-        for (let i = faiscas.length - 1; i >= 0; i--) if (faiscas[i].v <= 0) faiscas.splice(i, 1);
-        // falha: fatias da imagem saem do lugar por um instante
-        falha -= dt; if (falha < -entre(1.2, 5) / (.4 + n) && n > .35) { falha = .16; cortes = Array.from({ length: 2 + n * 5 | 0 }, () => [acaso() * A, entre(6, 46), entre(-46, 46)]); }
-        if (falha > 0) { const e = fundo.width / L; for (const [y, h, dx] of cortes) if (y * e + h * e < fundo.height) { cf.drawImage(fundo, 0, y * e, fundo.width, h * e, dx, y, L, h); cf.fillStyle = dx > 0 ? '#8df3ff22' : '#ff6fe022'; cf.fillRect(0, y, L, h); } }
-        // corrente correndo na borda dos painéis
-        for (const p of P.filter(visivel)) { const per = 2 * (p.w + p.h), q = Math.ceil(n * 3 + surto * 2);
-          for (let i = 0; i < q; i++) { const s = tensao * (260 + i * 90) * (i % 2 ? -1 : 1) + p.s * 200 + i * per / q, pts = []; for (let d = 0; d < 70 + n * 130; d += 8) { const [x, y] = contorno(p, s + d, 0); const z = k => (Math.sin(Math.floor((s + d) / 8) * 12.9 + batida * k) * 43758.5) % 1 * (2 + n * 3); pts.push([x + z(7.1), y + z(3.7)]); } risca(ce, pts, CORES[(i + p.i) % 3], .9 + n * .6, .5 + n * .5); } }
+        tensao += dt; const k = .5 + .5 * Math.sin(tensao * .35);
+        luz(cf, roxo, 0, A * .35, L, A * 1.1, n * .42); luz(cf, lilas, L, A * .8, L * .9, A, n * (.18 + .05 * k));
+        // poucos fios de um lado a outro da tela, cada um com a sua vez
+        for (let i = 0; i < Math.round(1 + n * 3); i++) { let x = fios[i]; if (!x || tensao > x.fim) { const ini = tensao - (x ? 0 : 1.4 + i), ax = i % 2 ? L : 0; x = fios[i] = { ini, fim: ini + entre(6, 10), pts: quebra(ax, acaso() * A, L - ax, acaso() * A, 42 + n * 40) }; } risca(cf, x.pts, CORES[i % 2], .8 + n * .7, brilho(x) * (.25 + n * .3 + surto * .15)); }
+        // corrente passando devagar na borda dos painéis
+        for (const p of P.filter(visivel)) { const per = 2 * (p.w + p.h), q = Math.ceil(n * 2); for (let i = 0; i < q; i++) risca(ce, trecho(p, tensao * 38 * (i % 2 ? -1 : 1) + p.s * 200 + i * per / q, 70 + n * 110), CORES[(i + p.i) % 2], .8 + n * .4, .25 + n * .25 + surto * .15); }
       };
-      // dentro da caixa: rachaduras de luz ligam as bordas às caixinhas, e a corrente dá a volta nelas
+      // dentro da caixa: poucas rachaduras de luz ligam as bordas às caixinhas, e a corrente dá a volta nelas
       quadro.caixa = (g, q) => {
-        const e = q.est, cx = { x: 0, y: 0, w: q.w, h: q.h }, alvos = q.caixas.length ? q.caixas : [cx], qt = Math.round(1 + n * lim(q.w * q.h / 60000, 2, 11)), hora = Math.floor(tensao * 9);
-        e.a ||= []; for (let i = 0; i < qt; i++) { let a = e.a[i]; if (!a || tensao > a.fim) { const b = alvos[acaso() * alvos.length | 0]; a = e.a[i] = { fim: tensao + entre(.8, 2.6), ini: tensao, de: contorno(cx, acaso() * 2 * (q.w + q.h)), ate: contorno(b, acaso() * 2 * (b.w + b.h)), cor: CORES[acaso() * 3 | 0], h: -1 }; }
-          if (a.h !== hora) { a.h = hora; const D = Math.hypot(a.ate[0] - a.de[0], a.ate[1] - a.de[1]); a.pts = quebra(a.de[0], a.de[1], a.ate[0], a.ate[1], Math.min(60, D * .15)); const [px, py] = a.pts[acaso() * a.pts.length | 0]; a.ramo = quebra(px, py, px + entre(-70, 70), py + entre(-70, 70), 16); }
-          const o = lim((tensao - a.ini) * 6) * lim((a.fim - tensao) * 3) * (.35 + n * .5); if (o > 0) { risca(g, a.pts, a.cor, .8 + n * .7, o); risca(g, a.ramo, a.cor, .6, o * .8); } }
-        q.caixas.forEach((b, k) => { const pts = []; for (let d = 0; d < 40 + n * 110; d += 8) { const [x, y] = contorno(b, tensao * 190 * (k % 2 ? 1 : -1) + k * 130 + d); pts.push([x + entre(-1, 1) * n * 2.4, y + entre(-1, 1) * n * 2.4]); } risca(g, pts, CORES[k % 3], .9, n); });
+        const e = q.est, cx = { x: 0, y: 0, w: q.w, h: q.h }, alvos = q.caixas.length ? q.caixas : [cx], qt = Math.round(1 + n * lim(q.w * q.h / 110000, 1, 5));
+        e.a ||= []; for (let i = 0; i < qt; i++) { let a = e.a[i]; if (!a || tensao > a.fim) { const b = alvos[acaso() * alvos.length | 0], de = contorno(cx, acaso() * 2 * (q.w + q.h)), ate = contorno(b, acaso() * 2 * (b.w + b.h)), ini = tensao - (a ? 0 : 1.4 + i * .8), pts = quebra(de[0], de[1], ate[0], ate[1], Math.min(50, Math.hypot(ate[0] - de[0], ate[1] - de[1]) * .15)), [px, py] = pts[acaso() * pts.length | 0]; a = e.a[i] = { ini, fim: ini + entre(5, 9), pts, ramo: quebra(px, py, px + entre(-70, 70), py + entre(-70, 70), 16), cor: CORES[i % 2] }; }
+          const o = brilho(a) * (.25 + n * .3); if (o > 0) { risca(g, a.pts, a.cor, .8 + n * .5, o); risca(g, a.ramo, a.cor, .6, o * .7); } }
+        q.caixas.forEach((b, k) => risca(g, trecho(b, tensao * 28 * (k % 2 ? 1 : -1) + k * 130, 40 + n * 90), CORES[k % 2], .8, n * .45));
       };
       return quadro;
     },

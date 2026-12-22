@@ -1318,3 +1318,15 @@ html {scroll-padding:130px 0 84px}
 .estilo-dados {margin-top:10px}
 :root[data-cor-resultado] .resultado-grande .total, :root[data-cor-resultado] .dice3d-total {color:var(--cor-resultado)!important;text-shadow:none}
 @media (max-width:820px) {.ajuste-dt input {min-height:40px}}
+
+/* ---------- v0.53: missão do mestre e o que os jogadores veem ---------- */
+.missao-itens {list-style:none;margin:4px 0 10px;padding:0;display:grid;gap:4px}
+.missao-itens span, .missao-texto {overflow-wrap:anywhere}
+.missao-texto {white-space:pre-wrap}
+.missao-itens input:checked + span {color:var(--apagado);text-decoration:line-through}
+:root[data-tema] .etiqueta.resultado-sucesso {border-color:var(--ok);color:var(--ok)}
+:root[data-tema] .etiqueta.resultado-fracasso {border-color:var(--perigo);color:var(--perigo)}
+.exibir-jogadores {display:grid;gap:8px;margin-bottom:10px}
+.exibir-jogadores small {display:block}
+.ini-vida {float:right}
+@media (max-width:820px) {.missao-itens .check, .dados-salvos .jf-item, .janela-flutuante summary {min-height:40px}}

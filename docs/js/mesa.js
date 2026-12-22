@@ -6,9 +6,10 @@
 //   jogador → mestre:  ficha {resumo} · rolagem {item}
 //   mestre → jogador:  boasvindas {iniciativa, feed, mostrados} · iniciativa {iniciativa} · rolagem {item} · cmd {acao, valor, tipo, condicao}
 //                      mostrar {item: nome, descricao, imagem} (o botão "Mostrar aos jogadores": sem números da ficha)
+//                      grupo {grupo: resumo dos outros agentes, só se o mestre ligar}
 //   comandos (cmd):    dano (tipo 'pv' | 'mental') · cura (recurso 'pv' | 'pe' | 'san' | 'pd') · condicao (+ ou −)
 
-import { inteiro } from './util.js?v=0.52';
+import { inteiro } from './util.js?v=0.53';
 
 const PEERJS = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const PREFIXO = 'fichaoculta-mesa-';
@@ -23,6 +24,8 @@ export const mesa = {
   feed: [],             // rolagens da mesa (mais nova primeiro)
   iniciativa: null,     // { rodada, ativo, vez, ordem: [{ nome, tipo }] }
   escondido: false,     // mestre: rolar escondido (fora do feed dos jogadores)
+  exibir: { vida: false, grupo: false }, // mestre: o que os jogadores veem além dos nomes
+  grupo: [],            // jogador: resumo dos outros agentes, se o mestre liberar
   mostrados: [],        // o que o mestre mostrou aos jogadores (mais novo primeiro)
 };
 let peer = null, conn = null, tentativa = null;
@@ -67,7 +70,7 @@ export function rolagemRecebida(x) {
 export function iniciativaRecebida(i) {
   if (!i || typeof i !== 'object') return null;
   return { rodada: inteiro(i.rodada, 0, 9999, 1), ativo: !!i.ativo, vez: inteiro(i.vez, 0, 999, 0), encontro: texto(i.encontro, 100),
-    ordem: (Array.isArray(i.ordem) ? i.ordem : []).slice(0, 100).map(p => ({ nome: texto(p?.nome, 80) || '?', tipo: texto(p?.tipo, 12) })) };
+    ordem: (Array.isArray(i.ordem) ? i.ordem : []).slice(0, 100).map(p => ({ nome: texto(p?.nome, 80) || '?', tipo: texto(p?.tipo, 12), ...(p?.pvMax == null ? {} : { pv: recurso(p.pv), pvMax: recurso(p.pvMax) }) })) };
 }
 export function gerarCodigo(rand = Math.random) {
   let s = ''; for (let i = 0; i < 4; i++) s += LETRAS[Math.floor(rand() * LETRAS.length)];
@@ -96,10 +99,19 @@ export function itemDoFeed(item, quem = '') {
   const txt = item.valores ? `${item.valores.join(' · ')}${item.bonus ? ` ${item.bonus > 0 ? '+' : ''}${item.bonus}` : ''}` : item.formula || '';
   return { quem: item.quem || quem, titulo: item.titulo || 'Rolagem', total: item.total, critico: !!item.critico, texto: txt, quando: Date.now() };
 }
-// Ordem de iniciativa pública: só nomes e de quem é a vez (sem PV nem números das ameaças)
-export function iniciativaPublica(combate) {
+// Ordem de iniciativa pública: nomes e de quem é a vez. Os PV das ameaças só vão se o mestre ligar.
+export function iniciativaPublica(combate, vida = mesa.exibir.vida) {
   if (!combate) return null;
-  return { rodada: combate.rodada, ativo: !!combate.ativo, vez: combate.vez, encontro: combate.encontro?.nome || '', ordem: combate.participantes.map(p => ({ nome: p.nome, tipo: p.tipo })) };
+  return { rodada: combate.rodada, ativo: !!combate.ativo, vez: combate.vez, encontro: combate.encontro?.nome || '', ordem: combate.participantes.map(p => ({ nome: p.nome, tipo: p.tipo, ...(vida && ['ameaca', 'npc'].includes(p.tipo) ? { pv: Math.max(0, p.pv), pvMax: p.pvMax } : {}) })) };
+}
+// O que um jogador vê dos outros: só recursos e condições (nem Defesa, nem id da ficha)
+export const resumoDoGrupo = j => { const { nome, classe, nex, pv, pvMax, pd, pdMax, pe, peMax, san, sanMax, condicoes } = j; return { nome, classe, nex, pv, pvMax, pd, pdMax, pe, peMax, san, sanMax, condicoes }; };
+export const grupoPara = peerId => mesa.exibir.grupo ? Object.entries(mesa.jogadores).filter(([id, j]) => id !== peerId && j.online).map(([, j]) => resumoDoGrupo(j)) : [];
+const enviarGrupo = () => { for (const [id, c] of conns) enviar(c, { t: 'grupo', grupo: grupoPara(id) }); };
+export function exibirAosJogadores({ vida, grupo }) {
+  const mudouGrupo = grupo !== mesa.exibir.grupo;
+  mesa.exibir = { vida, grupo };
+  if (mudouGrupo) enviarGrupo();
 }
 const noFeed = item => { mesa.feed = [item, ...mesa.feed].slice(0, 60); };
 
@@ -134,14 +146,14 @@ export async function abrirMesa({ novoCodigo = false } = {}) {
   });
   peer.on('disconnected', () => { if (mesa.papel === 'mestre' && peer && !peer.destroyed) peer.reconnect(); });
   peer.on('connection', c => {
-    c.on('open', () => { conns.set(c.peer, c); enviar(c, { t: 'boasvindas', codigo: mesa.codigo, iniciativa: mesa.iniciativa, feed: mesa.feed.slice(0, 30), mostrados: mesa.mostrados.slice(0, 3) }); mudou(); });
+    c.on('open', () => { conns.set(c.peer, c); enviar(c, { t: 'boasvindas', codigo: mesa.codigo, iniciativa: mesa.iniciativa, feed: mesa.feed.slice(0, 30), mostrados: mesa.mostrados.slice(0, 3) }); if (mesa.exibir.grupo) enviarGrupo(); mudou(); });
     c.on('data', m => receberDoJogador(c, m));
-    c.on('close', () => { conns.delete(c.peer); if (mesa.jogadores[c.peer]) mesa.jogadores[c.peer].online = false; mudou(); });
+    c.on('close', () => { conns.delete(c.peer); if (mesa.jogadores[c.peer]) mesa.jogadores[c.peer].online = false; if (mesa.exibir.grupo) enviarGrupo(); mudou(); });
   });
 }
 export function receberDoJogador(c, m) {
   if (!m || typeof m !== 'object') return;
-  if (m.t === 'ficha' && m.resumo) mesa.jogadores[c.peer] = { ...resumoRecebido(m.resumo), peer: c.peer, online: true };
+  if (m.t === 'ficha' && m.resumo) { mesa.jogadores[c.peer] = { ...resumoRecebido(m.resumo), peer: c.peer, online: true }; if (mesa.exibir.grupo) enviarGrupo(); }
   else if (m.t === 'rolagem' && m.item) { const item = { ...rolagemRecebida(m.item), quando: Date.now() }; noFeed(item); paraTodos({ t: 'rolagem', item }); }
   mudou();
 }
@@ -171,7 +183,7 @@ export async function entrarMesa(codigo, fichaId) {
   if (!cod) return falhar('Código inválido. Use o formato OCULTA-XXXX.');
   let Peer; try { Peer = await carregarPeer(); } catch (e) { return falhar(e.message); }
   sairDaMesa();
-  Object.assign(mesa, { papel: 'jogador', codigo: cod, fichaId, status: 'conectando', erro: '', feed: [], iniciativa: null, mostrados: [] });
+  Object.assign(mesa, { papel: 'jogador', codigo: cod, fichaId, status: 'conectando', erro: '', feed: [], iniciativa: null, grupo: [], mostrados: [] });
   gravar(CHAVE_JOGADOR, { codigo: cod, fichaId }); mudou();
   peer = new Peer();
   const conectar = () => {
@@ -197,6 +209,7 @@ export function receberDoMestre(m) {
   if (!m || typeof m !== 'object') return;
   if (m.t === 'boasvindas') { mesa.iniciativa = iniciativaRecebida(m.iniciativa); mesa.feed = (Array.isArray(m.feed) ? m.feed : []).slice(0, 60).map(rolagemRecebida); mesa.mostrados = (Array.isArray(m.mostrados) ? m.mostrados : []).slice(0, 8).map(itemMostrado); }
   else if (m.t === 'mostrar' && m.item) { const item = itemMostrado(m.item); mesa.mostrados = [item, ...mesa.mostrados].slice(0, 8); try { aoMostrar(item); } catch (e) { console.error(e); } }
+  else if (m.t === 'grupo') mesa.grupo = (Array.isArray(m.grupo) ? m.grupo : []).slice(0, 30).map(x => resumoDoGrupo(resumoRecebido(x)));
   else if (m.t === 'iniciativa') mesa.iniciativa = iniciativaRecebida(m.iniciativa);
   else if (m.t === 'rolagem' && m.item) noFeed(rolagemRecebida(m.item));
   else if (m.t === 'cmd') { try { aoComando(m); } catch (e) { console.error(e); } }
@@ -208,7 +221,7 @@ export function rolagemNaMesa(item) {
   if (!mesa.papel || !['aberta', 'conectada'].includes(mesa.status)) return;
   const f = itemDoFeed(item);
   if (mesa.papel === 'jogador') enviar(conn, { t: 'rolagem', item: f });
-  else { const x = { ...f, quem: f.quem || 'Mestre', escondida: mesa.escondido }; noFeed(x); if (!mesa.escondido) paraTodos({ t: 'rolagem', item: x }); mudou(); }
+  else { const x = { ...f, quem: f.quem || 'Mestre', escondida: mesa.escondido || !!item.escondida }; noFeed(x); if (!x.escondida) paraTodos({ t: 'rolagem', item: x }); mudou(); }
 }
 
 // ---------- sair / voltar ----------
@@ -222,7 +235,7 @@ export function sairDaMesa({ manterCodigo = false } = {}) {
   try { peer?.destroy(); } catch {}
   peer = null; conn = null;
   const eraJogador = mesa.papel === 'jogador';
-  Object.assign(mesa, { papel: null, status: 'desligada', erro: '', jogadores: {}, feed: [], iniciativa: null, mostrados: [] });
+  Object.assign(mesa, { papel: null, status: 'desligada', erro: '', jogadores: {}, feed: [], iniciativa: null, grupo: [], mostrados: [] });
   if (!manterCodigo) { mesa.codigo = ''; if (eraJogador) gravar(CHAVE_JOGADOR, null); }
   mudou();
 }

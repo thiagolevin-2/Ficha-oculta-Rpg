@@ -1,12 +1,12 @@
 // Abas HABILIDADES e PODERES: classe, trilha, origem, Versatilidade, afinidade, Transcender e poderes paranormais.
 
-import { viaPoder, circuloDeAprender, origemAtiva, aumentoPermitido, derivar, normalizar, poderesParaFicha, cumpreRequisito, ehSobrevivente, temOpcional, poderesDeOutrasClasses } from './regras.js?v=0.52';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, CLASSES, ORIGEM, TRILHAS, TRILHA, PODER, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, ORIGENS, TREINAMENTO_ESPECIAL } from './catalogo.js?v=0.52';
-import { esc, sigilo, semAcento, uid } from './util.js?v=0.52';
-import { estado } from './ficha-estado.js?v=0.52';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.52';
-import { ELEM, campoImagem, ELEMENTOS_OPCOES, alfa, botaoUsar, botoesDados, fonteTag, hab, janelaEscolha, janelaMultipla, textoCompleto } from './ficha-base.js?v=0.52';
-import { acoesFicha } from './fichaUI.js?v=0.52';
+import { viaPoder, circuloDeAprender, origemAtiva, aumentoPermitido, derivar, normalizar, poderesParaFicha, cumpreRequisito, ehSobrevivente, temOpcional, poderesDeOutrasClasses } from './regras.js?v=0.53';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, CLASSES, ORIGEM, TRILHAS, TRILHA, PODER, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, ORIGENS, TREINAMENTO_ESPECIAL } from './catalogo.js?v=0.53';
+import { esc, sigilo, semAcento, uid } from './util.js?v=0.53';
+import { estado } from './ficha-estado.js?v=0.53';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.53';
+import { ELEM, campoImagem, ELEMENTOS_OPCOES, alfa, botaoUsar, botoesDados, fonteTag, hab, janelaEscolha, janelaMultipla, textoCompleto } from './ficha-base.js?v=0.53';
+import { acoesFicha } from './fichaUI.js?v=0.53';
 
 // ---------- Versatilidade (NEX 50%): quadro com o que foi escolhido ----------
 export function versatilidadeEscolhida(f, d) {

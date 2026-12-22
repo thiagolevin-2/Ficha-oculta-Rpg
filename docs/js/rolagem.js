@@ -1,9 +1,9 @@
 // rolagem.js — rolar testes, ataques e dano; mostrar o resultado; guardar o histórico.
 // Os dados 3D (do Arcana) só MOSTRAM um resultado já sorteado: a animação não decide nada.
-import { rolarTeste, rolar, media, comSinal } from './combate.js?v=0.52';
-import { animateDice, diceAnimationsEnabled, setDiceAnimations, diceFromValues } from './dados3d.js?v=0.52';
-import { carregarRolagens, salvarRolagens } from './armazenamento.js?v=0.52';
-import { esc, avisar } from './util.js?v=0.52';
+import { rolarTeste, rolar, media, comSinal } from './combate.js?v=0.53';
+import { animateDice, diceAnimationsEnabled, setDiceAnimations, diceFromValues } from './dados3d.js?v=0.53';
+import { carregarRolagens, salvarRolagens } from './armazenamento.js?v=0.53';
+import { esc, avisar } from './util.js?v=0.53';
 let historico = carregarRolagens();
 // modificadores da PRÓXIMA rolagem (bandeja): dados a mais/menos e bônus fixo
 export const proxima = { dados: 0, bonus: 0, dt: '' };
@@ -51,14 +51,14 @@ export async function rolarTesteUI({ titulo, quem = '', dados, bonus = 0, margem
 
 // adicional: dados ou bônus que só entram no crítico (ex.: "1d8+2"); somam ao total sem serem multiplicados.
 // usarMedia: força (true) ou proíbe (false) o dano médio; sem valor, segue a opção "Dano médio" do navegador.
-export async function rolarDanoUI({ titulo, quem = '', formula, multiplicador = 1, gruposCritico = 1, multiplicarExpressao = false, tipo = 'dano', rotulo = '', adicional = '', usarMedia }) {
+export async function rolarDanoUI({ titulo, quem = '', formula, multiplicador = 1, gruposCritico = 1, multiplicarExpressao = false, tipo = 'dano', rotulo = '', adicional = '', usarMedia, escondida = false }) {
   const porMedia = usarMedia ?? danoMedioLigado();
   const calc = porMedia ? media : rolar;
   let r, extra = null;
   try { r = calc(formula, { multiplicador, gruposCritico, multiplicarExpressao }); if (adicional) extra = calc(adicional); } catch (e) { avisar(e.message, true); return null; }
   const formulaTotal = extra ? `${formula} + ${adicional} (crítico)` : formula;
   const detalhe = extra ? `${r.detalhe} + crítico: ${extra.detalhe}` : r.detalhe;
-  const item = { tipo, titulo, quem, formula: formulaTotal, multiplicador, multiplicarExpressao, total: r.total + (extra?.total || 0), detalhe, grupos: [...r.dados, ...(extra?.dados || [])], rotulo, media: porMedia };
+  const item = { tipo, titulo, quem, formula: formulaTotal, multiplicador, multiplicarExpressao, total: r.total + (extra?.total || 0), detalhe, grupos: [...r.dados, ...(extra?.dados || [])], rotulo, media: porMedia, escondida };
   if (!porMedia) await animar(item);
   registrar(item);
   mostrarResultado(item);
