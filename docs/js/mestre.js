@@ -1,17 +1,17 @@
-import { sofrerDano, resolverCondicoesDoTurno, iniciarTurno, encerrarTurno, fimDeCena, lembreteSustentados, media, d as dado, rolarTeste, textoTeste, registrarVirada, desfazerVirada } from './combate.js?v=0.68';
-import { ELEMENTOS, ATRIBUTOS, CONDICOES, EVENTOS_INVESTIGACAO, CLASSES, LIVROS_DIGITALIZADOS } from './catalogo.js?v=0.68';
-import { temPeso, derivar, normalizar, fotoDoEstado } from './regras.js?v=0.68';
-import { classeDaFicha } from './natureza.js?v=0.68';
-import { carregarMestre, mestreDeFora, mestreTrocado, salvarMestre } from './armazenamento.js?v=0.68';
-import { avisar, esc, uid, inteiro, semAcento, sigilo, escolherArquivo, comSinal, reduzirImagem, abertos, botaoAbrir, recolhida } from './util.js?v=0.68';
-import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal, ouvintesRolagem } from './rolagem.js?v=0.68';
-import { SUB_MISSAO, normalizarCaso, normalizarRelatorio, telaCasos, telaRelatorios, janelaMissao, acoesMissao } from './missao.js?v=0.68';
-import { comandoEntrega, janelaEntregar } from './entrega.js?v=0.68';
-import { condicaoPropria, noLivro, opcoesDoLivro, normalizarHomebrew, abaHomebrew, campoHomebrew, acoesHomebrew, exportarPacote } from './homebrew.js?v=0.68';
-import { acoesCrisHomebrew, abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.68';
-import { mesa, assistindo, tirarDaMesa, publicarMapa, ligarMesaACampanha, itemDoFeed, quandoJogadorVoltar, exibirAosJogadores, abrirMesa, fecharMesa, publicarIniciativa, comandoParaJogador, linkConvite, mostrarAosJogadores, imagemValida, enviarHomebrew, guardarRecebidos, publicarLivro } from './mesa.js?v=0.68';
-import { camposDaCampanha, ligarCampanhas, garantirCampanha, campanhaAberta, codigoDaCampanha, guardarCodigo, jogadorNaCampanha, rolagemNaSessao, botaoSessao, telaCampanhas, abaCampanha, acoesCampanha } from './campanha.js?v=0.68';
-import { camposDoMapa, ligarMapas, abaMapa, acoesMapa, campoMapa } from './mapa.js?v=0.68';
+import { sofrerDano, resolverCondicoesDoTurno, iniciarTurno, encerrarTurno, fimDeCena, lembreteSustentados, media, d as dado, rolarTeste, textoTeste, registrarVirada, desfazerVirada } from './combate.js?v=0.70';
+import { DOENCAS, VENENOS, ELEMENTOS, ATRIBUTOS, CONDICOES, EVENTOS_INVESTIGACAO, CLASSES, LIVROS_DIGITALIZADOS } from './catalogo.js?v=0.70';
+import { temPeso, derivar, normalizar, fotoDoEstado } from './regras.js?v=0.70';
+import { classeDaFicha } from './natureza.js?v=0.70';
+import { carregarMestre, mestreDeFora, mestreTrocado, salvarMestre } from './armazenamento.js?v=0.70';
+import { avisar, esc, uid, inteiro, semAcento, sigilo, escolherArquivo, comSinal, reduzirImagem, abertos, botaoAbrir, recolhida } from './util.js?v=0.70';
+import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal, ouvintesRolagem } from './rolagem.js?v=0.70';
+import { SUB_MISSAO, normalizarCaso, normalizarRelatorio, telaCasos, telaRelatorios, janelaMissao, acoesMissao } from './missao.js?v=0.70';
+import { comandoEntrega, janelaEntregar } from './entrega.js?v=0.70';
+import { condicaoPropria, noLivro, opcoesDoLivro, normalizarHomebrew, abaHomebrew, campoHomebrew, acoesHomebrew, exportarPacote } from './homebrew.js?v=0.70';
+import { acoesCrisHomebrew, abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.70';
+import { mesa, assistindo, tirarDaMesa, publicarMapa, ligarMesaACampanha, itemDoFeed, quandoJogadorVoltar, exibirAosJogadores, abrirMesa, fecharMesa, publicarIniciativa, comandoParaJogador, linkConvite, mostrarAosJogadores, imagemValida, enviarHomebrew, guardarRecebidos, publicarLivro } from './mesa.js?v=0.70';
+import { camposDaCampanha, ligarCampanhas, garantirCampanha, campanhaAberta, codigoDaCampanha, guardarCodigo, jogadorNaCampanha, rolagemNaSessao, botaoSessao, telaCampanhas, abaCampanha, acoesCampanha } from './campanha.js?v=0.70';
+import { camposDoMapa, ligarMapas, abaMapa, acoesMapa, campoMapa } from './mapa.js?v=0.70';
 // ═══════════ bestiario ═══════════
 // Fichas de referência. As habilidades de texto são resolvidas pelo mestre.
 export const AMEACAS_BASE = [
@@ -69,7 +69,7 @@ export function definirBestiario(lista) { BESTIARIO = lista.map(preparar); retur
 export async function carregarBestiario() {
   if (BESTIARIO) return BESTIARIO;
   let lista = [];
-  try { const r = await fetch('dados/bestiario.json?v=0.68'); if (r.ok) lista = await r.json(); } catch (e) { console.warn('Bestiário indisponível', e); }
+  try { const r = await fetch('dados/bestiario.json?v=0.70'); if (r.ok) lista = await r.json(); } catch (e) { console.warn('Bestiário indisponível', e); }
   return definirBestiario(lista);
 }
 const CULTISTAS = /^(iniciado|investido|líder de culto)$/i;
@@ -99,7 +99,7 @@ export function normalizarAmeaca(a) {
     id: txt(a.id, 60) || uid(), nome: txt(a.nome, 80) || 'Ameaça', tipo: TIPOS_AMEACA.includes(a.tipo) ? a.tipo : 'Criatura paranormal',
     elemento: ELEM[a.elemento] ? a.elemento : a.elemento === '' ? '' : 'medo', vd: inteiro(a.vd, 0, 999, 20), tamanho: txt(a.tamanho, 20) || 'Médio',
     elementos: [...new Set((Array.isArray(a.elementos) ? a.elementos : []).filter(e => ELEM[e]))].slice(0, 5),
-    pv: inteiro(a.pv, 1, 99999, 20), defesa: inteiro(a.defesa, 0, 99, 15), desl: txt(a.desl, 60) || '9m', deslAlt: txt(a.deslAlt, 120),
+    pv: inteiro(a.pv, 1, 99999, 20), defesa: inteiro(a.defesa, 0, 99, 15), desl: txt(a.desl, 120) || '9m', deslAlt: txt(a.deslAlt, 120),
     atributos: Object.fromEntries(ATRIBUTOS.map(x => [x.id, inteiro(a.atributos?.[x.id], 0, 10, 1)])),
     iniciativa: inteiro(a.iniciativa, -20, 60, 0), percepcao: inteiro(a.percepcao, -20, 60, 0),
     fortitude: inteiro(a.fortitude, -20, 60, 0), reflexos: inteiro(a.reflexos, -20, 60, 0), vontade: inteiro(a.vontade, -20, 60, 0),
@@ -159,6 +159,7 @@ const ABAS_BASE = [['campanha', 'Campanha'], ['encontros', 'Encontros'], ['npcs'
 const SUB_ENCONTROS = [['encontros', 'Encontros'], ['ameacas', 'Ameaças']]; // as ameaças ficam dentro de Encontros
 const ABAS_ESCUDO = [['combate', 'Combate'], ['mapa', 'Mapa'], ['cenas', 'Cenas'], ['mesa', 'Mesa online']];
 // Janelas que o mestre puxa por cima do combate (ficam onde ele arrastou)
+const linkPagina = (fonte, p) => `<a href="#/acervo/${fonte === 'LR' ? 'base' : fonte.toLowerCase()}/${p}"><small>${fonte} p. ${fonte === 'LR' ? p - 10 : p}</small></a>`;
 export const JANELAS = { dados: '🎲 Dados', busca: '🔎 Busca', encontros: '⚔ Encontros', npcs: '👥 NPCs', missao: '🕵 Casos', notas: '📝 Notas', homebrew: '📜 Homebrews', condicoes: '⚠ Condições', ameacas: '👹 Ameaças' };
 export function normalizarEncontro(e) {
   e = e && typeof e === 'object' ? e : {};
@@ -444,7 +445,9 @@ function conteudoJanela(t) {
   if (t === 'notas') return lista([...mestre.notas].sort((a, b) => b.fixada - a.fixada).map(n => `<li><button class="jf-item" data-acao="m-nota-ver" data-id="${n.id}">${n.fixada ? '📌 ' : ''}<b>${esc(n.titulo)}</b> <small class="apagado">${esc(n.subtitulo)}</small></button></li>`), 'Nenhuma anotação.');
   if (t === 'homebrew') return lista(mestre.homebrews.map(h => `<li><button class="jf-item" data-acao="m-hb-ver" data-id="${h.id}"><b>${esc(h.nome)}</b> <small class="apagado">${esc(h.tipo)}</small></button></li>`), 'Nenhum homebrew.');
   if (t === 'ameacas') return lista(mestre.ameacas.map(a => `<li><button class="jf-item" data-acao="m-ver" data-ref="${a.id}"><b>${esc(a.nome)}</b> <small class="apagado">VD ${a.vd} · ${a.pv} PV · Def ${a.defesa}</small></button><button class="btn pequeno" data-acao="m-add-ameaca" data-id="${a.id}" title="Ao combate">⚔</button></li>`), 'Nenhuma ameaça.');
-  if (t === 'condicoes') return `<ul class="jf-lista">${CONDICOES.map(c => `<li style="display:block"><b>${esc(c.nome)}</b> <small>${esc(c.resumo || '')}</small></li>`).join('')}</ul>`;
+  if (t === 'condicoes') return `<ul class="jf-lista">${CONDICOES.map(c => `<li style="display:block"><b>${esc(c.nome)}</b> <small>${esc(c.resumo || '')}</small></li>`).join('')}</ul>
+    <details data-doencas><summary><b>Doenças</b></summary><p class="apagado">Um teste por cena: falhou, sobe um estágio. Dois sucessos seguidos curam.</p><ul class="jf-lista">${DOENCAS.map(([n, fonte, pg, teste, ...est]) => `<li style="display:block"><b>${n}</b> <small>${teste}</small> ${linkPagina(fonte, pg)}${est.map((e, k) => `<br><small><b>${['I', 'II', 'III', 'IV'][k]}${k === est.length - 1 ? '+' : ''}.</b> ${e}</small>`).join('')}</li>`).join('')}</ul></details>
+    <details data-venenos><summary><b>Venenos</b></summary><p class="apagado">Fortitude contra a DT. Regra opcional do AS #06, categoria pela DT: até 10, 0; até 15, I; até 20, II; até 25, III; 26 ou mais, IV.</p><ul class="jf-lista">${VENENOS.map(([n, fonte, pg, tipo, dt, falhou, passou]) => `<li style="display:block"><b>${n}</b> <small>${tipo} · DT ${dt}</small> ${linkPagina(fonte, pg)}<br><small>${falhou}${passou ? ` <span class="apagado">Se passar: ${passou}.</span>` : ''}</small></li>`).join('')}</ul></details>`;
   return '';
 }
 function janelaFlutuante(j) {
@@ -1222,7 +1225,7 @@ export function acoesMestre(ctx) {
     'm-atacar-alvo-dano': async el => {
       const p = mestre.combate.participantes[Number(el.dataset.i)], a = p && fichaDe(p.ref), x = a?.ataques[Number(el.dataset.k)], alvo = mestre.combate.participantes[Number(el.dataset.alvo)]; if (!x || !alvo) return;
       const r = await rolarDanoUI({ titulo: `${p.nome} · ${x.nome} → ${alvo.nome}`, quem: 'Mestre', formula: x.dano, multiplicador: el.dataset.crit === '1' ? x.mult : 1 }); if (!r) return;
-      const msg = danoNoParticipante(ctx, alvo, r.total, { mental: /mental/i.test(x.nota) });
+      const msg = danoNoParticipante(ctx, alvo, r.total, { mental: /mental/i.test(x.nota.split(' mais ')[0]) });
       gravar(); ctx.render(); ctx.avisar(msg + '.', /offline/.test(msg));
     },
     // ---- Dano, cura ou condição em vários alvos de uma vez (área, explosão, ritual) ----

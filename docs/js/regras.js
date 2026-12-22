@@ -1,11 +1,11 @@
-import { condicoesEfetivas } from './combate.js?v=0.68';
-import { comMecanica, doLivroHb, passivosMecanica, temQuando } from './mecanica.js?v=0.68';
-import { avisosNatureza, classeDaFicha, classeNova, herdaBase, limparClasse, limparHabilidade, limparPoder, nivelAlcancado, ocupaVaga, semNatureza } from './natureza.js?v=0.68';
-import { comModsProprias, modsDe } from './modificacao.js?v=0.68';
-import { OPCIONAIS_LIVRES } from './catalogo.js?v=0.68';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, nivelDoNex, CLASSES, ORIGEM, TRILHA, PODER, PODERES, VIRARAM_GERAIS, PATENTES, patenteDosPP, PROG_PATENTE, CIRCULOS, DESLOCAMENTO_BASE, EFEITO_CONDICAO, CRIACAO_ATRIBUTOS, PROTECOES, ALTERACOES_GERAIS, ALTERACOES_ELEMENTO, PODERES_PARANORMAIS, PODER_PARANORMAL, FORA_DO_TRANSCENDER, USAVEIS, TROCAS_PERICIA, MODIFICACAO, RITUAIS } from './catalogo.js?v=0.68';
-import { CAPACIDADE_ARMAS, MOD_ACESSORIOS, PASSIVOS_ITENS } from './catalogo.js?v=0.68';
-import { passivosDeItens, passivoAmaldicoado, AMALDICOADOS, CONJURACAO, ELEMENTOS_MALDICAO } from './amaldicoados.js?v=0.68';
+import { condicoesEfetivas } from './combate.js?v=0.70';
+import { comMecanica, doLivroHb, passivosMecanica, temQuando } from './mecanica.js?v=0.70';
+import { avisosNatureza, classeDaFicha, classeNova, herdaBase, limparClasse, limparHabilidade, limparPoder, nivelAlcancado, ocupaVaga, semNatureza } from './natureza.js?v=0.70';
+import { comModsProprias, modsDe } from './modificacao.js?v=0.70';
+import { OPCIONAIS_LIVRES } from './catalogo.js?v=0.70';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, nivelDoNex, CLASSES, ORIGEM, TRILHA, PODER, PODERES, VIRARAM_GERAIS, PATENTES, patenteDosPP, PROG_PATENTE, CIRCULOS, DESLOCAMENTO_BASE, EFEITO_CONDICAO, CRIACAO_ATRIBUTOS, PROTECOES, ALTERACOES_GERAIS, ALTERACOES_ELEMENTO, PODERES_PARANORMAIS, PODER_PARANORMAL, FORA_DO_TRANSCENDER, USAVEIS, TROCAS_PERICIA, MODIFICACAO, RITUAIS } from './catalogo.js?v=0.70';
+import { ALIADO, ALIADO_ITEM, AVARIAS, CAPACIDADE_ARMAS, DRONES, limiteTranscenderItens, MOD_ACESSORIOS, MOD_ITEM, NOME_DRONE, PASSIVOS_ITENS, POTENCIAS, REGALIAS } from './catalogo.js?v=0.70';
+import { passivosDeItens, passivoAmaldicoado, AMALDICOADOS, CONJURACAO, ELEMENTOS_MALDICAO, nomeMaldicao } from './amaldicoados.js?v=0.70';
 // ═══════════ aprendizado ═══════════
 export const RITUAIS_DE_TRILHA = {
   'canalizar-o-medo': 'conduite',
@@ -155,6 +155,7 @@ export function quantidadeMaldicoes(item) {
   return item.maldicoes?.length ?? modsDe(item).filter(m => m.maldicao).length;
 }
 export function categoriaEquipamento(item, reducao = 0) {
+  if (item.deTrilha) return item.categoria; // Piloto de Drone: as modificações da trilha não aumentam a categoria
   const maldicoes = quantidadeMaldicoes(item);
   const extras = (item.mods || []).length + (item.modsProprias?.length || 0) + (item.maldicoes?.length || 0);
   return Math.min(4, Math.max(0, item.categoria + extras + Number(maldicoes > 0) - reducao));
@@ -275,11 +276,11 @@ export function normalizar(f) {
     })),
     interludio: {
       descanso: int(f.interludio?.descanso, 0, 3, 1),
-      acoes: lista(f.interludio?.acoes, 2).filter(a => ['dormir', 'relaxar', 'revisar', 'manutencao', 'alimentar', 'exercitar', 'ler'].includes(a)),
+      acoes: lista(f.interludio?.acoes, 2).filter(a => ['dormir', 'relaxar', 'revisar', 'manutencao', 'alimentar', 'exercitar', 'ler', 'transcender'].includes(a)),
     },
     itens: lista(f.itens, 120).map(i => {
       const maldicoes = (Array.isArray(i?.maldicoes) ? i.maldicoes : []).flatMap((nome, k) => {
-        if (typeof nome !== 'string' || !nome.startsWith('Acessório amaldiçoado: ') || !Object.hasOwn(AMALDICOADOS, nome)) return [];
+        if (typeof nome !== 'string' || nome === nomeMaldicao(nome) || !Object.hasOwn(AMALDICOADOS, nome)) return [];
         const el = i.elementosMaldicoes?.[k];
         return [{ nome, el: ELEMENTOS_MALDICAO.includes(el) ? el : '' }];
       });
@@ -290,7 +291,9 @@ export function normalizar(f) {
       poderDedo: PODER_PARANORMAL[i?.poderDedo] ? i.poderDedo : '',
       periciaKit: PERICIA[i?.periciaKit] ? i.periciaKit : '',
       escrito: !!i?.escrito, pericia: PERICIA[i?.pericia] ? i.pericia : '', periciaExtra: PERICIA[i?.periciaExtra] ? i.periciaExtra : '',
-      mods: [...new Set(lista(i?.mods, 6))].filter(id => MOD_ACESSORIOS.some(m => m[0] === id)),
+      mods: [...new Set(lista(i?.mods, 12))].filter(id => MOD_ACESSORIOS.some(m => m[0] === id) || Object.hasOwn(MOD_ITEM, id)),
+      ...(Object.hasOwn(DRONES, i?.tipoDrone) ? { tipoDrone: i.tipoDrone } : {}), ...(i?.deTrilha ? { deTrilha: true } : {}), ...(i?.danoDrone > 0 ? { danoDrone: int(i.danoDrone, 0, 999) } : {}),
+      ...(txt(i?.efeitoExtra, 80) ? { efeitoExtra: txt(i.efeitoExtra, 80) } : {}), ...(Object.hasOwn(POTENCIAS, i?.potencia) ? { potencia: i.potencia } : {}),
       elemento: ['sangue', 'morte', 'conhecimento', 'energia'].includes(i?.elemento) ? i.elemento : '', // componentes ritualísticos
       maldicoes: maldicoes.map(m => m.nome), elementosMaldicoes: maldicoes.map(m => m.el),
       elementoMaldicao: ELEMENTOS_MALDICAO.includes(i?.elementoMaldicao) ? i.elementoMaldicao : '',
@@ -311,7 +314,7 @@ export function normalizar(f) {
       desfazer: m.desfazer && ATRIBUTOS.some(a => a.id === m.desfazer.atributo) ? { atributo: m.desfazer.atributo, valor: int(m.desfazer.valor, -5, 5, 0) } : null })),
     ferimentos: lista(f.ferimentos, 10).filter(a => ['agi', 'for', 'int', 'pre', 'vig'].includes(a)),
     escolhas: { versatilidade: TRILHA[f.escolhas?.versatilidade] ? f.escolhas.versatilidade : '', flashback: ORIGEM[f.escolhas?.flashback] ? f.escolhas.flashback : '', forcaSaber: PERICIA[f.escolhas?.forcaSaber] ? f.escolhas.forcaSaber : '', numeroSorte: txt(f.escolhas?.numeroSorte, 20), sangueFervente: f.escolhas?.sangueFervente === 'agi' ? 'agi' : 'for', perito: (Array.isArray(f.escolhas?.perito) ? f.escolhas.perito : []).filter(id => PERICIA[id] && id !== 'luta' && id !== 'pontaria').slice(0, 2), experimento: PERICIA[f.escolhas?.experimento] ? f.escolhas.experimento : '' },
-    paranormais: lista(f.paranormais, 40).filter(p => PODER_PARANORMAL[p?.id]).map(p => ({ uid: txt(p.uid, 60) || uid(), id: p.id, trocaRitualUsada: !!p.trocaRitualUsada, transcenderUid: txt(p.transcenderUid, 60), circuloAprender: int(p.circuloAprender, 0, 3), escolha: txt(p.escolha, 40), afinidade: !!p.afinidade, fonte: ['transcender', 'origem', 'outro'].includes(p.fonte) ? p.fonte : 'outro' })),
+    paranormais: lista(f.paranormais, 40).filter(p => PODER_PARANORMAL[p?.id]).map(p => ({ uid: txt(p.uid, 60) || uid(), id: p.id, trocaRitualUsada: !!p.trocaRitualUsada, transcenderUid: txt(p.transcenderUid, 60), circuloAprender: int(p.circuloAprender, 0, 3), escolha: txt(p.escolha, 40), afinidade: !!p.afinidade, fonte: ['transcender', 'origem', 'item', 'outro'].includes(p.fonte) ? p.fonte : 'outro' })),
     medos: lista(f.medos, 20).filter(x => x && Number.isInteger(x.n) && x.n >= 2 && x.n <= 20).map(x => ({ uid: txt(x.uid, 60) || uid(), n: x.n })),
     insanidades: lista(f.insanidades, 20).filter(x => x && Number.isInteger(x.n) && x.n >= 1 && x.n <= 20).map(x => ({ uid: txt(x.uid, 60) || uid(), n: x.n, missao: !!x.missao })),
     // Macros: sequências reutilizadas na aba Combate.
@@ -330,6 +333,8 @@ export function normalizar(f) {
     usosCena: Object.fromEntries(Object.entries(f.usosCena || {}).slice(0, 40).map(([k, v]) => [txt(k, 60), int(v, 0, 99, 0)])),
     gastoTurno: int(f.gastoTurno, 0, 999, 0),
     numTurno: int(f.numTurno, 0, 1e9, 0), numCena: int(f.numCena, 0, 1e9, 0),
+    ...(lista(f.aliados, 12).length ? { aliados: lista(f.aliados, 12).filter(a => Object.hasOwn(ALIADO, a?.tipo)).map(a => ({ uid: txt(a.uid, 60) || uid(), tipo: a.tipo, nome: txt(a.nome, 80) || ALIADO[a.tipo].nome, ativo: a.ativo !== false, pericias: lista(a.pericias, 2).filter(p => PERICIA[p]), nota: txt(a.nota, 2000) })) } : {}),
+    ...(lista(f.veiculos, 5).length ? { veiculos: lista(f.veiculos, 5).filter(v => v && typeof v === 'object').map(v => { const pvMax = int(v.pvMax, 1, 9999, 100); return { uid: txt(v.uid, 60) || uid(), nome: txt(v.nome, 80) || 'Veículo', categoria: int(v.categoria, 0, 4, 2), tamanho: txt(v.tamanho, 20) || 'Grande', defesa: int(v.defesa, 0, 99, 8), rd: int(v.rd, 0, 99, 5), pvMax, pv: int(v.pv, 0, pvMax, pvMax), seres: int(v.seres, 1, 99, 4), espacos: int(v.espacos, 0, 999, 20), espacosTotal: int(v.espacosTotal, 0, 9999, 100), limiteRegalias: int(v.limiteRegalias, 0, 20, 1), regalias: lista(v.regalias, 20).filter(r => Object.hasOwn(REGALIAS, r)), pericia: PERICIA[v.pericia] ? v.pericia : '', avarias: lista(v.avarias, 12).filter(n => Number.isInteger(n) && AVARIAS[n]), dados: int(v.dados, 0, 10, 5), manobra: int(v.manobra, 0, 99, 0), arsenal: int(v.arsenal, 0, 3, 0), dirijo: v.dirijo !== false, nota: txt(v.nota, 2000) }; }) } : {}),
     // registro de PE/PD gastos, com o nome da habilidade (Combate › Gastos de PE)
     gastosPE: lista(f.gastosPE, 300).filter(g => g && txt(g.nome, 60)).map(g => ({ nome: txt(g.nome, 60), custo: int(g.custo, 0, 999, 0), turno: int(g.turno, 0, 1e9, 0), cena: int(g.cena, 0, 1e9, 0) })),
     // regra opcional Reter Ritual (AS #01 p. 58): PE presos em rituais retidos
@@ -425,7 +430,7 @@ export function passivosComuns(f) {
     // maldições de acessório aplicadas no item (Amaldiçoar): valem com o acessório equipado
     if (it.escrito || it.ativo) for (const [k, n] of (it.maldicoes || []).entries()) {
       const passivo = passivoAmaldicoado(it, n, it.elementosMaldicoes?.[k]);
-      if (passivo) out.push({ fonte: `${it.nome} (${n.replace('Acessório amaldiçoado: ', '')})`, ...passivo });
+      if (passivo) out.push({ fonte: `${it.nome} (${nomeMaldicao(n)})`, ...passivo });
     }
     if (!it.ativo) continue;
     const def = PASSIVOS_ITENS[it.nome];
@@ -445,6 +450,58 @@ export function passivosComuns(f) {
     }
   }
   return out;
+}
+// ---------- Aliados e drones ----------
+// Bônus e habilidades do drone pelo tipo e pelas modificações (AS #09 pp. 45–47)
+export function doDrone(it) {
+  const mods = it.mods || [], partes = [], habilidades = [], ef = { treina: {} };
+  for (const [id, pericia] of [[it.tipoDrone, it.pericia], ...mods.map(m => [MOD_ITEM[m]?.versatil, it.periciaExtra])]) {
+    const t = DRONES[id]; if (!t || partes.some(p => p.id === id)) continue;
+    const forte = id === it.tipoDrone && mods.includes(t.forte), g = forte ? 2 : 1;
+    const pericias = t.escolhe ? [pericia].filter(Boolean) : [...t.pericias, ...(forte ? t.tambem || [] : [])];
+    for (const p of pericias) ef.treina[p] = { g: Math.max(g, ef.treina[p]?.g || 0), dado: 1 };
+    if (t.defesa) ef.defesa = forte ? 10 : t.defesa;
+    const nomes = pericias.map(p => PERICIA[p].nome).join(' e ');
+    partes.push({ id, texto: t.defesa ? `+${ef.defesa} na Defesa` : t.escolhe && !nomes ? 'escolha a perícia do Utilitário' : !nomes ? (forte && t.bonusForte) || t.bonus : `${forte ? 'veterano' : 'treinado'} em ${nomes} (se já for, +1d20)${t.bonus.includes(';') ? t.bonus.slice(t.bonus.indexOf(';')) : ''}` });
+    habilidades.push(...(forte ? t.melhor : [t.habilidade]));
+  }
+  return { bonus: partes.map(p => p.texto).join('; '), ef, habilidades };
+}
+// Números do drone na regra opcional Drones Complexos (AS #09 pp. 49–50); a trilha Piloto de Drone tem teto
+export function numerosDrone(it) {
+  const base = categoriaEquipamento(it) >= 4 ? [9, 12, 20, 15, 80] : [6, 9, 15, 10, 50];
+  for (const m of it.mods || []) { const c = MOD_ITEM[m]?.complexo; if (c) { base[0] += c[0]; base[1] += c[0]; base[2] += c[1]; base[3] += c[2]; base[4] += c[3]; } }
+  const [chao, voo, defesa, rd, pvMax] = it.deTrilha ? base.map((v, k) => Math.min(v, [15, 18, 40, 20, 200][k])) : base;
+  return { chao, voo, defesa, rd, pvMax, pv: Math.max(0, pvMax - (it.danoDrone || 0)) };
+}
+// Todos os aliados da ficha, na ordem em que ajudam: pessoas e animais, depois drones e o cão adestrado (que são itens)
+export function aliadosDaFicha(f) {
+  const gente = (f.aliados || []).map(a => { const t = ALIADO[a.tipo], ef = { ...t.ef }, c = t.escolhe;
+    if (c && a.pericias.length) ef[c.como === 'dados' ? 'dados' : 'treina'] = Object.fromEntries(a.pericias.map(p => [p, c.como === 'dados' ? 1 : { g: 1 }]));
+    return { ...t, ef, uid: a.uid, nome: a.nome, tipoNome: t.nome, ativo: a.ativo, pericias: a.pericias, aliado: a }; });
+  const deItens = f.itens.filter(i => i.qtd > 0 && (i.nome === NOME_DRONE && i.tipoDrone || ALIADO_ITEM[i.nome])).map(i => ({ ...(ALIADO_ITEM[i.nome] || { ...doDrone(i), fonte: 'AS09', pagina: 45 }), uid: i.uid, item: i,
+    nome: i.tipoDrone ? `Drone ${DRONES[i.tipoDrone].nome}` : i.nome, ativo: i.ativo && !(temOpcional(f, 'dronesComplexos') && i.tipoDrone && !numerosDrone(i).pv) }));
+  const todos = [...gente, ...deItens], limite = temOpcional(f, 'limiteAliados') ? limiteDeAliados(f) : Infinity;
+  let n = 0;
+  return todos.map(a => ({ ...a, ajuda: a.ativo && ++n <= limite, excede: a.ativo && n > limite }));
+}
+// Modificações que o drone da trilha Piloto de Drone aceita sem subir de categoria
+export const vagasDroneTrilha = f => f.trilha === 'piloto-drone' ? [[20, 7], [13, 4], [8, 2]].find(([n]) => trilhaLiberada(f, n))?.[1] || 0 : 0;
+// O livro repete NEX 80% nas duas últimas faixas (AS #09 p. 48): aqui 80% já dá três
+export const limiteDeAliados = f => { const n = nivelEquivalente(f); return n <= 4 ? 1 : n < 16 ? 2 : 3; };
+// Um efeito só, já sem somar bônus iguais de aliados diferentes
+function efeitoDosAliados(f) {
+  const l = aliadosDaFicha(f).filter(a => a.ajuda && a.ef), ef = { fonte: `Aliados: ${l.map(a => a.nome).join(', ')}`, treina: {}, dados: {}, pericia: {}, rdElemento: {}, danoAliado: [], danoCorpoAliado: [] };
+  if (!l.length) return [];
+  const maior = (o, k, v) => { o[k] = Math.max(o[k] || 0, v); };
+  for (const { ef: e } of l) for (const [k, v] of Object.entries(e)) {
+    if (k === 'treina') for (const [p, t] of Object.entries(v)) { const x = ef.treina[p] ||= {}; for (const c of ['g', 'dado', 'mais']) maior(x, c, t[c] || 0); }
+    else if (['dados', 'pericia', 'rdElemento'].includes(k)) for (const [p, n] of Object.entries(v)) maior(ef[k], p, n);
+    else if (k === 'danoDados') ef.danoAliado.push(...v);
+    else if (k === 'danoCorpo') ef.danoCorpoAliado.push(...v);
+    else maior(ef, k, v);
+  }
+  return [ef];
 }
 // a habilidade de trilha "nivel" (2, 8, 13, 20 — ou 2/4 do Sobrevivente) já foi alcançada?
 export const niveisTrilha = f => (ehSobrevivente(f) ? [2, 4] : [2, 8, 13, 20]);
@@ -481,7 +538,8 @@ export function derivar(f, { armaUid, periciaAtaque, atributoDano, ritualExtra, 
     const cheio = derivar(f, { semMachucado: true });
     pelaMetade.machucado &&= f.recursos.pv <= cheio.pv / 2; pelaMetade.perturbado &&= f.recursos[mental] <= (mental === 'pd' ? cheio.pdMax : cheio.san) / 2;
   }
-  const passivosItens = [...passivosDeItens(f), ...passivosComuns(f), ...passivosMecanica(f, pelaMetade)];
+  const [aliados = {}] = efeitoDosAliados(f);
+  const passivosItens = [...passivosDeItens(f), ...passivosComuns(f), ...passivosMecanica(f, pelaMetade), ...(aliados.fonte ? [aliados] : [])];
   for (const e of passivosItens) for (const [k, v] of Object.entries(e.atr || {})) if (k in at) at[k] += v;
   const forcaSaber = f.trilha === 'bibliotecario' && trilhaLiberada(f, 20);
   if (forcaSaber) at.int += 1;
@@ -658,6 +716,8 @@ export function derivar(f, { armaUid, periciaAtaque, atributoDano, ritualExtra, 
     let grau = f.pericias[p.id] || 0;
     let extra = (bonusEf[p.id] || 0) + (f.bonusPericia[p.id] || 0) + (bonusNex[p.id] || 0) + ativo.todasPericias + (ativo.pericia[p.id] || 0);
     for (const t of treinaOuMais) if (t === p.id) { if (grau >= 1) extra += 2; else grau = 1; }
+    const doAliado = aliados.treina?.[p.id]; let dadoAliado = aliados.dados?.[p.id] || 0;
+    if (doAliado) { if (grau >= doAliado.g) { dadoAliado = Math.max(dadoAliado, doAliado.dado); extra += doAliado.mais; } else grau = doAliado.g; }
     let atr = p.atr;
     if (p.id === 'vontade' && racional && at.int > at.pre) atr = 'int';
     if (p.id === 'intimidacao' && f.poderes.some(x => x.id === 'valentao') && at.for > at.pre) atr = 'for';
@@ -682,11 +742,11 @@ export function derivar(f, { armaUid, periciaAtaque, atributoDano, ritualExtra, 
     const dadosCondicao = (p.id === 'percepcao' && efeitosCondicao.has('fascinado') ? -2 : 0) + (p.id === 'pontaria' || p.id === 'luta' ? (efeitosCondicao.has('ofuscado') ? -1 : 0) : 0) + (p.id === 'reflexos' && efeitosCondicao.has('desprevenido') ? -1 : 0)
       + (p.id === 'percepcao' && efeitosCondicao.has('ofuscado') ? -1 : 0)
       + (p.id === 'iniciativa' && efeitosCondicao.has('surdo') ? -2 : 0);
-    const ajuste = dadosCondicao + ajusteDados[atr] + ajusteDados.todos + ajusteDados.pericias + (dadosNex[p.id] || 0) + (dadosEf[p.id] || 0) + ativo.dadosTodas + (ativo.dadosPericia[p.id] || 0) + (f.poderes.some(x => x.id === 'foco-em-pericia' && x.escolha === p.id) ? 1 : 0);
+    const ajuste = dadosCondicao + ajusteDados[atr] + ajusteDados.todos + ajusteDados.pericias + (dadosNex[p.id] || 0) + (dadosEf[p.id] || 0) + dadoAliado + ativo.dadosTodas + (ativo.dadosPericia[p.id] || 0) + (f.poderes.some(x => x.id === 'foco-em-pericia' && x.escolha === p.id) ? 1 : 0);
     const valorAtr = at[atr];
     const bloqueada = p.treinada && grau === 0 && !(p.id === 'ocultismo' && usaProgressaoNex(f) && nexAtual >= 25);
-    if (grau === 2 && neq < 7 && !ehSobrevivente(f)) avisos.push(`${p.nome}: veterano só a partir de NEX 35% (nível 7).`);
-    if (grau === 3 && neq < 14 && !ehSobrevivente(f)) avisos.push(`${p.nome}: expert só a partir de NEX 70% (nível 14).`);
+    if (f.pericias[p.id] === 2 && neq < 7 && !ehSobrevivente(f)) avisos.push(`${p.nome}: veterano só a partir de NEX 35% (nível 7).`);
+    if (f.pericias[p.id] === 3 && neq < 14 && !ehSobrevivente(f)) avisos.push(`${p.nome}: expert só a partir de NEX 70% (nível 14).`);
     const kitAcessorio = acessorios.some(i => i.periciaKit === p.id && i.mods.includes('instrumental'));
     return { ...p, kitAcessorio, atrUsado: atr, grau, bonus, ajuste, dados: dadosDoTeste(valorAtr, ajuste), bloqueada, valorAtr };
   });
@@ -736,6 +796,7 @@ export function derivar(f, { armaUid, periciaAtaque, atributoDano, ritualExtra, 
     const extrasDados = [], dadosDeCritico = [];
     for (const { nome, ef: e = {} } of modsDe(a)) { bonusAtaque += e.ataque || 0; danoExtra += e.dano || 0; margem -= e.margem || 0; dadosExtras += e.dados || 0; if (e.danoDados) (e.criticoDados ? dadosDeCritico : extrasDados).push(e.danoDados); if (e.mult) notas.push(`+${e.mult} mult.`); notas.push(nome); }
     if (a.maldicao?.tipo) { if (a.maldicao.dados) extrasDados.push(a.maldicao.dados); notas.push(`Amaldiçoada${a.maldicao.elemento ? ' (' + a.maldicao.elemento + ')' : ''}`); }
+    for (const x of [...aliados.danoAliado || [], ...(a.uso === 'corpo' ? aliados.danoCorpoAliado || [] : [])]) { extrasDados.push(x); notas.push(`Aliado +${x}`); }
     if (combateDefensivo) notas.push('Combate Defensivo −1d20');
     const [qtd, lados] = (a.dano.match(/(\d*)d(\d+)/) || [0, '1', '4']).slice(1).map(Number);
     const dadoBase = `${(qtd || 1) + dadosExtras}d${lados}`;
@@ -775,7 +836,9 @@ export function derivar(f, { armaUid, periciaAtaque, atributoDano, ritualExtra, 
   const transcenderNexLivre = transcenderSeparado ? Math.min(1, Math.max(0, chamadosNex - (transcenderes - transcenderTrilha))) : 0;
   const pontosPossessao = tem('possuido') ? 3 + 2 * transcenderes : 0; // Possuído: 3 + 2 por Transcender
   const paranormalDaOrigem = ORIGEM[f.origem]?.id === 'cultista' && origemAtiva(f) ? 1 : 0;
-  const limiteParanormais = transcenderes + paranormalDaOrigem + (f.bonus.paranormais || 0);
+  const porItens = temOpcional(f, 'transcenderItens') ? f.paranormais.filter(p => p.fonte === 'item').length : 0, limiteItens = limiteTranscenderItens(nexAtual); // Transcender com Itens (AS #01 p. 57)
+  if (porItens > limiteItens) avisos.push(`Transcender com Itens: ${porItens} de ${limiteItens} poder(es) permitidos no seu NEX.`);
+  const limiteParanormais = transcenderes + porItens + paranormalDaOrigem + (f.bonus.paranormais || 0);
   const paranormaisProprios = f.poderes.filter(p => p.conta === 'paranormal');
   const paranormaisUsados = f.paranormais.filter(p => !FORA_DO_TRANSCENDER.includes(PODER_PARANORMAL[p.id].elemento)).length + paranormaisProprios.length;
   if (transcenderes > limiteTranscender) avisos.push(`Transcender: ${transcenderes} de ${limiteTranscender} permitidos${transcenderSeparado ? ' (um a cada faixa de NEX 25/35/50/60/75/90%)' : ''}.`);
@@ -800,6 +863,12 @@ export function derivar(f, { armaUid, periciaAtaque, atributoDano, ritualExtra, 
     : 'Versatilidade (NEX 50%) ainda não escolhida: um poder de classe a mais OU a 1ª habilidade de outra trilha da sua classe.');
   if (!f.trilha && trilhaLiberada(f, 2)) avisos.push('Escolha sua trilha.');
   if (!f.origem) avisos.push('Escolha uma origem.');
+  for (const i of f.itens) if (i.nome === NOME_DRONE && i.qtd > 0) {
+    if (!i.tipoDrone) avisos.push('Drone de Combate Tático: escolha o tipo no Inventário.');
+    if (i.deTrilha && i.mods.length > vagasDroneTrilha(f)) avisos.push(`Drone da trilha: ${i.mods.length} de ${vagasDroneTrilha(f)} modificações permitidas no seu NEX.`);
+  }
+  const semVez = aliadosDaFicha(f).filter(a => a.excede).map(a => a.nome);
+  if (semVez.length) avisos.push(`Limite de aliados (${limiteDeAliados(f)}): ${semVez.join(', ')} não dá benefício.`);
 
   // --- rituais ---
   const circuloClasse = f.classe === 'ocultista' && herdaBase(f) ? (patentes ? Math.max(1, n - 1) : n >= 17 ? 4 : n >= 11 ? 3 : n >= 5 ? 2 : 1) : 1;
@@ -853,7 +922,7 @@ export function derivar(f, { armaUid, periciaAtaque, atributoDano, ritualExtra, 
   const usoCategoria = [0, 0, 0, 0, 0];
   for (const a of ataques) if (!a.automatica) usoCategoria[a.categoriaEfetiva]++;
   for (const p of f.protecoes) usoCategoria[categoriaEquipamento(p)]++;
-  for (const i of f.itens) if (i.qtd > 0) usoCategoria[Math.max(0, categoriaEquipamento(i) - (i === itemMochila ? 1 : 0))]++;
+  for (const i of f.itens) if (i.qtd > 0 && !i.deTrilha) usoCategoria[Math.max(0, categoriaEquipamento(i) - (i === itemMochila ? 1 : 0))]++;
   if (!ehSobrevivente(f)) for (let c = 1; c <= 4; c++) if (usoCategoria[c] > patente.itens[c - 1]) avisos.push(`Itens de categoria ${'I'.repeat(c).replace('IIII', 'IV')}: ${usoCategoria[c]} de ${patente.itens[c - 1]} permitidos pela patente.`);
 
   // --- recursos atuais (null = cheio) ---

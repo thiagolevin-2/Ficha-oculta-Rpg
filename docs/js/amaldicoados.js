@@ -1,5 +1,5 @@
-import { modsDe } from './modificacao.js?v=0.68';
-import { PODER_PARANORMAL, RITUAIS } from './catalogo.js?v=0.68';
+import { modsDe } from './modificacao.js?v=0.70';
+import { PODER_PARANORMAL, RITUAIS } from './catalogo.js?v=0.70';
 export const ELEMENTOS_MALDICAO = ['conhecimento', 'energia', 'morte', 'sangue', 'medo'];
 export const PROTECAO_ELEMENTAL = 'Acessório amaldiçoado: Proteção Elemental';
 // ═══════════ amaldicoados ═══════════
@@ -64,14 +64,14 @@ export const AMALDICOADOS = {
     { nome: 'Ferimento antigo: moeda (d2)', acao: 'padrão', rolar: { f: '1d2', rotulo: 'EFEITO', aplicar: 'tabela' }, consome: true,
       tabela: { 1: { texto: 'Ímpar: a ferida infecciona.', segue: { f: '3d8+10', rotulo: 'DANO', aplicar: 'danoPV' } }, 2: { texto: 'Par: o Lodo cura.', segue: { f: '3d8+10', rotulo: 'CURA', aplicar: 'curaPV' } } } },
   ] },
-  // ───────── Livro de Regras · Conhecimento ─────────
-  'Coletora': { el: 'conhecimento', nota: 'Enquanto a portar, seu descanso é sempre ruim. Usar os PE exige portá-la há uma semana.', usos: [
+  'Coletora': { el: 'morte', nota: 'Enquanto a portar, seu descanso é sempre ruim. Usar os PE exige portá-la há uma semana.', usos: [
     { nome: 'Apunhalar quem está morrendo', acao: 'completa', rolar: { f: '1d8', rotulo: 'PE', aplicar: 'carga' }, cargaMax: 20 },
     { nome: 'Usar os PE guardados', acao: 'livre', usaCarga: 'peTemp' },
   ] },
-  'Crânio Espiral': { el: 'conhecimento', vestir: 'Empunhado', usos: [
+  'Crânio Espiral': { el: 'morte', vestir: 'Empunhado', usos: [
     { nome: 'Ação padrão adicional', acao: 'livre', teste: { pericia: 'vontade', dt: 15, porUso: 5, falha: { texto: 'Recebe a ação, mas envelhece 1d4 anos e não pode mais usar o crânio hoje.', dano: { f: '1d4', tipo: 'anos' } } }, nota: 'Uma vez por rodada.' },
   ] },
+  // ───────── Livro de Regras · Conhecimento ─────────
   'Anéis do Elo Mental': { el: 'conhecimento', vestir: 'Ligados (após 24 h)', nota: 'Os dois portadores usam o melhor teste de Vontade, mas dividem dano mental e condições mentais e de medo.' },
   'Lanterna Reveladora': { el: 'conhecimento', usos: [
     { nome: 'Acender (luz de Terceiro Olho)', acao: 'padrão', custo: 1, dura: 'cena', ef: {}, nota: 'Criaturas de Sangue iluminadas preferem atacar você.' },
@@ -119,6 +119,9 @@ export const AMALDICOADOS = {
   'Dedo Decepado': { el: 'variavel', vestir: 'Vestido', nota: 'Após 7 dias contínuos, concede o poder vinculado. Dormir e relaxar resolvem o risco no Interlúdio. Se for visto, aplique −10 em Diplomacia.' },
 
   // ───────── Acessórios amaldiçoados (Livro de Regras p. 147) ─────────
+  // ───────── Medicamentos amaldiçoados (AS #06 p. 74) ─────────
+  'Medicamento amaldiçoado: Aceleração Espiral': { el: 'morte', nota: 'Ao usar, 3 PE dão uma ação padrão adicional nesta cena (não serve para ritual). Fortitude DT 20 ou um órgão envelhece: perde 2d8 PV.' },
+  'Medicamento amaldiçoado: Esforço Espiral': { el: 'morte', nota: 'Também recupera 1d8+1 PE. Fortitude DT 20 ou envelhece 1 ano e fica frustrado até o fim da cena.' },
   'Acessório amaldiçoado: Carisma': { el: 'conhecimento', vestir: 'Vestido', passivo: { atr: { pre: 1 }, semPE: 1 }, nota: 'Não dá PE. Preço: perde 2 SAN ao falhar em testes de Intelecto.' },
   'Acessório amaldiçoado: Sagacidade': { el: 'conhecimento', vestir: 'Vestido', passivo: { atr: { int: 1 } }, nota: 'Não dá perícias nem graus. Preço: perde 2 SAN ao falhar em testes de Intelecto.' },
   'Acessório amaldiçoado: Escudo Mental': { el: 'conhecimento', vestir: 'Vestido', passivo: { rdMental: 10 }, nota: 'Preço: perde 2 SAN ao falhar em testes de Intelecto.' },
@@ -261,7 +264,8 @@ export const AMALDICOADOS = {
 };
 
 // lista de nomes, para o botão "Adicionar item amaldiçoado"
-export const NOMES_AMALDICOADOS = Object.keys(AMALDICOADOS);
+export const NOMES_AMALDICOADOS = Object.keys(AMALDICOADOS).filter(n => !n.startsWith('Medicamento')); // as de medicamento só existem aplicadas num remédio
+export const nomeMaldicao = n => n.replace(/^(Acessório|Medicamento) amaldiçoado: /, '');
 
 export function passivoAmaldicoado(item, nome, elemento) {
   const def = AMALDICOADOS[nome];
@@ -299,8 +303,8 @@ export function registrarMaldições(ficha, itemUsado) {
     }
   };
   for (const i of ficha.itens) {
-    if (i.qtd && (i.escrito || i.ativo)) registrarCopias('item:' + i.uid + ':', (i.maldicoes || []).map((n, k) => {
-      const nome = n.replace('Acessório amaldiçoado: ', '').replace(/\s+/g, '-');
+    if (i.qtd && (i.escrito || i.ativo || i === itemUsado)) registrarCopias('item:' + i.uid + ':', (i.maldicoes || []).map((n, k) => {
+      const nome = nomeMaldicao(n).replace(/\s+/g, '-');
       const el = n === PROTECAO_ELEMENTAL ? i.elementosMaldicoes?.[k] : AMALDICOADOS[n]?.el;
       return [n === PROTECAO_ELEMENTAL ? `${nome}:${el}` : nome, el];
     }));

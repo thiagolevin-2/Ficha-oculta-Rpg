@@ -1,8 +1,8 @@
 // mapa-palco.js — o mapa na tela: imagem, tokens, desenho por cima (névoa, visão, paredes, áreas, sinais) e os gestos de cada ferramenta.
 // O palco é um elemento só, que sobrevive ao redesenho da página: não pisca nem larga o token no meio do arraste.
 // De baixo para cima: chão (imagem, imagens soltas, grade) · tinta 1 (terreno, desenhos, névoa) · tokens · tinta 2 (visão, áreas, paredes, sinais) · o token de quem olha.
-import { numero } from './util.js?v=0.68';
-import { FORMAS, LUZES, MEIO_CONE, atingidos, cantoDe, casaEm, casasVistas, chave, comoVe, custo, dentroDoMapa, distanciaAoSegmento, escreverCasas, faixas, geometria, lerCasas, temParedeEntre, tokenVisto, verCena } from './cenario.js?v=0.68';
+import { numero } from './util.js?v=0.70';
+import { FORMAS, LUZES, MEIO_CONE, atingidos, cantoDe, casaEm, casasVistas, chave, comoVe, custo, dentroDoMapa, distanciaAoSegmento, escreverCasas, faixas, geometria, lerCasas, pontoVisto, temParedeEntre, tokenVisto, verCena } from './cenario.js?v=0.70';
 
 // A ferramenta em uso e as opções dela. Vale só para este navegador.
 export const F = {
@@ -78,6 +78,7 @@ export function criarPalco(papel, op) {
     const t = d.grade.tam;
     if (d.dificil) { c.save(); c.clip(quadrados(d.dificil)); c.fillStyle = '#d68c3a2e'; c.fillRect(-t, -t, d.larg + 2 * t, d.alt + 2 * t); c.beginPath(); for (let k = -d.alt; k < d.larg; k += t / 4) { c.moveTo(k, d.alt); c.lineTo(k + d.alt, 0); } c.strokeStyle = '#e8a046b0'; c.lineWidth = Math.max(tamanho(1.2), t * 0.03); c.stroke(); c.restore(); }
     for (const x of d.desenhos) if (!sumiu.includes(x.id)) risco(c, pares(x.p), x.cor, x.esp); if (g?.tipo === 'desenho') risco(c, g.pts, g.cor, g.esp);
+    for (const z of d.moldes) if (naSombra(z)) molde(c, z, false, 'forma');
     const n = d.nevoa; if (!n.ligada) { nevoaAntes = null; return; }
     if (nevoaAntes && nevoaAntes.id === d.id && nevoaAntes.casas !== n.casas) { const era = lerCasas(nevoaAntes.casas), novas = [...lerCasas(n.casas)].filter(k => !era.has(k)); sumindo = novas.length && novas.length < 8000 ? { t0: agora, p: quadrados(escreverCasas(novas)) } : null; } // a névoa some aos poucos
     nevoaAntes = { id: d.id, casas: n.casas }; const p = quadrados(n.casas); p.rect(-t, -t, d.larg + 2 * t, d.alt + 2 * t); c.fillStyle = ehMestre ? '#0a0709a6' : '#0a0709'; c.fill(p, 'evenodd');
@@ -97,10 +98,11 @@ export function criarPalco(papel, op) {
     const cor = w.aberta ? '#7fd08a' : w.secreta ? '#c09bff' : w.trancada && ehMestre ? '#ff6b60' : '#d79a4a', m = [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2]; risco(c, [w.a, w.b], cor, tamanho(w.aberta ? 3 : 6), w.aberta && [8, 6]);
     c.fillStyle = '#0b0707'; c.fill(roda(...m, tamanho(10))); c.strokeStyle = cor; c.lineWidth = tamanho(2); c.stroke(roda(...m, tamanho(10))); c.fillStyle = '#f4ecdc'; c.font = `700 ${tamanho(12)}px ${letra}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(w.secreta && !w.aberta ? '?' : w.trancada && !w.aberta && ehMestre ? '✕' : w.aberta ? '◫' : '▮', ...m);
   }
-  function molde(c, z, previa) {
+  const naSombra = z => !ehMestre && !z.meu && (visao || d.nevoa.ligada); // a área que não é minha fica embaixo do escuro e da névoa
+  function molde(c, z, previa, parte) { // parte: 'forma' ou 'marcas'; sem ela, tudo
     const f = geometria(d, z), p = f.circulo ? roda(...f.circulo) : caminho(f.pontos), alvo = atingidos(d, z, d.tokens.filter(t => !botoes.get(t.id)?.classList.contains('nao-visto'))), topo = f.circulo ? f.circulo[1] - f.circulo[2] : Math.min(...f.pontos.map(x => x[1]));
-    c.globalAlpha = previa ? 0.3 : 0.22; c.fillStyle = z.cor; c.fill(p); c.globalAlpha = 1; c.strokeStyle = z.cor; c.lineWidth = tamanho(2.5); if (previa) c.setLineDash([8, 5].map(tamanho)); c.stroke(p); c.setLineDash([]); c.fillStyle = z.cor; c.fill(roda(...z.a, tamanho(4)));
-    c.strokeStyle = '#ff4d57'; c.lineWidth = tamanho(3); for (const t of alvo) c.stroke(roda(t.x, t.y, t.tam * d.grade.tam / 2));
+    if (parte !== 'marcas') { c.globalAlpha = previa ? 0.3 : 0.22; c.fillStyle = z.cor; c.fill(p); c.globalAlpha = 1; c.strokeStyle = z.cor; c.lineWidth = tamanho(2.5); if (previa) c.setLineDash([8, 5].map(tamanho)); c.stroke(p); c.setLineDash([]); c.fillStyle = z.cor; c.fill(roda(...z.a, tamanho(4))); } if (parte === 'forma') return;
+    c.strokeStyle = '#ff4d57'; c.lineWidth = tamanho(3); for (const t of alvo) c.stroke(roda(t.x, t.y, t.tam * d.grade.tam / 2)); if (parte && !pontoVisto(d, visao, z.a)) return;
     placa(c, `${z.nome ? z.nome + ' · ' : ''}${FORMAS[z.forma].nome.split(' ')[0]} ${metros(z.metros)} · ${alvo.length} ${alvo.length === 1 ? 'atingido' : 'atingidos'}`, f.circulo ? f.circulo[0] : z.a[0], topo - tamanho(24), '#ffd9d4');
   }
   function bandeira(c, [x, y], previa) { const h = d.grade.tam * 0.55; c.globalAlpha = previa ? 0.5 : 1; c.strokeStyle = '#f4ecdc'; c.lineWidth = Math.max(tamanho(2), h * 0.07); c.beginPath(); c.moveTo(x - h * 0.2, y + h * 0.5); c.lineTo(x - h * 0.2, y - h * 0.5); c.stroke(); c.fillStyle = '#e0b04a'; c.fill(caminho([[x - h * 0.2, y - h * 0.5], [x + h * 0.45, y - h * 0.28], [x - h * 0.2, y - h * 0.06]])); placa(c, 'Início', x, y + h * 0.55); c.globalAlpha = 1; }
@@ -123,7 +125,7 @@ export function criarPalco(papel, op) {
     for (const x of d.escuros) { const p = roda(x.x, x.y, x.r / 1.5 * d.grade.tam); c.fillStyle = ehMestre ? '#1c062c99' : '#000'; c.fill(p); if (ehMestre) { c.strokeStyle = '#c09bff'; c.lineWidth = tamanho(2); c.stroke(p); placa(c, 'Escuridão', x.x, x.y - tamanho(9), '#e2d2ff'); } }
     const mostraParedes = ehMestre && (F.f === 'paredes' || !F.verComo); if (mostraParedes) for (const l of d.luzes) { c.strokeStyle = '#ffd67880'; c.lineWidth = tamanho(1.5); c.stroke(roda(l.x, l.y, LUZES[l.tipo].plena / 1.5 * d.grade.tam)); c.fillStyle = '#ffd678'; c.fill(roda(l.x, l.y, tamanho(7))); if (LUZES[l.tipo].cone) { const r = l.dir * Math.PI / 180; risco(c, [[l.x, l.y], [l.x + Math.cos(r) * tamanho(26), l.y + Math.sin(r) * tamanho(26)]], '#ffd678', tamanho(4)); } }
     for (const w of d.paredes) if (w.t === 'porta' ? ehMestre || !visao || portaVista(w) : mostraParedes) parede(c, w);
-    for (const z of d.moldes) if (!sumiu.includes(z.id)) molde(c, z); if (g?.tipo === 'area') molde(c, areaDo(g), true);
+    for (const z of d.moldes) if (!sumiu.includes(z.id)) molde(c, z, false, naSombra(z) && 'marcas'); if (g?.tipo === 'area') molde(c, areaDo(g), true);
     if (ehMestre) { if (d.inicio && g?.tipo !== 'inicio') bandeira(c, d.inicio); if (g?.tipo === 'inicio') bandeira(c, encaixar(d, 1, ...cursor)); previas(c); }
     const regua = (x, y, cor, nome) => { risco(c, [x, y], '#000c', tamanho(7)); risco(c, [x, y], cor, tamanho(3.5)); if (nome) placa(c, `${nome}: ${metros(custo(d, 1, x, y).metros)}`, y[0], y[1] + tamanho(12), cor); };
     for (const r of reguas.values()) regua(r.p, r.q, r.cor, r.nome); if (linha) regua(...linha, '#ffd166');
@@ -212,7 +214,7 @@ export function criarPalco(papel, op) {
     if (!dedos.delete(ev.pointerId)) return; clearTimeout(segura); const era = g; if (era?.tipo === 'pinca' || !era) { g = null; return; } if (ev.type === 'pointercancel') return largar(); const m = cursor; g = null; el.classList.remove('arrastando'); velha = true; sujar();
     if (era.tipo === 'regua') return sinal('regua', null); riscar();
     if (era.tipo === 'token') { if (era.andou) op.soltar(era.id, ...era.pos, era.de); else op.clicar(era.id); }
-    else if (era.tipo === 'mapa' && !era.andou && ev.button === 0) { if (era.porta) op.porta(era.porta, 'abrir'); else if (era.id) op.clicar(era.id); else if (era.solta) op.clicarSolta(era.solta); }
+    else if (era.tipo === 'mapa' && !era.andou && ev.button === 0) { if (era.porta) op.porta(era.porta, 'abrir'); else if (era.id) op.clicar(era.id); else if (era.solta) op.clicarSolta(era.solta); else op.fundo?.(); }
     else if (era.tipo === 'solta' || era.tipo === 'alca') { if (era.andou) op.solta(era.id, {}, true); else op.clicarSolta(era.id); }
     else if (era.tipo === 'laser') sinal('laser', null); else if (era.tipo === 'desenho') op.desenho({ cor: era.cor, esp: era.esp, p: afinar(era.pts, tamanho(3)).flat() });
     else if (era.tipo === 'area') { if (!era.andou) era.b = [era.a[0] + 1, era.a[1]]; op.area(areaDo(era)); } else if (era.tipo === 'pincel' || era.tipo === 'terreno') op.fimPintar();

@@ -108,4 +108,4 @@ export const sistemaReduzMovimento = () => typeof matchMedia === 'function' && m
 
 // dados/textos.json: rituais, habilidades, origens, suplementos e as páginas do SaH. Baixa uma vez só; se falhar, a próxima chamada tenta de novo.
 let textos;
-export const lerTextos = () => (textos ||= fetch('dados/textos.json?v=0.68', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(e => { console.warn('Textos não disponíveis', e); textos = undefined; return {}; }));
+export const lerTextos = () => (textos ||= fetch('dados/textos.json?v=0.70', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(e => { console.warn('Textos não disponíveis', e); textos = undefined; return {}; }));

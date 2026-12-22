@@ -1,7 +1,7 @@
 // armazenamento.js — salva tudo no navegador (localStorage). Sem servidor, sem login.
 // Chaves: fichaoculta-fichas (agentes), fichaoculta-mestre (Área do Mestre: a campanha aberta), fichaoculta-campanhas (cartões), fichaoculta-campanha-<id> (fechadas), fichaoculta-tema, fichaoculta-rolagens.
 // Várias abas: cada uma lembra o último texto que leu ou gravou; se o do navegador for outro, outra aba mexeu.
-import { normalizar } from './regras.js?v=0.68';
+import { normalizar } from './regras.js?v=0.70';
 const CHAVE_FICHAS = 'fichaoculta-fichas';
 const ler = (k, padrao) => { try { const v = localStorage.getItem(k); return v == null ? padrao : JSON.parse(v); } catch { return padrao; } };
 const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { console.warn('Não consegui salvar', e); return false; } };

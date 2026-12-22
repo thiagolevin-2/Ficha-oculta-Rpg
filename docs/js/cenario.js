@@ -1,7 +1,7 @@
 // cenario.js — as contas do tabuleiro, sem tela: quadrados pintados, visão, luz, áreas de efeito e terreno difícil.
 // Adaptado do tabuleiro do Arcana (visao.js e moldes.js) para as regras de Ordem Paranormal: 1 quadrado = 1,5 m, diagonal em dobro.
 // Pontos são [x, y] em pixels da imagem do mapa. Também limpa o que vem do arquivo da campanha ou de outro navegador.
-import { numero, uid } from './util.js?v=0.68';
+import { numero, uid } from './util.js?v=0.70';
 
 const txt = (v, m) => (typeof v === 'string' ? v : '').slice(0, m), lista = (v, max) => (Array.isArray(v) ? v : []).slice(0, max), dec = n => Math.round(n * 10) / 10;
 const cor = (v, padrao = '') => (/^#[0-9a-f]{6}$/i.test(v) ? v : padrao);
@@ -123,9 +123,18 @@ export function geometria(m, z) {
   return { pontos: [[ax - d[1] * w0, ay + d[0] * w0], [fx - d[1] * w1, fy + d[0] * w1], [fx + d[1] * w1, fy - d[0] * w1], [ax + d[1] * w0, ay - d[0] * w0]] };
 }
 // Um token é atingido se o centro de algum quadrado dele está na área (com uma folga para a borda)
+// Com a visão ligada, parede e porta fechada protegem: o livro pede linha de efeito desde a origem (p. 120)
+const naForma = (g, f, x, y) => (g.circulo ? Math.hypot(x - g.circulo[0], y - g.circulo[1]) <= g.circulo[2] + f : dentroDo(g.pontos, x, y) || g.pontos.some((p, i) => distanciaAoSegmento([x, y], p, g.pontos[(i + 1) % g.pontos.length]) <= f));
 export function atingidos(m, z, tokens) {
-  const g = geometria(m, z), f = m.grade.tam * 0.02, dentro = (x, y) => (g.circulo ? Math.hypot(x - g.circulo[0], y - g.circulo[1]) <= g.circulo[2] + f : dentroDo(g.pontos, x, y) || g.pontos.some((p, i) => distanciaAoSegmento([x, y], p, g.pontos[(i + 1) % g.pontos.length]) <= f));
+  const g = geometria(m, z), dentro = (x, y) => naForma(g, m.grade.tam * 0.02, x, y) && !(m.visao?.ligada && temParedeEntre(m, z.a, [x, y]));
   return tokens.filter(t => t.id !== z.de && (t.tam <= 1 ? dentro(t.x, t.y) : casasDoToken(m, t).some(c => dentro(...centro(m, c)))));
+}
+// O que um jogador vê, contando a névoa e a visão dele (cena nula = visão desligada)
+export const pontoVisto = (m, cena, p) => (!m.nevoa.ligada || lerCasas(m.nevoa.casas).has(chave(...casaEm(m, p)))) && (!cena || !!comoVe(cena, ...p));
+export function areaVista(m, cena, z) {
+  if (!cena && !m.nevoa.ligada) return true; const g = geometria(m, z), passo = m.grade.tam / 2, xs = g.circulo ? [g.circulo[0] - g.circulo[2], g.circulo[0] + g.circulo[2]] : g.pontos.map(p => p[0]), ys = g.circulo ? [g.circulo[1] - g.circulo[2], g.circulo[1] + g.circulo[2]] : g.pontos.map(p => p[1]);
+  for (let x = Math.max(0, Math.min(...xs)) + passo / 2; x < Math.min(m.larg, Math.max(...xs)); x += passo) for (let y = Math.max(0, Math.min(...ys)) + passo / 2; y < Math.min(m.alt, Math.max(...ys)); y += passo) if (naForma(g, 0, x, y) && pontoVisto(m, cena, [x, y]) && !(cena && temParedeEntre(m, z.a, [x, y]))) return true;
+  return false;
 }
 
 // ---------- o que entra no material da campanha e o que chega da mesa ----------
@@ -151,6 +160,20 @@ export function cenaRecebida(m) {
 }
 export const luzDoToken = t => ({ luz: Object.hasOwn(LUZES, t?.luz) ? t.luz : '', dir: numero(t?.dir, -360, 360), noturna: t?.noturna === true });
 export const imagensDoMapa = m => [m?.img, ...lista(m?.soltas, 100).map(s => s?.img)].filter(v => typeof v === 'string' && v);
+// A grade ou a imagem mudou: pinta de novo os quadrados que ficaram em cima do que já estava pintado. kx, ky: quanto a imagem cresceu
+export function repintar(m, gradeVelha, texto, kx = 1, ky = 1) {
+  if (!texto) return ''; const era = lerCasas(texto), velho = { grade: gradeVelha }, [mc, ml] = tamanhoEmCasas(m), s = new Set();
+  for (let l = 0; l <= ml; l++) for (let c = 0; c <= mc; c++) { const [x, y] = centro(m, [c, l]), q = m.grade.tam / 4; if ([[-q, -q], [q, -q], [-q, q], [q, q]].filter(([i, j]) => era.has(chave(...casaEm(velho, [(x + i) / kx, (y + j) / ky])))).length > 1) s.add(chave(c, l)); } // metade do quadrado pintada já conta
+  return escreverCasas(s);
+}
+// O mapa encolheu: corta as paredes na borda e tira o que ficou todo de fora. Devolve quantas coisas saíram.
+export function recortarCena(m) {
+  const conta = () => m.paredes.length + m.luzes.length + m.escuros.length + m.moldes.length + m.desenhos.length, antes = conta(), dentro = ([x, y]) => x >= 0 && y >= 0 && x <= m.larg && y <= m.alt;
+  const cortar = (a, b) => { let t0 = 0, t1 = 1; for (const [de, anda, max] of [[a[0], b[0] - a[0], m.larg], [a[1], b[1] - a[1], m.alt]]) { if (!anda) { if (de < 0 || de > max) return null; continue; } const [p, q] = [-de / anda, (max - de) / anda].sort((x, y) => x - y); t0 = Math.max(t0, p); t1 = Math.min(t1, q); } return t0 < t1 ? [t0, t1].map(t => [dec(a[0] + (b[0] - a[0]) * t), dec(a[1] + (b[1] - a[1]) * t)]) : null; };
+  m.paredes = m.paredes.flatMap(w => { const c = cortar(w.a, w.b); return c ? [{ ...w, a: c[0], b: c[1] }] : []; }); m.luzes = m.luzes.filter(l => dentro([l.x, l.y])); m.escuros = m.escuros.filter(e => dentro([e.x, e.y])); m.moldes = m.moldes.filter(z => dentro(z.a));
+  m.desenhos = m.desenhos.filter(d => d.p.some((x, i) => i % 2 === 0 && dentro([x, d.p[i + 1]]))); for (const s of m.soltas) { s.x = numero(s.x, 0, m.larg); s.y = numero(s.y, 0, m.alt); } if (m.inicio && !dentro(m.inicio)) m.inicio = null;
+  return antes - conta();
+}
 // Trocou a imagem do mapa por outra de tamanho diferente: tudo fica no mesmo lugar proporcional
 export function escalarCena(m, kx, ky) {
   const e = p => { p[0] *= kx; p[1] *= ky; }; for (const o of [...m.luzes, ...m.escuros, ...m.soltas]) { o.x *= kx; o.y *= ky; } for (const w of m.paredes) { e(w.a); e(w.b); } for (const z of m.moldes) { e(z.a); e(z.b); z.extra *= kx; }

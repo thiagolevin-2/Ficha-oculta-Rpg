@@ -1,31 +1,31 @@
-import { registrarMaldições } from './amaldicoados.js?v=0.68';
-import { CONDICOES, LIVROS_DIGITALIZADOS, NOME_DO_SITE, MODOS, CLASSES, ORIGEM } from './catalogo.js?v=0.68';
-import { aplicarContaminacao } from './contaminacao.js?v=0.68';
-import { uid, ELEMENTOS_VISUAIS, aplicarElemento, aplicarAnimacoes, sistemaReduzMovimento, $, esc, avisar, htmlMantendoFoco, definir, inteiro, numero, baixarArquivo, escolherArquivo, imagemOpcional, sigilo, abertos, lerTextos } from './util.js?v=0.68';
-import { htmlEstiloDados, mudarEstiloDados, aplicarCorResultado } from './dados3d.js?v=0.68';
-import { normalizar, derivar, fotoDoEstado } from './regras.js?v=0.68';
-import { carregarFichas, fichasDeFora, salvarFichas, lerLixeira, salvarLixeira, LIMITE_FICHAS, carregarElemento, salvarElemento, carregarAnimacoes, salvarAnimacoes } from './armazenamento.js?v=0.68';
-import { telaCriador, novoRascunho, acoesCriador, campoCriador, problemasDoPasso } from './criador.js?v=0.68';
-import { telaFicha, telaLeitura, acoesFicha, checksFicha, carregarTextos, filtrarRitualDesconhecido } from './fichaUI.js?v=0.68';
-import { telaMestre, acoesMestre, campoMestre, htmlFeed, sincronizarMestre } from './mestre.js?v=0.68';
-import { botaoMapa, mandarFoto, montarMapas, painelMapa, teclaMapa } from './mapa.js?v=0.68';
-import { abrirArquivoCampanha } from './campanha.js?v=0.68';
-import { acoesBackup, avisoBackup, painelBackup } from './backup.js?v=0.68';
-import { mesa, ehSuaVez, quandoSuaVez, quandoMesaMudar, quandoMostrar, quandoReceberHomebrew, quandoComando, quandoPedirFicha, enviarFicha, resumoFicha, acessoDoMestre, rolagemNaMesa, entrarMesa, sairDaMesa, voltarSeEstavaNaMesa, normalizarCodigo, abrirMesa, codigoGuardadoDoMestre, lerRecebidos, lerPonte, guardarPonte, testarPonte } from './mesa.js?v=0.68';
-import { receberItem } from './entrega.js?v=0.68';
-import { abrirLink, acoesCompartilhar, checksCompartilhar } from './compartilhar.js?v=0.68';
-import { acoesApp, avisoVersao, ligarApp, painelApp } from './instalar.js?v=0.68';
-import { abrirPacote, condicaoPropria, escolherDoLivro, normalizarHomebrew, telaLivro, TIPO_PACOTE } from './homebrew.js?v=0.68';
-import { abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.68';
-import { classeDaFicha } from './natureza.js?v=0.68';
-import { campoMecanica } from './ficha-mecanica.js?v=0.68';
-import { acoesCris, abrirCopia, TIPO_COPIA } from './cris.js?v=0.68';
-import { sofrerDano, recuperar, adicionarCondicao, lembreteSustentados } from './combate.js?v=0.68';
-import { definirRaizModal, abrirModal, fecharModal, tabNaJanela, htmlHistorico, ouvintesRolagem, quandoMudar, limparHistorico, proxima, ultimaRolagem, resolverEfeitoRitual, rolarDanoUI, animacoesLigadas, ligarAnimacoes, danoMedioLigado, ligarDanoMedio } from './rolagem.js?v=0.68';
+import { registrarMaldições } from './amaldicoados.js?v=0.70';
+import { CONDICOES, LIVROS_DIGITALIZADOS, NOME_DO_SITE, MODOS, CLASSES, ORIGEM } from './catalogo.js?v=0.70';
+import { aplicarContaminacao } from './contaminacao.js?v=0.70';
+import { uid, ELEMENTOS_VISUAIS, aplicarElemento, aplicarAnimacoes, sistemaReduzMovimento, $, esc, avisar, htmlMantendoFoco, definir, inteiro, numero, baixarArquivo, escolherArquivo, imagemOpcional, sigilo, abertos, lerTextos } from './util.js?v=0.70';
+import { htmlEstiloDados, mudarEstiloDados, aplicarCorResultado } from './dados3d.js?v=0.70';
+import { normalizar, derivar, fotoDoEstado } from './regras.js?v=0.70';
+import { carregarFichas, fichasDeFora, salvarFichas, lerLixeira, salvarLixeira, LIMITE_FICHAS, carregarElemento, salvarElemento, carregarAnimacoes, salvarAnimacoes } from './armazenamento.js?v=0.70';
+import { telaCriador, novoRascunho, acoesCriador, campoCriador, problemasDoPasso } from './criador.js?v=0.70';
+import { telaFicha, telaLeitura, acoesFicha, checksFicha, carregarTextos, filtrarRitualDesconhecido } from './fichaUI.js?v=0.70';
+import { telaMestre, acoesMestre, campoMestre, htmlFeed, sincronizarMestre } from './mestre.js?v=0.70';
+import { botaoMapa, mandarFoto, montarMapas, painelMapa, teclaMapa } from './mapa.js?v=0.70';
+import { abrirArquivoCampanha } from './campanha.js?v=0.70';
+import { acoesBackup, avisoBackup, painelBackup } from './backup.js?v=0.70';
+import { mesa, ehSuaVez, quandoSuaVez, quandoMesaMudar, quandoMostrar, quandoReceberHomebrew, quandoComando, quandoPedirFicha, enviarFicha, resumoFicha, acessoDoMestre, rolagemNaMesa, entrarMesa, sairDaMesa, voltarSeEstavaNaMesa, normalizarCodigo, abrirMesa, codigoGuardadoDoMestre, lerRecebidos, lerPonte, guardarPonte, testarPonte } from './mesa.js?v=0.70';
+import { receberItem } from './entrega.js?v=0.70';
+import { abrirLink, acoesCompartilhar, checksCompartilhar } from './compartilhar.js?v=0.70';
+import { acoesApp, avisoVersao, ligarApp, painelApp } from './instalar.js?v=0.70';
+import { abrirPacote, condicaoPropria, escolherDoLivro, normalizarHomebrew, telaLivro, TIPO_PACOTE } from './homebrew.js?v=0.70';
+import { abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.70';
+import { classeDaFicha } from './natureza.js?v=0.70';
+import { campoMecanica } from './ficha-mecanica.js?v=0.70';
+import { acoesCris, abrirCopia, TIPO_COPIA } from './cris.js?v=0.70';
+import { sofrerDano, recuperar, adicionarCondicao, lembreteSustentados } from './combate.js?v=0.70';
+import { definirRaizModal, abrirModal, fecharModal, tabNaJanela, htmlHistorico, ouvintesRolagem, quandoMudar, limparHistorico, proxima, ultimaRolagem, resolverEfeitoRitual, rolarDanoUI, animacoesLigadas, ligarAnimacoes, danoMedioLigado, ligarDanoMedio } from './rolagem.js?v=0.70';
 // app.js — o "maestro": estado, rotas (#/…), desenhar a tela e distribuir os cliques.
 // Ciclo (igual ao Arcana): estado → render() → clique em [data-acao] → muda o estado → salva → render().
 
-export const VERSAO = '0.68';
+export const VERSAO = '0.70';
 const estado = {
   fichas: carregarFichas(),
   rota: { tela: 'inicio' },
@@ -47,7 +47,7 @@ async function abrirLivroDigital(id, pagina=1) {
   if (!LIVROS_DIGITALIZADOS.some(v=>v.id===id)) return;
   try {
     if (!biblioteca) {
-      const resp = await fetch('dados/biblioteca.json?v=0.68', {cache:'no-cache'});
+      const resp = await fetch('dados/biblioteca.json?v=0.70', {cache:'no-cache'});
       if (!resp.ok) throw new Error('Não foi possível carregar esta transcrição.');
       biblioteca = await resp.json();
     }
@@ -286,7 +286,7 @@ function acervo() {
   const resultados = consulta && livroDigital ? livroDigital.paginas.filter(p=>p.texto.toLocaleLowerCase('pt-BR').includes(consulta)).slice(0,45) : [];
   return `<div class="pagina acervo-pagina"><div class="titulo-secao"><h1 class="faixa">Acervo de suplementos</h1><span class="etiqueta">Textos dos PDFs enviados</span></div>
     <section class="painel"><p>Consulta de regras, poderes, rituais, trilhas, origens e itens adicionais dos <i>Arquivos Secretos</i>. Conteúdo extraído dos materiais enviados para uso pessoal; as imagens e tabelas devem ser conferidas no livro original. Estas regras não são ativadas automaticamente nas fichas.</p>
-      <p class="apagado">O livro <i>Sobrevivendo ao Horror</i> agora está disponível nesta Biblioteca em texto OCR por página. As referências ajudam a localizar 155 descrições pendentes, mas erros de leitura são possíveis, especialmente em tabelas e números. A transcrição não foi conferida palavra por palavra.</p>
+      <p class="apagado">O <i>Sobrevivendo ao Horror</i> está na Biblioteca com o texto do PDF v1.3, página por página. Tabelas e fichas com muitas colunas podem sair em outra ordem: na dúvida, confira no livro.</p>
       <label class="campo"><span>Buscar nos suplementos</span><input type="search" data-acervo-busca placeholder="Nome de poder, ritual, trilha, regra ou item..." autocomplete="off"></label>
     </section>
 
@@ -310,13 +310,13 @@ function acervo() {
     ${!volumes.length ? '<p class="painel">Carregando os textos...</p>' : volumes.map(vol=>`<section class="painel acervo-volume" data-acervo-volume><h2 class="faixa">${esc(vol.titulo)}</h2><p class="apagado">${esc(vol.id)} · ${vol.secoes.reduce((n,sec)=>n+sec.paginas.length,0)} páginas selecionadas</p>${vol.secoes.map(sec=>`<div class="acervo-secao"><h3 class="titulo-vermelho">${esc(sec.titulo)}</h3>${sec.paginas.map(p=>`<details class="acervo-pagina-fonte" data-acervo-pagina><summary>Página ${p.pagina} · ver transcrição</summary><div class="acervo-conteudo">${esc(p.texto)}</div></details>`).join('')}</div>`).join('')}</section>`).join('')}
     <section class="painel referencias-sah">
       <h2 class="faixa">Sobrevivendo ao Horror — referências</h2>
-      <p>Consulta por <strong>página do PDF</strong> (não pela numeração impressa). O conteúdo foi localizado por reconhecimento óptico automático e ainda precisa de conferência manual nos originais.</p>
+      <p>Consulta por <strong>página do PDF</strong> (não pela numeração impressa). Abra o livro na Biblioteca acima e vá até a página indicada.</p>
       ${SAH_REF ? `
-        <details open><summary>16 rituais pendentes · ver localização</summary>
+        <details open><summary>${Object.keys(SAH_REF.rituais).length} rituais · ver página</summary>
           <div class="refs-sah-grid">${Object.entries(SAH_REF.rituais).map(([nome,info])=>`<div class="ref-sah"><strong>${esc(nome)}</strong><small>${esc(info.documento)} · PDF páginas ${info.pdf_paginas.join(', ')}</small></div>`).join('')}</div>
         </details>
-        <details><summary>${Object.keys(SAH_REF.habilidades).length} possíveis localizações de poderes e habilidades</summary>
-          <p class="apagado">As ocorrências devem ser conferidas: o nome pode aparecer em uma lista, tabela ou exemplo sem conter a descrição completa.</p>
+        <details><summary>${Object.keys(SAH_REF.habilidades).length} poderes e habilidades · ver página</summary>
+          <p class="apagado">Página em que a descrição começa.</p>
           <div class="refs-sah-grid">${Object.entries(SAH_REF.habilidades).map(([nome,info])=>`<div class="ref-sah"><strong>${esc(nome)}</strong><small>PDF páginas ${info.pdf_paginas.join(', ')}</small></div>`).join('')}</div>
         </details>
       ` : '<p class="apagado">Índice de referências não carregado.</p>'}
