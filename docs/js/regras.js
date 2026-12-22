@@ -1,11 +1,11 @@
-import { condicoesEfetivas } from './combate.js?v=0.61';
-import { comMecanica, passivosMecanica, temQuando } from './mecanica.js?v=0.61';
-import { avisosNatureza, classeDaFicha, classeNova, herdaBase, limparClasse, limparHabilidade, limparPoder, nivelAlcancado, ocupaVaga, semNatureza } from './natureza.js?v=0.61';
-import { comModsProprias, modsDe } from './modificacao.js?v=0.61';
-import { OPCIONAIS_LIVRES } from './catalogo.js?v=0.61';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, nivelDoNex, CLASSES, ORIGEM, TRILHA, PODER, PODERES, VIRARAM_GERAIS, PATENTES, patenteDosPP, PROG_PATENTE, CIRCULOS, DESLOCAMENTO_BASE, EFEITO_CONDICAO, CRIACAO_ATRIBUTOS, PROTECOES, ALTERACOES_GERAIS, ALTERACOES_ELEMENTO, PODERES_PARANORMAIS, PODER_PARANORMAL, USAVEIS, TROCAS_PERICIA, MODIFICACAO, RITUAIS } from './catalogo.js?v=0.61';
-import { CAPACIDADE_ARMAS, MOD_ACESSORIOS, PASSIVOS_ITENS } from './equipamentos.js?v=0.61';
-import { passivosDeItens, passivoAmaldicoado, AMALDICOADOS, CONJURACAO, ELEMENTOS_MALDICAO } from './amaldicoados.js?v=0.61';
+import { condicoesEfetivas } from './combate.js?v=0.62';
+import { comMecanica, doLivroHb, passivosMecanica, temQuando } from './mecanica.js?v=0.62';
+import { avisosNatureza, classeDaFicha, classeNova, herdaBase, limparClasse, limparHabilidade, limparPoder, nivelAlcancado, ocupaVaga, semNatureza } from './natureza.js?v=0.62';
+import { comModsProprias, modsDe } from './modificacao.js?v=0.62';
+import { OPCIONAIS_LIVRES } from './catalogo.js?v=0.62';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, nivelDoNex, CLASSES, ORIGEM, TRILHA, PODER, PODERES, VIRARAM_GERAIS, PATENTES, patenteDosPP, PROG_PATENTE, CIRCULOS, DESLOCAMENTO_BASE, EFEITO_CONDICAO, CRIACAO_ATRIBUTOS, PROTECOES, ALTERACOES_GERAIS, ALTERACOES_ELEMENTO, PODERES_PARANORMAIS, PODER_PARANORMAL, USAVEIS, TROCAS_PERICIA, MODIFICACAO, RITUAIS } from './catalogo.js?v=0.62';
+import { CAPACIDADE_ARMAS, MOD_ACESSORIOS, PASSIVOS_ITENS } from './equipamentos.js?v=0.62';
+import { passivosDeItens, passivoAmaldicoado, AMALDICOADOS, CONJURACAO, ELEMENTOS_MALDICAO } from './amaldicoados.js?v=0.62';
 // ═══════════ aprendizado ═══════════
 export const RITUAIS_DE_TRILHA = {
   'canalizar-o-medo': 'conduite',
@@ -221,7 +221,7 @@ export function normalizar(f) {
     retrato: typeof f.retrato === 'string' && f.retrato.startsWith('data:image/') && f.retrato.length < 400000 ? f.retrato : '',
     fotos: Object.fromEntries(ESTADOS_FOTO.map(([id]) => [id, imagem(f.fotos?.[id])]).filter(([, v]) => v)),
     atributos, classe, trilha: trilhaOk ? f.trilha : '', origem,
-    origemPropria: { nome: txt(f.origemPropria?.nome, 60), poder: txt(f.origemPropria?.poder, 60), resumo: txt(f.origemPropria?.resumo, 6000), ...(Array.isArray(f.origemPropria?.pericias) ? { pericias: f.origemPropria.pericias.filter(p => PERICIAS.some(x => x.id === p)).slice(0, 2) } : {}), uid: 'origem', ...comMecanica(f.origemPropria) },
+    origemPropria: { nome: txt(f.origemPropria?.nome, 60), poder: txt(f.origemPropria?.poder, 60), resumo: txt(f.origemPropria?.resumo, 6000), ...(Array.isArray(f.origemPropria?.pericias) ? { pericias: f.origemPropria.pericias.filter(p => PERICIAS.some(x => x.id === p)).slice(0, 2) } : {}), uid: 'origem', ...comMecanica(f.origemPropria), ...doLivroHb(f.origemPropria) },
     ...(daTrilha ? { trilhaPropria: daTrilha } : {}), ...(daClasse ? { classePropria: daClasse } : {}),
     nex: classe === 'mundano' ? 0 : NEX.includes(Number(f.nex)) ? Number(f.nex) : 5,
     nivel: int(f.nivel, 1, 20, 1), nexExposicao: int(f.nexExposicao, 0, 99, 0),
@@ -234,15 +234,15 @@ export function normalizar(f) {
     permissoesMesa: Object.fromEntries(Object.entries(f.permissoesMesa || {}).filter(([codigo, acesso]) => /^OCULTA-[A-Z0-9]{4}$/.test(codigo) && ['consulta', 'editar'].includes(acesso)).slice(-100)),
     turnoManualIniciado: !!f.turnoManualIniciado,
     profissao: txt(f.profissao, 40),
-    poderes: lista(f.poderes, 60).map(p => ({ id: PODER[p?.id] ? p.id : 'proprio', nome: txt(p?.nome, 80), resumo: txt(p?.resumo, 6000), ...(!PODER[p?.id] ? { ...comMecanica(p), ...limparPoder(p), ...(p?.custo ? { custo: txt(p.custo, 30) } : {}), ...(p?.requisito ? { requisito: txt(p.requisito, 120) } : {}) } : {}), escolha: txt(p?.escolha, 60), via: txt(p?.via, 60), deVersatilidade: !!p?.deVersatilidade && !TRILHA[f.escolhas?.versatilidade], uid: txt(p?.uid, 60) || uid() }))
+    poderes: lista(f.poderes, 60).map(p => ({ id: PODER[p?.id] ? p.id : 'proprio', nome: txt(p?.nome, 80), resumo: txt(p?.resumo, 6000), ...(!PODER[p?.id] ? { ...comMecanica(p), ...doLivroHb(p), ...limparPoder(p), ...(p?.custo ? { custo: txt(p.custo, 30) } : {}), ...(p?.requisito ? { requisito: txt(p.requisito, 120) } : {}) } : {}), escolha: txt(p?.escolha, 60), via: txt(p?.via, 60), deVersatilidade: !!p?.deVersatilidade && !TRILHA[f.escolhas?.versatilidade], uid: txt(p?.uid, 60) || uid() }))
       .filter(p => p.id !== 'proprio' || p.nome),
-    habilidadesProprias: lista(f.habilidadesProprias, 60).map(h => ({ ...comMecanica(h), ...limparHabilidade(h), nome: txt(h?.nome, 80), resumo: txt(h?.resumo, 6000), custo: txt(h?.custo, 30), ...(h?.requisito ? { requisito: txt(h.requisito, 120) } : {}), imagem: imagem(h?.imagem), uid: txt(h?.uid, 60) || uid() })).filter(h => h.nome),
+    habilidadesProprias: lista(f.habilidadesProprias, 60).map(h => ({ ...comMecanica(h), ...doLivroHb(h), ...limparHabilidade(h), nome: txt(h?.nome, 80), resumo: txt(h?.resumo, 6000), custo: txt(h?.custo, 30), ...(h?.requisito ? { requisito: txt(h.requisito, 120) } : {}), imagem: imagem(h?.imagem), uid: txt(h?.uid, 60) || uid() })).filter(h => h.nome),
     notasHabilidade: Object.fromEntries(Object.entries(f.notasHabilidade || {}).slice(0, 120).map(([k, v]) => [txt(k, 80), txt(v, 1500)])),
     imagensHabilidade: Object.fromEntries(Object.entries(f.imagensHabilidade || {}).slice(0, 120).map(([k, v]) => [txt(k, 80), imagem(v)]).filter(([, v]) => v)),
     ...(lista(f.homebrewsResolver, 300).length ? { homebrewsResolver: [...new Set(lista(f.homebrewsResolver, 300))].filter(u => u === 'origem' ? f.origem === 'propria' : ['habilidadesProprias', 'poderes', 'rituais', 'armas', 'protecoes', 'itens'].some(k => lista(f[k], 200).some(x => x?.uid === u))) } : {}),
     // Campos vazios (ritual aprendido em versão antiga, por exemplo) são completados com os dados do catálogo.
     rituais: lista(f.rituais, 80).map(x => { const c = ritualDoCatalogo(x?.nome) || {}; const vazio = (v, max, alt) => txt(v, max) || txt(alt, max); return ({
-      ...(!c.id || x?.proprio ? comMecanica(x) : {}),
+      ...(!c.id || x?.proprio ? { ...comMecanica(x), ...doLivroHb(x) } : {}),
       formulasAvancadas: Object.fromEntries(['discente', 'verdadeiro'].map(id => [id, txt(x?.formulasAvancadas?.[id], 40).trim()])),
       custosAvancados: { discente: int(x?.custosAvancados?.discente, 0, 30, 2), verdadeiro: int(x?.custosAvancados?.verdadeiro, 0, 30, 5) },
       tipoDados: c.id && !x?.proprio ? c.tipoDados || 'dano' : x?.tipoDados === 'cura' || x?.tipoDados === 'dano' ? x.tipoDados : c.tipoDados || 'dano', // ritual do catálogo segue o catálogo
@@ -253,7 +253,7 @@ export function normalizar(f) {
       efeito: vazio(x?.efeito, 6000, c.resumo), formula: txt(x?.formula, 40).trim() || (FORMULA.test(txt(c.dados, 40)) ? txt(c.dados, 40) : ''), discente: txt(x?.discente, 400), verdadeiro: txt(x?.verdadeiro, 400), imagem: imagem(x?.imagem),
     }); }),
     armas: lista(f.armas, 40).map(a => ({
-      ...comMecanica(a), ...comModsProprias(a),
+      ...comMecanica(a), ...doLivroHb(a), ...comModsProprias(a),
       imagem: imagem(a?.imagem), uid: txt(a?.uid, 60) || uid(), nome: txt(a?.nome, 60) || 'Arma', prof: ['simples', 'taticas', 'pesadas'].includes(a?.prof) ? a.prof : 'simples',
       uso: ['corpo', 'disparo', 'fogo', 'arremesso'].includes(a?.uso) ? a.uso : 'corpo', categoria: int(a?.categoria, 0, 4, 0),
       dano: FORMULA.test(txt(a?.dano, 40)) && txt(a?.dano, 40) ? txt(a?.dano, 40) : '1d4', margem: int(a?.margem, 2, 20, 20), mult: int(a?.mult, 2, 6, 2),
@@ -266,7 +266,7 @@ export function normalizar(f) {
       criticoExtra: FORMULA.test(txt(a?.criticoExtra, 30)) && /\d/.test(txt(a?.criticoExtra, 30)) ? txt(a?.criticoExtra, 30).replace(/\s+/g, '').replace(/^\+/, '') : '',
       mods: modsEquipamento(a?.mods), maldicao: { tipo: txt(a?.maldicao?.tipo, 20), elemento: txt(a?.maldicao?.elemento, 20), dados: FORMULA.test(txt(a?.maldicao?.dados, 20)) ? txt(a?.maldicao?.dados, 20) : '', texto: txt(a?.maldicao?.texto, 600) },
     })),
-    protecoes: lista(f.protecoes, 10).map(p => ({ ...comMecanica(p), ...comModsProprias(p), imagem: imagem(p?.imagem), uid: txt(p?.uid, 60) || uid(), nome: txt(p?.nome, 60) || 'Proteção', peso: ['leve', 'pesada', 'escudo'].includes(p?.peso) ? p.peso : 'leve', defesa: int(p?.defesa, 0, 20, 5), rd: int(p?.rd, 0, 20, 0), categoria: int(p?.categoria, 0, 4, 1), espacos: Number.isFinite(+p?.espacos) ? Math.min(20, Math.max(0, +p.espacos)) : 2, vestida: p?.vestida !== false, mods: modsEquipamento(p?.mods), nota: txt(p?.nota, 6000) })),
+    protecoes: lista(f.protecoes, 10).map(p => ({ ...comMecanica(p), ...doLivroHb(p), ...comModsProprias(p), imagem: imagem(p?.imagem), uid: txt(p?.uid, 60) || uid(), nome: txt(p?.nome, 60) || 'Proteção', peso: ['leve', 'pesada', 'escudo'].includes(p?.peso) ? p.peso : 'leve', defesa: int(p?.defesa, 0, 20, 5), rd: int(p?.rd, 0, 20, 0), categoria: int(p?.categoria, 0, 4, 1), espacos: Number.isFinite(+p?.espacos) ? Math.min(20, Math.max(0, +p.espacos)) : 2, vestida: p?.vestida !== false, mods: modsEquipamento(p?.mods), nota: txt(p?.nota, 6000) })),
     penalidadeSanPermanente: int(f.penalidadeSanPermanente, 0, 999),
     projetosFabricacao: lista(f.projetosFabricacao, 20).filter(p => p?.nome).map(p => ({
       uid: txt(p.uid, 60) || uid(), nome: txt(p.nome, 80), categoria: int(p.categoria, 0, 4), espacos: int(p.espacos, 0, 20, 1),
@@ -284,7 +284,7 @@ export function normalizar(f) {
         return [{ nome, el: ELEMENTOS_MALDICAO.includes(el) ? el : '' }];
       });
       return {
-      ...comMecanica(i), imagem: imagem(i?.imagem), expiraCena: !!i?.expiraCena, diasVestido: int(i?.diasVestido, 0, 999, 0), ativo: !!i?.ativo, carga: int(i?.carga, 0, 999, 0), usosDia: int(i?.usosDia, 0, 99, 0),
+      ...comMecanica(i), ...doLivroHb(i), imagem: imagem(i?.imagem), expiraCena: !!i?.expiraCena, diasVestido: int(i?.diasVestido, 0, 999, 0), ativo: !!i?.ativo, carga: int(i?.carga, 0, 999, 0), usosDia: int(i?.usosDia, 0, 99, 0),
       ritualConjuracao: (i?.nome === CONJURACAO || maldicoes.some(m => m.nome === CONJURACAO)) && RITUAIS.some(r => r.circulo === 1 && r.id === i?.ritualConjuracao) ? i.ritualConjuracao : '',
       ritualSelo: RITUAIS.some(r => r.id === i?.ritualSelo) ? i.ritualSelo : '',
       poderDedo: PODER_PARANORMAL[i?.poderDedo] ? i.poderDedo : '',
@@ -306,7 +306,7 @@ export function normalizar(f) {
     condicoes: lista(f.condicoes, 40).filter(c => typeof c === 'string' && c.length < 30),
     origemCondicao: Object.fromEntries(Object.entries(f.origemCondicao || {}).filter(([id]) => f.condicoes?.includes(id)).slice(0, 40).map(([id, o]) => [id, txt(o, 120)])),
     marcadores: lista(f.marcadores, 40).filter(m => txt(m?.nome, 80)).map(m => ({
-      uid: txt(m.uid, 60) || uid(), tipo: m.tipo === 'positivo' ? 'positivo' : 'negativo', nome: txt(m.nome, 80), texto: txt(m.texto, m.homebrew ? 6000 : 200), ...(m.homebrew ? { homebrew: true, imagem: imagem(m.imagem), ...comMecanica(m) } : {}), origem: txt(m.origem, 120),
+      uid: txt(m.uid, 60) || uid(), tipo: m.tipo === 'positivo' ? 'positivo' : 'negativo', nome: txt(m.nome, 80), texto: txt(m.texto, m.homebrew ? 6000 : 200), ...(m.homebrew ? { homebrew: true, imagem: imagem(m.imagem), ...comMecanica(m), ...doLivroHb(m) } : {}), origem: txt(m.origem, 120),
       dura: ['cena', 'turno', 'permanente'].includes(m.dura) ? m.dura : 'cena', turnos: int(m.turnos, 0, 99, 0),
       desfazer: m.desfazer && ATRIBUTOS.some(a => a.id === m.desfazer.atributo) ? { atributo: m.desfazer.atributo, valor: int(m.desfazer.valor, -5, 5, 0) } : null })),
     ferimentos: lista(f.ferimentos, 10).filter(a => ['agi', 'for', 'int', 'pre', 'vig'].includes(a)),
@@ -334,6 +334,8 @@ export function normalizar(f) {
     gastosPE: lista(f.gastosPE, 300).filter(g => g && txt(g.nome, 60)).map(g => ({ nome: txt(g.nome, 60), custo: int(g.custo, 0, 999, 0), turno: int(g.turno, 0, 1e9, 0), cena: int(g.cena, 0, 1e9, 0) })),
     // regra opcional Reter Ritual (AS #01 p. 58): PE presos em rituais retidos
     rituaisRetidos: lista(f.rituaisRetidos, 20).filter(r => r && txt(r.nome, 80)).map(r => ({ uid: txt(r.uid, 60) || uid(), nome: txt(r.nome, 80), custo: int(r.custo, 0, 99, 0) })),
+    // rituais sustentados: pago = o PE deste turno já foi gasto
+    sustentados: lista(f.sustentados, 4).filter(r => r && txt(r.nome, 80)).map(r => ({ uid: txt(r.uid, 60) || uid(), nome: txt(r.nome, 80), pago: r.pago === true })),
     cargasAntecipacao: int(f.cargasAntecipacao, 0, 20, 0),
     mochilaUtilidades: txt(f.mochilaUtilidades, 60), // uid do item guardado na Mochila de Utilidades
     aumentos: lista(f.aumentos, 10).filter(a => ['agi', 'for', 'int', 'pre', 'vig'].includes(a)),
@@ -449,7 +451,7 @@ export const niveisTrilha = f => (ehSobrevivente(f) ? [2, 4] : [2, 8, 13, 20]);
 // trilha homebrew: sempre 4 habilidades (NEX 10, 40, 65 e 99%); vazia = não tem
 function trilhaPropria(t) {
   if (!t || typeof t !== 'object' || !txt(t.nome, 60).trim()) return null;
-  return { uid: 'trilha', nome: txt(t.nome, 60), resumo: txt(t.resumo, 6000), classe: CLASSES[t.classe] ? t.classe : '', habilidades: [0, 1, 2, 3].map(i => { const h = t.habilidades?.[i]; return { uid: `trilha-${i + 1}`, nome: txt(h?.nome, 80), resumo: txt(h?.resumo, 6000), ...comMecanica(h) }; }) };
+  return { ...doLivroHb(t), uid: 'trilha', nome: txt(t.nome, 60), resumo: txt(t.resumo, 6000), classe: CLASSES[t.classe] ? t.classe : '', habilidades: [0, 1, 2, 3].map(i => { const h = t.habilidades?.[i]; return { uid: `trilha-${i + 1}`, nome: txt(h?.nome, 80), resumo: txt(h?.resumo, 6000), ...comMecanica(h) }; }) };
 }
 export const trilhaDaFicha = f => (f.trilha === 'propria' && f.trilhaPropria ? { id: 'propria', nome: f.trilhaPropria.nome, aviso: f.trilhaPropria.resumo, habilidades: niveisTrilha(f).map((nivel, i) => ({ ...f.trilhaPropria.habilidades[i], nivel })).filter(h => h.nome) } : TRILHA[f.trilha]);
 export function trilhaLiberada(f, nivelHab) {

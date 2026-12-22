@@ -1,14 +1,15 @@
 // Abas HABILIDADES e PODERES: classe, trilha, origem, Versatilidade, afinidade, Transcender e poderes paranormais.
 
-import { classeDaFicha, habilidadeVale, herdaBase, ocupaVaga, textoNatureza } from './natureza.js?v=0.61';
-import { botoesMecanica } from './ficha-mecanica.js?v=0.61';
-import { viaPoder, circuloDeAprender, origemAtiva, aumentoPermitido, derivar, normalizar, poderesParaFicha, cumpreRequisito, ehSobrevivente, temOpcional, poderesDeOutrasClasses } from './regras.js?v=0.61';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, CLASSES, ORIGEM, TRILHAS, TRILHA, PODER, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, ORIGENS, TREINAMENTO_ESPECIAL } from './catalogo.js?v=0.61';
-import { esc, sigilo, semAcento, uid } from './util.js?v=0.61';
-import { estado } from './ficha-estado.js?v=0.61';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.61';
-import { ELEM, campoImagem, ELEMENTOS_OPCOES, alfa, botaoUsar, botoesDados, fonteTag, hab, janelaEscolha, janelaMultipla, textoCompleto } from './ficha-base.js?v=0.61';
-import { acoesFicha } from './fichaUI.js?v=0.61';
+import { classeDaFicha, daClasse, habilidadeVale, herdaBase, ocupaVaga, textoNatureza } from './natureza.js?v=0.62';
+import { botoesMecanica } from './ficha-mecanica.js?v=0.62';
+import { colocarNaFicha, noLivro, opcoesDoLivro } from './homebrew.js?v=0.62';
+import { viaPoder, circuloDeAprender, origemAtiva, aumentoPermitido, derivar, normalizar, poderesParaFicha, cumpreRequisito, ehSobrevivente, temOpcional, poderesDeOutrasClasses } from './regras.js?v=0.62';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, CLASSES, ORIGEM, TRILHAS, TRILHA, PODER, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, ORIGENS, TREINAMENTO_ESPECIAL } from './catalogo.js?v=0.62';
+import { esc, sigilo, semAcento, uid } from './util.js?v=0.62';
+import { estado } from './ficha-estado.js?v=0.62';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.62';
+import { ELEM, campoImagem, ELEMENTOS_OPCOES, alfa, botaoUsar, botoesDados, fonteTag, hab, janelaEscolha, janelaMultipla, textoCompleto } from './ficha-base.js?v=0.62';
+import { acoesFicha } from './fichaUI.js?v=0.62';
 
 // ---------- Versatilidade (NEX 50%): quadro com o que foi escolhido ----------
 export function versatilidadeEscolhida(f, d) {
@@ -60,11 +61,11 @@ export function abaHabilidades(f, d) {
     <h3 class="titulo-vermelho">Origem</h3>
     ${o ? `<button class="btn pequeno" data-acao="ver-origem" data-id="${o.id}">Ler origem no livro</button>` : ''}
     ${!origemAtiva(f) ? '<p>O poder de origem ficou fora dos benefícios escolhidos pela faixa etária.</p>' : o ? hab(o.poder, o.resumo, `<span class="etiqueta">${esc(o.nome)}</span>${fonteTag(o.fonte)}`, 'origem', f) : f.origem === 'propria' ? hab(f.origemPropria.poder || 'Poder da origem', f.origemPropria.resumo, `<span class="etiqueta">${esc(f.origemPropria.nome)}</span>`, 'origem', f) + botoesMecanica('origemPropria', f.origemPropria) : '<p class="apagado">Sem origem.</p>'}
-    <label class="campo" style="margin-top:10px"><span>Origem</span><select data-campo="origem">${['<option value="">—</option>', ...Object.values(ORIGEM).filter(x => x.fonte !== 'SaH' || f.modo === 'sah').sort((a, b) => a.nome.localeCompare(b.nome, 'pt')).map(x => `<option value="${x.id}" ${f.origem === x.id ? 'selected' : ''}>${esc(x.nome)}${x.fonte === 'SaH' ? ' (SaH)' : ''}</option>`), `<option value="propria" ${f.origem === 'propria' ? 'selected' : ''}>Origem própria</option>`].join('')}</select></label>
+    <label class="campo" style="margin-top:10px"><span>Origem</span><select data-campo="origem">${['<option value="">—</option>', ...Object.values(ORIGEM).filter(x => x.fonte !== 'SaH' || f.modo === 'sah').sort((a, b) => a.nome.localeCompare(b.nome, 'pt')).map(x => `<option value="${x.id}" ${f.origem === x.id ? 'selected' : ''}>${esc(x.nome)}${x.fonte === 'SaH' ? ' (SaH)' : ''}</option>`), `<option value="propria" ${f.origem === 'propria' ? 'selected' : ''}>${f.origem === 'propria' && f.origemPropria.nome ? `${esc(f.origemPropria.nome)} (homebrew)` : 'Origem própria'}</option>`].join('')}${opcoesDoLivro('Origem', f.origem === 'propria' ? f.origemPropria.hb : '')}</select></label>
     ${f.origem === 'propria' ? `<div class="grade c2" style="margin-top:8px"><label class="campo"><span>Nome</span><input data-campo="origemPropria.nome" id="op-nome" value="${esc(f.origemPropria.nome)}"></label><label class="campo"><span>Poder</span><input data-campo="origemPropria.poder" id="op-poder" value="${esc(f.origemPropria.poder)}"></label><label class="campo" style="grid-column:1/-1"><span>Efeito</span><textarea data-campo="origemPropria.resumo" id="op-resumo">${esc(f.origemPropria.resumo)}</textarea></label></div>` : ''}
   </section>
   <section class="painel"><div class="titulo-secao"><h2 class="faixa">Trilha</h2>
-    <select data-campo="trilha" style="max-width:240px" aria-label="Trilha"><option value="">— escolher —</option>${trilhas.map(t => `<option value="${t.id}" ${f.trilha === t.id ? 'selected' : ''}>${esc(t.nome)}${t.fonte === 'SaH' ? ' (SaH)' : ''}</option>`).join('')}${f.trilhaPropria ? `<option value="propria" ${f.trilha === 'propria' ? 'selected' : ''}>${esc(f.trilhaPropria.nome)} (homebrew)</option>` : ''}</select></div>
+    <select data-campo="trilha" style="max-width:240px" aria-label="Trilha"><option value="">— escolher —</option>${trilhas.map(t => `<option value="${t.id}" ${f.trilha === t.id ? 'selected' : ''}>${esc(t.nome)}${t.fonte === 'SaH' ? ' (SaH)' : ''}</option>`).join('')}${f.trilhaPropria ? `<option value="propria" ${f.trilha === 'propria' ? 'selected' : ''}>${esc(f.trilhaPropria.nome)} (homebrew)</option>` : ''}${f.classe === 'mundano' ? '' : opcoesDoLivro('Trilha', f.trilhaPropria?.hb, h => !h.dados.classe || h.dados.classe === f.classe)}</select></div>
     ${f.trilhaPropria ? '' : `<button class="btn pequeno fantasma" style="margin-bottom:8px" data-acao="hb-novo" data-ficha="${esc(f.id)}" data-tipo="Trilha">+ Trilha própria (homebrew)</button>`}
     ${d.trilha ? `${d.trilha.aviso ? `<p class="apagado" style="font-size:.88rem">${esc(d.trilha.aviso)}</p>` : ''}<div class="lista-hab">${d.trilhaHabs.map(h => hab(h.nome, h.resumo, `<span class="etiqueta">${ehSobrevivente(f) ? `Estágio ${h.nivel}` : temOpcional(f, 'patentes') ? ['', '', 'Agente especial', '', '', '', '', '', 'Oficial', '', '', '', '', 'Elite', '', '', '', '', '', '', 'Elite'][h.nivel] : temOpcional(f, 'nivelExp') ? `Nível ${h.nivel}` : `NEX ${NEX[h.nivel - 1]}%`}</span>`, 'trilha-' + h.nome, f, !h.liberada) + (d.trilha.id === 'propria' && h.liberada ? botoesMecanica('trilhaPropria', h) : '')).join('')}</div>`
       : `<p class="apagado">Escolha a trilha ${ehSobrevivente(f) ? 'no estágio 2' : temOpcional(f, 'patentes') ? 'ao virar agente especial' : 'em NEX 10%'}.</p>`}
@@ -209,7 +210,7 @@ export function janelaParanormal(f, d, fonte) {
         <small>${esc(afin ? 'AFINIDADE: ' + p.afinidade : p.resumo)}</small>${p.afinidade && !afin ? `<small class="apagado">Afinidade: ${esc(p.afinidade)}</small>` : ''}${tem.length && !afin && !p.repete ? '<small class="apagado">Já escolhido.</small>' : ''}</button>`;
     }).join('')}</div>`;
   }).join('');
-  abrirModal(fonte === 'transcender' ? 'Transcender: escolha um poder paranormal' : 'Poder paranormal', `<p class="apagado">${fonte === 'transcender' ? 'Ao transcender você não ganha a Sanidade deste aumento de NEX. ' : ''}Pré-requisito "Morte 2" = já ter 2 poderes de Morte.</p><input type="search" placeholder="Procurar poder…" data-filtro-modal autofocus aria-label="Procurar poder paranormal" style="margin:8px 0">${grupos}`, '', true);
+  abrirModal(fonte === 'transcender' ? 'Transcender: escolha um poder paranormal' : 'Poder paranormal', `<p class="apagado">${fonte === 'transcender' ? 'Ao transcender você não ganha a Sanidade deste aumento de NEX. ' : ''}Pré-requisito "Morte 2" = já ter 2 poderes de Morte.</p><input type="search" placeholder="Procurar poder…" data-filtro-modal autofocus aria-label="Procurar poder paranormal" style="margin:8px 0">${fonte === 'transcender' ? '' : paranormaisDoLivro(f)}${grupos}`, '', true);
 }
 // Escolher um poder de OUTRA classe (Especialista Diletante, Expansão de Conhecimento)
 export function janelaOutraClasse(ctx, ficha, via) {
@@ -236,6 +237,21 @@ export function escolhaDoPoder(ctx, ficha, p, depois) {
     opcoes: ORIGENS.filter(o => o.id !== ficha.origem && (o.fonte !== 'SaH' || ficha.modo === 'sah')).map(o => ({ valor: o.id, nome: o.poder, desc: o.resumo, obs: `Origem: ${o.nome}`, tag: o.fonte === 'SaH' ? '<span class="etiqueta sah">SaH</span>' : '' })),
     aoEscolher: id => { const fx = ctx.fichaAtual(); fx.escolhas.flashback = id; depois(ORIGEM[id].poder); } });
   depois('');
+}
+const cartaoPoderLivro = (acao, f, h, nao) => { const texto = h.resumo || h.texto; return `<button class="cartao" data-acao="${acao}" data-id="${esc(h.id)}" data-ficha="${esc(f.id)}" data-busca="${esc(semAcento(`${h.nome} ${texto}`))}" ${nao ? 'disabled' : ''}><span class="linha"><b>${esc(h.nome)}</b><span class="espaco"></span><span class="etiqueta">Homebrew</span></span><small class="apagado">${esc(textoNatureza(h.dados, f))}</small>${nao ? `<small style="color:var(--perigo)">${esc(nao)}</small>` : ''}<small>${esc(texto.length > 220 ? `${texto.slice(0, 220)}…` : texto)}</small></button>`; };
+const grupoDoLivro = cartoes => (cartoes.length ? `<h3 class="titulo-vermelho">Do livro de homebrews</h3><div class="cartoes">${cartoes.join('')}</div>` : '');
+const paranormaisDoLivro = f => grupoDoLivro(noLivro('Poder').filter(h => h.dados.conta === 'paranormal').map(h => cartaoPoderLivro('hb-usar', f, h, f.poderes.some(p => p.hb === h.id) && 'Já está na ficha.')));
+// Poderes do livro de homebrews para a janela "Escolher poder". Classe e gerais ocupam vaga; os extras não
+const comoPoder = h => ({ id: 'proprio', classe: h.dados.conta === 'geral' || ['', 'propria'].includes(h.dados.classe) ? 'todas' : h.dados.classe });
+function impedePoderLivro(f, d, h) {
+  if (f.poderes.some(p => p.hb === h.id)) return 'Já está na ficha.';
+  if (h.dados.requisito && cumpreRequisito(f, d, h.dados.requisito) === false) return `Pré-requisito não cumprido: ${h.dados.requisito}.`;
+  if (!ocupaVaga({ id: 'proprio', conta: h.dados.conta })) return '';
+  return !viaPoder(f, d, comoPoder(h)) ? 'Sem vaga de poder.' : bloqueadoPossuido(d, f, comoPoder(h)) ? 'Possuído: novos poderes de ocultista viram Transcender.' : '';
+}
+function poderesDoLivro(f, d, soVaga) {
+  const l = noLivro('Poder').filter(h => h.dados.conta === 'geral' || (h.dados.conta === 'classe' && daClasse(f, h.dados)) || (h.dados.conta === 'extra' && !soVaga));
+  return grupoDoLivro(l.map(h => cartaoPoderLivro('add-poder-livro', f, h, impedePoderLivro(f, d, h))));
 }
 // Ações (botões data-acao) da aba
 export function acoesPoderes(ctx, h) {
@@ -308,7 +324,17 @@ export function acoesPoderes(ctx, h) {
       const lista = poderesParaFicha(ficha).filter(p => !(d.transcenderSeparado && p.id === 'transcender')).sort(alfa);
       const grupos = [['Classe', p => p.classe === ficha.classe], ['Todas as classes', p => p.classe === 'todas'], ['Gerais (SaH)', p => p.classe === 'geral' || (p.classe !== ficha.classe && p.classe !== 'todas')]];
       abrirModal(estado.pelaVersatilidade ? 'Versatilidade: escolha um poder de classe' : 'Escolher poder', `<input type="search" placeholder="Procurar poder…" data-filtro-modal autofocus aria-label="Procurar poder" style="margin-bottom:10px">
+        ${poderesDoLivro(ficha, d, estado.pelaVersatilidade)}
         ${grupos.map(([nome, fn]) => { const ps = lista.filter(fn); return ps.length ? `<h3 class="titulo-vermelho">${nome}</h3><div class="cartoes">${ps.map(p => { const tem = ficha.poderes.some(x => x.id === p.id); const ok = cumpreRequisito(ficha, d, p.req); return `<button class="cartao" data-acao="add-poder" data-id="${p.id}" data-busca="${esc(semAcento(p.nome + ' ' + p.resumo))}" ${!ok || !viaPoder(ficha, d, p) || (tem && !p.repete) || bloqueadoPossuido(d, ficha, p) ? 'disabled' : ''}><span class="linha"><b>${esc(p.nome)}</b><span class="espaco"></span>${fonteTag(p.fonte)}</span>${p.req ? `<small style="color:${ok ? 'var(--ok)' : 'var(--perigo)'}">Pré: ${esc(p.req)}</small>` : ''}<small>${esc(p.resumo)}</small>${bloqueadoPossuido(d, ficha, p) ? '<small class="apagado">Possuído: novos poderes de ocultista viram Transcender.</small>' : ''}</button>`; }).join('')}</div>` : ''; }).join('')}`, '', true);
+    },
+        'add-poder-livro': el => {
+      const ficha = f(), h = noLivro('Poder').find(x => x.id === el.dataset.id), d = derivar(ficha); if (!h) return;
+      const via = viaPoder(ficha, d, comoPoder(h)), vaga = ocupaVaga({ id: 'proprio', conta: h.dados.conta }), erro = impedePoderLivro(ficha, d, h) || colocarNaFicha(ficha, h); if (erro) return ctx.avisar(erro, true);
+      const p = ficha.poderes.at(-1);
+      if (vaga && via === 'vivencia') p.via = via;
+      if (vaga && estado.pelaVersatilidade && !ficha.poderes.some(x => x.deVersatilidade)) p.deVersatilidade = true;
+      estado.pelaVersatilidade = false;
+      Object.assign(ficha, normalizar(ficha)); ctx.salvarFicha(ficha); fecharModal(); ctx.render(); ctx.avisar(`${h.nome} adicionado.`);
     },
         'add-poder': el => {
       const ficha = f(), p = PODER[el.dataset.id], d = derivar(ficha);

@@ -1,12 +1,14 @@
-import { OPCIONAIS_LIVRES, ORIGEM, PERICIA, MODOS, OPCIONAIS, ATRIBUTOS, CRIACAO_ATRIBUTOS, CLASSES, ORIGENS, PERICIAS, NEX, TREINAMENTO_ESPECIAL } from './catalogo.js?v=0.61';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.61';
-import { esc, semAcento, sigilo, imagemOpcional, inteiro } from './util.js?v=0.61';
-import { simboloDaRoda } from './simbolos.js?v=0.61';
-import { novaFicha, normalizar, derivar, faixaEtaria, PESOS_IDADE, tetoEtario } from './regras.js?v=0.61';
+import { OPCIONAIS_LIVRES, ORIGEM, PERICIA, MODOS, OPCIONAIS, ATRIBUTOS, CRIACAO_ATRIBUTOS, CLASSES, ORIGENS, PERICIAS, NEX, TREINAMENTO_ESPECIAL } from './catalogo.js?v=0.62';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.62';
+import { esc, semAcento, sigilo, imagemOpcional, inteiro } from './util.js?v=0.62';
+import { classeDaFicha, classeNova, limparClasse } from './natureza.js?v=0.62';
+import { noLivro, paraFicha } from './homebrew.js?v=0.62';
+import { simboloDaRoda } from './simbolos.js?v=0.62';
+import { novaFicha, normalizar, derivar, faixaEtaria, PESOS_IDADE, tetoEtario } from './regras.js?v=0.62';
 // ═══════════ origens-ui ═══════════
 let consulta;
 function carregarOrigens() {
-  consulta ||= fetch(new URL('../dados/origens-texto.json?v=0.61', import.meta.url))
+  consulta ||= fetch(new URL('../dados/origens-texto.json?v=0.62', import.meta.url))
     .then(resposta => {
       if (!resposta.ok) throw new Error('Descrições indisponíveis.');
       return resposta.json();
@@ -67,9 +69,14 @@ export function novoRascunho() {
 
 const fonteTag = f => f === 'SaH' ? '<span class="etiqueta sah">SaH</span>' : '<span class="etiqueta lr">Livro</span>';
 
+const TAG_LIVRO = '<span class="etiqueta">Homebrew</span>';
+// A classe e a origem escolhidas, do livro de regras ou do livro de homebrews
+const classeDo = f => { const n = classeNova(f), c = classeDaFicha(f); return n ? { ...c, pericias: { fixas: n.pericias.fixas.map(p => [p]), livres: n.pericias.livres } } : c; };
+const origemDo = f => ORIGEM[f.origem] || (f.origem === 'propria' && f.origemPropria.pericias?.length ? f.origemPropria : null);
+
 // ---------- Cálculo das perícias treinadas no criador ----------
 export function periciasDoRascunho(r) {
-  const f = r.ficha, cls = CLASSES[f.classe], o = ORIGEM[f.origem];
+  const f = r.ficha, cls = classeDo(f), o = origemDo(f);
   const faixa = faixaEtaria(comOpcoes(r));
   const daOrigem = o ? o.pericias.map((p, i) => !faixa?.origem || f.beneficiosOrigem.includes(String(i)) ? (p === '*' ? r.origemLivres[i] : p) : '').filter(Boolean) : [];
   const daClasse = cls.pericias.fixas.map((grupo, i) => (grupo.length === 1 ? grupo[0] : r.fixas[i])).filter(Boolean);
@@ -83,7 +90,7 @@ export function periciasDoRascunho(r) {
 function aplicarNaFicha(r) {
   const f = { ...comOpcoes(r) };
   const { todas, daClasse, livres } = periciasDoRascunho(r);
-  const origem = ORIGEM[f.origem];
+  const origem = origemDo(f);
   f.treinoOrigem = origem?.pericias.map((id, i) => id === '*' ? r.origemLivres[i] : id) || [];
   f.treinoOutrasFontes = [...daClasse, ...livres];
   f.pericias = Object.fromEntries([...todas].map(p => [p, 1]));
@@ -117,7 +124,7 @@ export function problemasDoPasso(r, indice = r.passo) {
   if (passo === 'origem' && faixa?.origem && f.beneficiosOrigem.length !== faixa.origem) p.push(`Escolha ${faixa.origem} benefício(s) da origem.`);
   if (passo === 'origem' && ORIGEM[f.origem]) ORIGEM[f.origem].pericias.forEach((x, i) => { if (x === '*' && (!faixa?.origem || f.beneficiosOrigem.includes(String(i))) && !r.origemLivres[i]) p.push('Escolha as perícias da origem.'); });
   if (passo === 'pericias') {
-    const cls = CLASSES[f.classe];
+    const cls = classeDo(f);
     cls.pericias.fixas.forEach((g, i) => { if (g.length > 1 && !r.fixas[i]) p.push(`Escolha ${g.map(x => PERICIA[x].nome).join(' ou ')}.`); });
     const s = periciasDoRascunho(r);
     if (s.livres.length < s.qtdLivres) p.push(`Escolha mais ${s.qtdLivres - s.livres.length} perícia(s).`);
@@ -207,41 +214,49 @@ export function pentagramaAtributos(at, editavel, rolavel = false) {
 function passoOrigem(r) {
   const f = r.ficha;
   const lista = ORIGENS.filter(o => (o.fonte !== 'SaH' || r.modo === 'sah') && (!r.filtro || semAcento(o.nome + ' ' + o.poder).includes(semAcento(r.filtro)))).sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
-  const o = ORIGEM[f.origem];
+  const doLivro = noLivro('Origem').filter(h => !r.filtro || semAcento(`${h.nome} ${h.dados.poder}`).includes(semAcento(r.filtro)));
+  const o = origemDo(f);
   const faixa = faixaEtaria(comOpcoes(r));
   const beneficios = faixa?.origem && f.origem ? `<div class="painel"><h3>Benefícios da origem</h3>
     ${[['0', o?.pericias[0] ? PERICIA[o.pericias[0]]?.nome || 'Perícia 1 à escolha' : 'Perícia de origem 1'], ['1', o?.pericias[1] ? PERICIA[o.pericias[1]]?.nome || 'Perícia 2 à escolha' : 'Perícia de origem 2'], ['poder', o?.poder || f.origemPropria.poder || 'Poder da origem']].map(([id, nome]) => `<label class="check"><input type="checkbox" data-cri-beneficio="${id}" ${f.beneficiosOrigem.includes(id) ? 'checked' : ''} ${f.beneficiosOrigem.length >= faixa.origem && !f.beneficiosOrigem.includes(id) ? 'disabled' : ''}><span>${esc(nome)}</span></label>`).join('')}</div>` : '';
   const escolhaLivre = o ? o.pericias.map((p, i) => p === '*' && (!faixa?.origem || f.beneficiosOrigem.includes(String(i))) ? `<label class="campo"><span>Perícia da origem ${i + 1}</span><select data-cri-origem-livre="${i}"><option value="">Escolha…</option>${PERICIAS.map(x => `<option value="${x.id}" ${r.origemLivres[i] === x.id ? 'selected' : ''}>${x.nome}</option>`).join('')}</select></label>` : '').join('') : '';
-  return `<div class="linha" style="margin-bottom:10px"><input class="filtro" type="search" placeholder="Procurar origem…" data-cri-filtro id="cri-filtro" value="${esc(r.filtro)}" aria-label="Procurar origem"><span class="apagado">${lista.length} origens</span></div>
+  return `<div class="linha" style="margin-bottom:10px"><input class="filtro" type="search" placeholder="Procurar origem…" data-cri-filtro id="cri-filtro" value="${esc(r.filtro)}" aria-label="Procurar origem"><span class="apagado">${lista.length + doLivro.length} origens</span></div>
   ${beneficios}
   ${escolhaLivre ? `<div class="painel grade c2" style="margin-bottom:12px">${escolhaLivre}</div>` : ''}
-  ${f.origem === 'propria' ? `<div class="painel grade c2" style="margin-bottom:12px"><label class="campo"><span>Nome da origem</span><input data-cri="origemPropria.nome" id="cri-op-nome" value="${esc(f.origemPropria.nome)}"></label><label class="campo"><span>Poder</span><input data-cri="origemPropria.poder" id="cri-op-poder" value="${esc(f.origemPropria.poder)}"></label><label class="campo" style="grid-column:1/-1"><span>O que o poder faz</span><textarea data-cri="origemPropria.resumo" id="cri-op-resumo">${esc(f.origemPropria.resumo)}</textarea></label><p class="apagado">Escolha as perícias treinadas da origem no passo Perícias (como perícias livres).</p></div>` : ''}
+  ${f.origem === 'propria' ? `<div class="painel grade c2" style="margin-bottom:12px"><label class="campo"><span>Nome da origem</span><input data-cri="origemPropria.nome" id="cri-op-nome" value="${esc(f.origemPropria.nome)}"></label><label class="campo"><span>Poder</span><input data-cri="origemPropria.poder" id="cri-op-poder" value="${esc(f.origemPropria.poder)}"></label><label class="campo" style="grid-column:1/-1"><span>O que o poder faz</span><textarea data-cri="origemPropria.resumo" id="cri-op-resumo">${esc(f.origemPropria.resumo)}</textarea></label><p class="apagado">${o ? `Treina ${o.pericias.map(p => PERICIA[p].nome).join(' e ')}.` : 'Escolha as perícias treinadas da origem no passo Perícias (como perícias livres).'}</p></div>` : ''}
   <div class="cartoes">${lista.map(x => `<button class="cartao" data-acao="cri-preview-origem" data-id="${x.id}" aria-pressed="${f.origem === x.id}">
     ${imagemOpcional(`assets/imagens/origem-${x.id}.jpg`, 'img-classe')}
     <span class="linha"><b>${esc(x.nome)}</b><span class="espaco"></span>${fonteTag(x.fonte)}</span>
     <small class="dossie-txt">${x.pericias.map(p => p === '*' ? 'à escolha' : PERICIA[p].nome).join(' · ')}</small>
     <small><b>${esc(x.poder)}.</b> ${esc(x.resumo)}</small></button>`).join('')}
-    <button class="cartao" data-acao="cri-origem" data-id="propria" aria-pressed="${f.origem === 'propria'}"><b>Origem própria</b><small>Crie a sua com o mestre (homebrew).</small></button>
+    ${doLivro.map(h => `<button class="cartao" data-acao="cri-origem" data-id="propria" data-hb="${esc(h.id)}" aria-pressed="${f.origem === 'propria' && f.origemPropria.hb === h.id}">
+      <span class="linha"><b>${esc(h.nome)}</b><span class="espaco"></span>${TAG_LIVRO}</span><small class="dossie-txt">${[h.dados.pericia1, h.dados.pericia2].filter(Boolean).map(p => PERICIA[p].nome).join(' · ') || 'perícias à escolha'}</small>
+      <small>${h.dados.poder ? `<b>${esc(h.dados.poder)}.</b> ` : ''}${esc((h.resumo || h.texto).slice(0, 220))}</small></button>`).join('')}
+    <button class="cartao" data-acao="cri-origem" data-id="propria" aria-pressed="${f.origem === 'propria' && !f.origemPropria.hb}"><b>Origem própria</b><small>Crie a sua com o mestre (homebrew).</small></button>
   </div>`;
 }
 
 function passoClasse(r) {
   const f = r.ficha;
   const lista = Object.entries(CLASSES).filter(([, c]) => !c.soSah || r.modo === 'sah');
-  return `<div class="cartoes" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">${lista.map(([id, c]) => `<button class="cartao" data-acao="cri-classe" data-id="${id}" aria-pressed="${f.classe === id}">
-    ${imagemOpcional(`assets/imagens/classe-${id}.jpg`, 'img-classe')}
-    <span class="linha"><b style="font-size:1.2rem">${esc(c.nome)}</b><span class="espaco"></span>${fonteTag(c.fonte)}</span>
-    <small>${esc(c.lema)}</small>
+  const cartao = (attrs, c, marcado, tag, img = '') => `<button class="cartao" data-acao="cri-classe" ${attrs} aria-pressed="${marcado}">
+    ${img}
+    <span class="linha"><b style="font-size:1.2rem">${esc(c.nome)}</b><span class="espaco"></span>${tag}</span>
+    <small>${esc((c.lema || '').slice(0, 220))}</small>
     <small class="dossie-txt">PV ${c.pv[0]}+VIG · ${r.opcionais.determinacao || r.opcionais.patentes ? `PD ${c.pd[0]}+PRE` : `PE ${c.pe[0]}+PRE · SAN ${c.san[0]}`}</small>
     <small class="dossie-txt">${c.porEstagio ? 'A cada estágio' : 'A cada NEX'}: +${c.pv[1]}${c.porEstagio ? '' : '+VIG'} PV${r.opcionais.determinacao || r.opcionais.patentes ? `, +${c.pd[1]}${c.porEstagio ? '' : '+PRE'} PD` : `, +${c.pe[1]}${c.porEstagio ? '' : '+PRE'} PE, +${c.san[1]} SAN`}</small>
     <small>Perícias: ${c.pericias.fixas.map(g => g.map(x => PERICIA[x].nome).join(' ou ')).concat(`${c.pericias.livres} + Int à escolha`).join('; ')}.</small>
     <small>${esc(c.proficiencias.join(', '))}.</small>
-  </button>`).join('')}</div>
+  </button>`;
+  const doLivro = noLivro('Classe').map(h => [h, limparClasse(paraFicha(h).item)]).filter(([, c]) => c);
+  return `<div class="cartoes" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">${lista.map(([id, c]) => cartao(`data-id="${id}"`, c, f.classe === id && !classeNova(f), fonteTag(c.fonte), imagemOpcional(`assets/imagens/classe-${id}.jpg`, 'img-classe'))).join('')}
+    ${doLivro.map(([h, c]) => cartao(`data-id="${c.base}" data-hb="${esc(h.id)}"`, classeDo({ classe: c.base, classePropria: c }), classeNova(f)?.hb === h.id, TAG_LIVRO)).join('')}</div>
+  ${classeNova(f) ? `<div class="painel" style="margin-top:12px"><h3 class="titulo-vermelho">${esc(classeNova(f).nome)}</h3><p>Segue a progressão de ${esc(CLASSES[f.classe].nome)}. Habilidades: ${classeNova(f).habilidades.filter(h => h.nome).map(h => `${esc(h.nome)} (NEX ${NEX[h.nivel - 1]}%)`).join(' · ') || 'nenhuma'}.</p></div>` : ''}
   ${f.classe === 'sobrevivente' ? `<div class="painel" style="margin-top:12px"><h3 class="titulo-vermelho">Sobrevivente</h3><p>Começa no <b>estágio 1</b> com NEX 0% e sobe um estágio por missão. Limite de PE sempre 1. Escolhe 1 item de categoria I e itens de categoria 0 compatíveis com a origem (não usa patente).</p><p class="apagado">Se for recrutado pela Ordem (Treinamento Especial), vira NEX 5% de outra classe. Combatente: ${esc(TREINAMENTO_ESPECIAL.combatente)} Especialista: ${esc(TREINAMENTO_ESPECIAL.especialista)} Ocultista: ${esc(TREINAMENTO_ESPECIAL.ocultista)}</p></div>` : ''}`;
 }
 
 function passoPericias(r) {
-  const f = r.ficha, cls = CLASSES[f.classe];
+  const f = r.ficha, cls = classeDo(f);
   const s = periciasDoRascunho(r);
   const fixas = cls.pericias.fixas.map((g, i) => g.length === 1 ? `<span class="etiqueta">${PERICIA[g[0]].nome} (classe)</span>` : `<label class="campo"><span>Classe: escolha uma</span><select data-cri-fixa="${i}">${['<option value="">Escolha…</option>', ...g.map(x => `<option value="${x}" ${r.fixas[i] === x ? 'selected' : ''}>${PERICIA[x].nome}</option>`)].join('')}</select></label>`).join('');
   return `<div class="painel"><div class="linha">${fixas}</div>
@@ -259,7 +274,7 @@ function passoPericias(r) {
 function passoRevisao(r) {
   const f = aplicarNaFicha(structuredClone(r));
   const d = derivar(f);
-  const cls = CLASSES[f.classe];
+  const cls = classeDaFicha(f);
   const nivel = f.classe === 'mundano' ? '<p>NEX inicial 0%</p>' : f.classe === 'sobrevivente'
     ? `<label class="campo"><span>Estágio inicial</span><select data-cri-num="estagio">${[1, 2, 3, 4, 5].map(n => `<option value="${n}" ${r.ficha.estagio === n ? 'selected' : ''}>Estágio ${n}</option>`).join('')}</select></label>`
     : r.opcionais.patentes ? `<label class="campo"><span>Pontos de prestígio (patente)</span><input type="number" min="0" max="999" data-cri-num="pp" id="cri-pp" value="${r.ficha.pp}"></label>`
@@ -301,8 +316,10 @@ export function acoesCriador(ctx) {
       f.atributos[id] = novo; att();
     },
     'cri-preview-origem': el => abrirOrigem(el.dataset.id, true),
-    'cri-origem': el => { if (typeof document !== 'undefined') fecharModal(); r().ficha.origem = el.dataset.id; r().ficha.beneficiosOrigem = []; r().origemLivres = ['', '']; att(); },
-    'cri-classe': el => { const x = r(); x.ficha.classe = el.dataset.id; x.ficha.trilha = ''; x.fixas = {}; if (problemasDoPasso(x, 3).some(t => t.startsWith('Você usou'))) { x.ficha.atributos = Object.fromEntries(ATRIBUTOS.map(a => [a.id, baseAtributo(x, a.id)])); ctx.avisar('Atributos ajustados ao orçamento da classe.'); } att(); },
+    'cri-origem': el => { if (typeof document !== 'undefined') fecharModal(); const x = r().ficha, h = el.dataset.hb && noLivro('Origem').find(y => y.id === el.dataset.hb), item = h && paraFicha(h).item; x.origem = el.dataset.id;
+      if (item || x.origemPropria.hb) { x.origemPropria = item || novaFicha().origemPropria; delete x.imagensHabilidade.origem; if (h?.imagem) x.imagensHabilidade.origem = h.imagem; }
+      x.beneficiosOrigem = []; r().origemLivres = ['', '']; att(); },
+    'cri-classe': el => { const x = r(); const h = el.dataset.hb && noLivro('Classe').find(y => y.id === el.dataset.hb); x.ficha.classe = el.dataset.id; x.ficha.classePropria = h ? limparClasse(paraFicha(h).item) : undefined; x.ficha.trilha = ''; x.fixas = {}; if (problemasDoPasso(x, 3).some(t => t.startsWith('Você usou'))) { x.ficha.atributos = Object.fromEntries(ATRIBUTOS.map(a => [a.id, baseAtributo(x, a.id)])); ctx.avisar('Atributos ajustados ao orçamento da classe.'); } att(); },
     'cri-pericia': el => {
       const x = r(), id = el.dataset.id, s = periciasDoRascunho(x);
       if (x.livres.includes(id)) x.livres = x.livres.filter(p => p !== id);

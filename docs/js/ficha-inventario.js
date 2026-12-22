@@ -1,21 +1,21 @@
 // Aba INVENTÁRIO: itens, proteções, modificações e maldições, componentes e acessórios.
-import { temPassivo, textoMecanica } from './mecanica.js?v=0.61';
-import { botoesMecanica } from './ficha-mecanica.js?v=0.61';
-import { carregarModelosItens, salvarModelosItens } from './armazenamento.js?v=0.61';
-import { registrarMaldições, AMALDICOADOS, CONJURACAO, PROTECAO_ELEMENTAL, ELEMENTOS_MALDICAO, passivoAmaldicoado } from './amaldicoados.js?v=0.61';
-import { derivar, normalizar, ehSobrevivente, temOpcional, TIPOS_EFEITO_ITEM, quantidadeMaldicoes, categoriaEquipamento } from './regras.js?v=0.61';
-import { sofrerDano } from './combate.js?v=0.61';
-import { ATRIBUTOS, PERICIAS, PERICIA, CIRCULOS, ITENS_CATALOGO, ITEM_INFO, PATENTES, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, MODIFICACOES, MODIFICACAO } from './catalogo.js?v=0.61';
-import { modificacoesDoLivro, textoModificacao, trocarModificacao } from './homebrew.js?v=0.61';
-import { modsDe, serveEm } from './modificacao.js?v=0.61';
-import { MOD_ACESSORIOS, moverPacoteParaReserva, PASSIVOS_ITENS } from './equipamentos.js?v=0.61';
-import { esc, comSinal, romano, sigilo, semAcento, uid } from './util.js?v=0.61';
+import { temPassivo, textoMecanica } from './mecanica.js?v=0.62';
+import { botoesMecanica } from './ficha-mecanica.js?v=0.62';
+import { carregarModelosItens, salvarModelosItens } from './armazenamento.js?v=0.62';
+import { registrarMaldições, AMALDICOADOS, CONJURACAO, PROTECAO_ELEMENTAL, ELEMENTOS_MALDICAO, passivoAmaldicoado } from './amaldicoados.js?v=0.62';
+import { derivar, normalizar, ehSobrevivente, temOpcional, TIPOS_EFEITO_ITEM, quantidadeMaldicoes, categoriaEquipamento } from './regras.js?v=0.62';
+import { sofrerDano } from './combate.js?v=0.62';
+import { ATRIBUTOS, PERICIAS, PERICIA, CIRCULOS, ITENS_CATALOGO, ITEM_INFO, PATENTES, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, MODIFICACOES, MODIFICACAO } from './catalogo.js?v=0.62';
+import { modificacoesDoLivro, textoModificacao, trocarModificacao } from './homebrew.js?v=0.62';
+import { modsDe, serveEm } from './modificacao.js?v=0.62';
+import { MOD_ACESSORIOS, moverPacoteParaReserva, PASSIVOS_ITENS } from './equipamentos.js?v=0.62';
+import { esc, comSinal, romano, sigilo, semAcento, uid } from './util.js?v=0.62';
 
 
-import { rolarTesteUI, abrirModal, fecharModal } from './rolagem.js?v=0.61';
-import { NOME_EL, descreverPassivo } from './ficha-combate.js?v=0.61';
-import { ELEM, alfa, cat, miniatura, campoImagem, fonteTag, janelaEscolha } from './ficha-base.js?v=0.61';
-import { acoesFicha } from './fichaUI.js?v=0.61';
+import { rolarTesteUI, abrirModal, fecharModal } from './rolagem.js?v=0.62';
+import { NOME_EL, descreverPassivo } from './ficha-combate.js?v=0.62';
+import { ELEM, alfa, cat, miniatura, campoImagem, fonteTag, janelaEscolha } from './ficha-base.js?v=0.62';
+import { acoesFicha } from './fichaUI.js?v=0.62';
 
 // ---------- Modificar e Amaldiçoar (cartões que abrem janelas; a ficha recalcula categoria, espaços e carga) ----------
 export const MALDICOES_ACESSORIO = Object.keys(AMALDICOADOS).filter(n => n.startsWith('Acessório amaldiçoado: '));
@@ -232,6 +232,10 @@ export function abaInventario(f, d) {
   </section>`;
 }
 // Ações (botões data-acao) da aba
+export function novoDoCatalogo(it) {
+  const incerto = it.categoria == null;
+  return { uid: uid(), mods: [], efeitos: [], nome: it.nome, categoria: incerto ? 0 : it.categoria, espacos: incerto ? 1 : it.espacos, qtd: 1, nota: incerto ? (it.notaCategoria || `Categoria e espaços: confira no livro (SaH p. ${it.pagina}).`) : '' };
+}
 export function acoesInventario(ctx, h) {
   const { f, salvar, quem } = h;
   return {
@@ -295,8 +299,7 @@ export function acoesInventario(ctx, h) {
     },
         'add-item-catalogo': el => {
       const ficha = f(); const it = ITENS_CATALOGO[Number(el.dataset.i)]; if (!it) return;
-      const incerto = it.categoria == null;
-      const novo = { uid: uid(), mods: [], efeitos: [], nome: it.nome, categoria: incerto ? 0 : it.categoria, espacos: incerto ? 1 : it.espacos, qtd: 1, nota: incerto ? (it.notaCategoria || `Categoria e espaços: confira no livro (SaH p. ${it.pagina}).`) : '' };
+      const novo = novoDoCatalogo(it);
       if (PASSIVOS_ITENS[it.nome]) novo.ativo = true;              // entra equipado: o efeito já vale
       if (['Utensílio', 'Vestimenta'].includes(it.nome)) novo.escrito = true;
       ficha.itens.push(novo);

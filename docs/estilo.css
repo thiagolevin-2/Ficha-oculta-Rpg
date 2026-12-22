@@ -1076,6 +1076,10 @@ button.roda-circulo:focus-visible { outline: 3px solid var(--vela); outline-offs
 .feed-quem { font: 600 .78rem var(--fonte-ui); color: var(--elemento-cor, var(--sangue)); }
 .feed-titulo { font-size: .88rem; }
 .feed-total { font: 700 1.2rem var(--fonte-titulo); }
+.sua-vez { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); z-index: 45; width: min(520px, calc(100vw - 24px)); display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--painel); border: 2px solid var(--sangue); border-radius: var(--raio); box-shadow: var(--sombra); }
+.sua-vez > div { flex: 1; min-width: 0; }
+.sua-vez small { display: block; }
+@media print { .sua-vez, .painel-mesa { display: none !important; } }
 .painel-mesa { position: fixed; right: 14px; bottom: 70px; z-index: 40; width: min(360px, calc(100vw - 28px)); max-height: 75vh; overflow: auto; background: var(--painel); border: 1px solid var(--linha-forte); border-radius: var(--raio); padding: 12px 14px; box-shadow: var(--sombra); }
 .ini-mesa { list-style: none; margin: 4px 0 10px; padding: 0; display: grid; gap: 3px; }
 .ini-mesa li { padding: 4px 8px; border-radius: 4px; background: var(--campo); font-size: .9rem; }
@@ -1220,6 +1224,20 @@ button.caixa-ritual:focus-visible { outline: 2px solid var(--vela); outline-offs
 html {scroll-padding:130px 0 84px}
 :root[data-tema] .rodape {padding-bottom:88px}
 @media print {.ficha-fixa,.ficha-alertas {display:none!important}}
+/* v0.62 — a ficha inteira no papel (imprimirFicha) */
+#impressao {display:none}
+@media print {
+ body.imprimindo > :not(#impressao) {display:none!important}
+ body.imprimindo #impressao {display:block}
+ #impressao .aba-impressa > h2 {margin:18px 0 8px;padding-bottom:4px;border-bottom:2px solid #333;break-after:avoid}
+ #impressao .pericias-grade {grid-template-columns:1fr 1fr;gap:2px 14px}
+ #impressao .pericia-grau {font-size:12px;padding:0 2px}
+ #impressao .pericia-linha {grid-template-columns:minmax(0,1fr) 112px auto;gap:6px;padding:2px 6px;break-inside:avoid}
+ #impressao :is(.pericia-cabeca,.pericia-atr,.pericia-linha > span:has(.pericia-outros)) {display:none}
+ #impressao .pericia-rolar {grid-column:auto;flex-wrap:nowrap;justify-content:flex-end}
+ #impressao .painel {padding:10px 12px;margin-top:8px}
+ #impressao .texto-impresso {white-space:pre-wrap;overflow-wrap:anywhere}
+}
 
 /* v0.50 — celular: topo em uma linha, abas em grade, partes recolhidas e botões maiores. Fora daqui nada muda no computador. */
 @media not all and (max-width:820px) {:root[data-tema] .so-celular {display:none!important}}

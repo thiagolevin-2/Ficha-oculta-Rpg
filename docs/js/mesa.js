@@ -8,10 +8,12 @@
 //                      mostrar {item: nome, descricao, imagem, homebrew (se o mestre marcar)} (o botão "Mostrar aos jogadores": sem números da ficha)
 //                      livro {homebrews} (o Livro de homebrews, só se o mestre compartilhar)
 //                      grupo {grupo: resumo dos outros agentes, só se o mestre ligar}
-//   comandos (cmd):    dano (tipo 'pv' | 'mental') · cura (recurso 'pv' | 'pe' | 'san' | 'pd') · condicao (+ ou −)
+//                      na iniciativa, a linha de quem recebe leva voce: true (aviso de "Sua vez")
+//   comandos (cmd):    dano (tipo 'pv' | 'mental') · cura (recurso 'pv' | 'pe' | 'san' | 'pd') · condicoes {lista} · recursos {recursos}
+//                      propria {homebrew, tirar} (condição de homebrew) · item {lista, item | homebrew, qtd} (entrega no inventário)
 
-import { normalizarHomebrew } from './homebrew.js?v=0.61';
-import { avisar, inteiro, uid } from './util.js?v=0.61';
+import { normalizarHomebrew } from './homebrew.js?v=0.62';
+import { avisar, inteiro, uid } from './util.js?v=0.62';
 
 const PEERJS = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const PREFIXO = 'fichaoculta-mesa-';
@@ -35,6 +37,10 @@ export const mesa = {
 let peer = null, conn = null, tentativa = null;
 const conns = new Map();
 let aoMudar = () => {}, aoComando = () => {}, aoMostrar = () => {}, aoReceber = () => {};
+let aoSerSuaVez = () => {}, aoVoltar = () => {};
+export const quandoSuaVez = fn => { aoSerSuaVez = fn; };
+export const quandoJogadorVoltar = fn => { aoVoltar = fn; };
+export const ehSuaVez = (i = mesa.iniciativa) => !!(mesa.papel === 'jogador' && i?.ativo && i.ordem[i.vez]?.voce);
 export const quandoReceberHomebrew = fn => { aoReceber = fn; };
 export const quandoMostrar = fn => { aoMostrar = fn; };
 export const quandoMesaMudar = fn => { aoMudar = fn; };
@@ -60,6 +66,8 @@ export function itemMostrado(x) {
 // Tudo que chega de outro navegador passa por aqui: só os campos conhecidos, número como número e texto com tamanho limitado
 const texto = (v, m) => (typeof v === 'string' ? v : '').slice(0, m);
 const recurso = v => (v == null ? null : inteiro(v, -9999, 99999, 0));
+// condições de homebrew da ficha: só o nome e de qual homebrew do livro vieram
+const comProprias = l => { const x = (Array.isArray(l) ? l : []).filter(m => typeof m?.nome === 'string' && m.nome).slice(0, 40).map(m => ({ hb: texto(m.hb, 60), nome: texto(m.nome, 80) })); return x.length ? { proprias: x } : {}; };
 export function resumoRecebido(r) {
   return {
     id: texto(r?.id, 60), nome: texto(r?.nome, 80) || 'Agente', classe: texto(r?.classe, 20), nex: inteiro(r?.nex, 0, 99, 0),
@@ -67,6 +75,7 @@ export function resumoRecebido(r) {
     pd: recurso(r?.pd), pdMax: recurso(r?.pdMax), pe: recurso(r?.pe), peMax: recurso(r?.peMax), san: recurso(r?.san), sanMax: recurso(r?.sanMax),
     acesso: ['consulta', 'editar'].includes(r?.acesso) ? r.acesso : '', defesa: inteiro(r?.defesa, -99, 999, 0),
     condicoes: (Array.isArray(r?.condicoes) ? r.condicoes : []).filter(c => typeof c === 'string').slice(0, 40).map(c => c.slice(0, 30)),
+    ...comProprias(r?.proprias),
   };
 }
 export function rolagemRecebida(x) {
@@ -76,7 +85,7 @@ export function rolagemRecebida(x) {
 export function iniciativaRecebida(i) {
   if (!i || typeof i !== 'object') return null;
   return { rodada: inteiro(i.rodada, 0, 9999, 1), ativo: !!i.ativo, vez: inteiro(i.vez, 0, 999, 0), encontro: texto(i.encontro, 100),
-    ordem: (Array.isArray(i.ordem) ? i.ordem : []).slice(0, 100).map(p => ({ nome: texto(p?.nome, 80) || '?', tipo: texto(p?.tipo, 12), ...(p?.pvMax == null ? {} : { pv: recurso(p.pv), pvMax: recurso(p.pvMax) }) })) };
+    ordem: (Array.isArray(i.ordem) ? i.ordem : []).slice(0, 100).map(p => ({ nome: texto(p?.nome, 80) || '?', tipo: texto(p?.tipo, 12), ...(p?.pvMax == null ? {} : { pv: recurso(p.pv), pvMax: recurso(p.pvMax) }), ...(p?.voce === true ? { voce: true } : {}) })) };
 }
 export function gerarCodigo(rand = Math.random) {
   let s = ''; for (let i = 0; i < 4; i++) s += LETRAS[Math.floor(rand() * LETRAS.length)];
@@ -97,7 +106,7 @@ export function resumoFicha(f, d) {
     pd: d.pd ? d.atual.pd : null, pdMax: d.pd ? d.pdMax : null,
     pe: d.pd ? null : d.atual.pe, peMax: d.pd ? null : d.pe,
     san: d.pd ? null : d.atual.san, sanMax: d.pd ? null : d.san,
-    acesso: acessoDoMestre(f, mesa.codigo), defesa: d.defesa, condicoes: [...(f.condicoes || [])],
+    acesso: acessoDoMestre(f, mesa.codigo), defesa: d.defesa, condicoes: [...(f.condicoes || [])], ...comProprias((f.marcadores || []).filter(m => m.homebrew)),
   };
 }
 // Rolagem no formato do feed (sem nada da ficha além do resultado)
@@ -106,12 +115,13 @@ export function itemDoFeed(item, quem = '') {
   return { quem: item.quem || quem, titulo: item.titulo || 'Rolagem', total: item.total, critico: !!item.critico, texto: txt, quando: Date.now() };
 }
 // Ordem de iniciativa pública: nomes e de quem é a vez. Os PV das ameaças só vão se o mestre ligar.
-export function iniciativaPublica(combate, vida = mesa.exibir.vida) {
+// para: o jogador que vai receber. A linha dele leva voce: true, para o aviso de "Sua vez".
+export function iniciativaPublica(combate, vida = mesa.exibir.vida, para = '') {
   if (!combate) return null;
-  return { rodada: combate.rodada, ativo: !!combate.ativo, vez: combate.vez, encontro: combate.encontro?.nome || '', ordem: combate.participantes.map(p => ({ nome: p.nome, tipo: p.tipo, ...(vida && ['ameaca', 'npc'].includes(p.tipo) ? { pv: Math.max(0, p.pv), pvMax: p.pvMax } : {}) })) };
+  return { rodada: combate.rodada, ativo: !!combate.ativo, vez: combate.vez, encontro: combate.encontro?.nome || '', ordem: combate.participantes.map(p => ({ nome: p.nome, tipo: p.tipo, ...(vida && ['ameaca', 'npc'].includes(p.tipo) ? { pv: Math.max(0, p.pv), pvMax: p.pvMax } : {}), ...(para && p.tipo === 'jogador' && p.ref === para ? { voce: true } : {}) })) };
 }
 // O que um jogador vê dos outros: só recursos e condições (nem Defesa, nem id da ficha)
-export const resumoDoGrupo = j => { const { nome, classe, nex, pv, pvMax, pd, pdMax, pe, peMax, san, sanMax, condicoes } = j; return { nome, classe, nex, pv, pvMax, pd, pdMax, pe, peMax, san, sanMax, condicoes }; };
+export const resumoDoGrupo = j => { const { nome, classe, nex, pv, pvMax, pd, pdMax, pe, peMax, san, sanMax, condicoes, proprias } = j; return { nome, classe, nex, pv, pvMax, pd, pdMax, pe, peMax, san, sanMax, condicoes, ...(proprias ? { proprias } : {}) }; };
 export const grupoPara = peerId => mesa.exibir.grupo ? Object.entries(mesa.jogadores).filter(([id, j]) => id !== peerId && j.online).map(([, j]) => resumoDoGrupo(j)) : [];
 const enviarGrupo = () => { for (const [id, c] of conns) enviar(c, { t: 'grupo', grupo: grupoPara(id) }); };
 export function exibirAosJogadores({ vida, grupo }) {
@@ -177,14 +187,20 @@ export async function abrirMesa({ novoCodigo = false, quieto = false } = {}) {
   });
   peer.on('disconnected', () => { if (mesa.papel === 'mestre' && peer && !peer.destroyed) peer.reconnect(); });
   peer.on('connection', c => {
-    c.on('open', () => { conns.set(c.peer, c); enviar(c, { t: 'boasvindas', codigo: mesa.codigo, iniciativa: mesa.iniciativa, feed: mesa.feed.slice(0, 30), mostrados: mesa.mostrados.slice(0, 3) }); if (livroAberto.length) enviar(c, { t: 'livro', homebrews: livroAberto }); if (mesa.exibir.grupo) enviarGrupo(); mudou(); });
+    c.on('open', () => { conns.set(c.peer, c); enviar(c, { t: 'boasvindas', codigo: mesa.codigo, iniciativa: iniciativaPublica(combateAgora, undefined, c.peer), feed: mesa.feed.slice(0, 30), mostrados: mesa.mostrados.slice(0, 3) }); if (livroAberto.length) enviar(c, { t: 'livro', homebrews: livroAberto }); if (mesa.exibir.grupo) enviarGrupo(); mudou(); });
     c.on('data', m => receberDoJogador(c, m));
-    c.on('close', () => { conns.delete(c.peer); if (mesa.jogadores[c.peer]) mesa.jogadores[c.peer].online = false; if (mesa.exibir.grupo) enviarGrupo(); mudou(); });
+    c.on('close', () => { conns.delete(c.peer); if (mesa.jogadores[c.peer]) mesa.jogadores[c.peer].online = false; juntarVoltas(); if (mesa.exibir.grupo) enviarGrupo(); mudou(); });
   });
+}
+function juntarVoltas() {
+  for (const [velho, j] of Object.entries(mesa.jogadores)) {
+    const novo = !j.online && j.id && Object.keys(mesa.jogadores).find(k => k !== velho && mesa.jogadores[k].online && mesa.jogadores[k].id === j.id);
+    if (novo) { delete mesa.jogadores[velho]; try { aoVoltar(velho, novo); } catch (e) { console.error(e); } }
+  }
 }
 export function receberDoJogador(c, m) {
   if (!m || typeof m !== 'object') return;
-  if (m.t === 'ficha' && m.resumo) { mesa.jogadores[c.peer] = { ...resumoRecebido(m.resumo), peer: c.peer, online: true }; if (mesa.exibir.grupo) enviarGrupo(); }
+  if (m.t === 'ficha' && m.resumo) { mesa.jogadores[c.peer] = { ...resumoRecebido(m.resumo), peer: c.peer, online: true }; juntarVoltas(); if (mesa.exibir.grupo) enviarGrupo(); }
   else if (m.t === 'rolagem' && m.item) { const item = { ...rolagemRecebida(m.item), quando: Date.now() }; noFeed(item); paraTodos({ t: 'rolagem', item }); }
   else if (m.t === 'homebrew' && m.homebrew && typeof m.homebrew === 'object') {
     const r = { id: uid(), quem: mesa.jogadores[c.peer]?.nome || 'Jogador', homebrew: { ...normalizarHomebrew(m.homebrew), secreto: false } };
@@ -193,9 +209,10 @@ export function receberDoJogador(c, m) {
   }
   mudou();
 }
+let combateAgora = null;
 export function publicarIniciativa(combate) {
-  mesa.iniciativa = iniciativaPublica(combate);
-  if (mesa.papel === 'mestre') paraTodos({ t: 'iniciativa', iniciativa: mesa.iniciativa });
+  combateAgora = combate; mesa.iniciativa = iniciativaPublica(combate);
+  if (mesa.papel === 'mestre') for (const [id, c] of conns) enviar(c, { t: 'iniciativa', iniciativa: iniciativaPublica(combate, undefined, id) });
 }
 // O mestre mostra um NPC/ameaça: só nome, imagem e descrição. Devolve quantos jogadores receberam.
 export function mostrarAosJogadores(x) {
@@ -244,6 +261,7 @@ let pedirFicha = () => {};
 export const quandoPedirFicha = fn => { pedirFicha = fn; }; // o app manda o resumo da ficha ao conectar
 export function receberDoMestre(m) {
   if (!m || typeof m !== 'object') return;
+  const antes = ehSuaVez() ? mesa.iniciativa.rodada : null;
   if (m.t === 'boasvindas') { mesa.iniciativa = iniciativaRecebida(m.iniciativa); mesa.feed = (Array.isArray(m.feed) ? m.feed : []).slice(0, 60).map(rolagemRecebida); mesa.mostrados = (Array.isArray(m.mostrados) ? m.mostrados : []).slice(0, 8).map(itemMostrado); }
   else if (m.t === 'mostrar' && m.item) { const item = itemMostrado(m.item); mesa.mostrados = [item, ...mesa.mostrados].slice(0, 8); try { aoMostrar(item); } catch (e) { console.error(e); } }
   else if (m.t === 'livro') mesa.livro = (Array.isArray(m.homebrews) ? m.homebrews : []).slice(0, 500).map(normalizarHomebrew);
@@ -251,6 +269,7 @@ export function receberDoMestre(m) {
   else if (m.t === 'iniciativa') mesa.iniciativa = iniciativaRecebida(m.iniciativa);
   else if (m.t === 'rolagem' && m.item) noFeed(rolagemRecebida(m.item));
   else if (m.t === 'cmd') { try { aoComando(m); } catch (e) { console.error(e); } }
+  if (ehSuaVez() && antes !== mesa.iniciativa.rodada) { try { aoSerSuaVez(); } catch (e) { console.error(e); } }
   mudou();
 }
 export function enviarHomebrew(homebrew) { if (mesa.papel !== 'jogador' || mesa.status !== 'conectada') return false; enviar(conn, { t: 'homebrew', homebrew }); return true; }

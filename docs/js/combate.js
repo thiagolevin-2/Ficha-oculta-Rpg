@@ -191,11 +191,32 @@ export function resolverCondicoesDoTurno(ficha, calcular, rolarDado = dado, test
   return avisos;
 }
 
+// ═══════════ rituais sustentados ═══════════
+// 1 PE no começo de cada turno, e só um por vez (dois com o poder Fluxo de Poder). Nada termina sozinho pelo turno: quem joga decide.
+export function pararSustentado(ficha, uid) {
+  ficha.sustentados = (ficha.sustentados || []).filter(r => r.uid !== uid);
+  ficha.efeitos = ficha.efeitos.filter(e => e.mec !== uid);
+}
+// Marca como pago neste turno (e põe na lista). Devolve os nomes dos que terminaram para este caber
+export function manterSustentado(ficha, uid, nome) {
+  const l = ficha.sustentados || [], ja = l.find(r => r.uid === uid);
+  if (ja) { ja.pago = true; return []; }
+  const cabem = ficha.poderes.some(p => p.id === 'fluxo-de-poder') ? 2 : 1, saem = l.slice(0, Math.max(0, l.length - cabem + 1));
+  for (const r of saem) pararSustentado(ficha, r.uid);
+  ficha.sustentados = [...ficha.sustentados || [], { uid, nome, pago: true }];
+  return saem.map(r => r.nome);
+}
+export function lembreteSustentados(ficha, d) {
+  const l = (ficha.sustentados || []).filter(r => !r.pago);
+  return l.length ? `Pague ${1 + d.custoCondicao} ${d.pd ? 'PD' : 'PE'} para sustentar, ou pare: ${l.map(r => r.nome).join(', ')}.` : '';
+}
+
 // ═══════════ turnos ═══════════
 export function iniciarTurno(ficha) {
   ficha.gastoTurno = 0;
   ficha.numTurno = (ficha.numTurno || 0) + 1; // separa os gastos de PE por turno
   ficha.efeitos = ficha.efeitos.filter(efeito => efeito.dura !== 'rodada');
+  for (const r of ficha.sustentados || []) r.pago = false;
   zerarUsos(ficha, 'rodada');
 }
 
@@ -213,7 +234,7 @@ export function encerrarTurno(ficha) {
 
 export function fimDeCena(ficha) {
   zerarUsos(ficha, 'rodada'); zerarUsos(ficha, 'cena');
-  ficha.efeitos = [];
+  ficha.efeitos = []; ficha.sustentados = [];
   const permanentes = new Set(['doente', 'petrificado', 'envenenado', 'asfixiado', 'inconsciente', 'morrendo', 'enlouquecendo']);
   ficha.condicoes = ficha.condicoes.filter(c => permanentes.has(c) && !ficha.prazosCondicao?.[c]);
   ficha.prazosCondicao = {};
@@ -260,5 +281,5 @@ export function desfazerVirada(ficha, reg) {
     const v = ['gastoTurno', 'numTurno'].includes(k) ? reg.antes[k] : reverter(reg.antes[k], reg.depois[k], ficha[k], k === 'recursos' ? reg.cheio : undefined);
     if (v === undefined) delete ficha[k]; else ficha[k] = structuredClone(v);
   }
-}import { zerarUsos } from './mecanica.js?v=0.61';
+}import { zerarUsos } from './mecanica.js?v=0.62';
 

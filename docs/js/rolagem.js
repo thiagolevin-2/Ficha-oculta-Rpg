@@ -1,9 +1,9 @@
 // rolagem.js — rolar testes, ataques e dano; mostrar o resultado; guardar o histórico.
 // Os dados 3D (do Arcana) só MOSTRAM um resultado já sorteado: a animação não decide nada.
-import { rolarTeste, rolar, media, comSinal } from './combate.js?v=0.61';
-import { animateDice, diceAnimationsEnabled, setDiceAnimations, diceFromValues } from './dados3d.js?v=0.61';
-import { carregarRolagens, salvarRolagens } from './armazenamento.js?v=0.61';
-import { esc, avisar } from './util.js?v=0.61';
+import { rolarTeste, rolar, media, comSinal } from './combate.js?v=0.62';
+import { animateDice, diceAnimationsEnabled, setDiceAnimations, diceFromValues } from './dados3d.js?v=0.62';
+import { carregarRolagens, salvarRolagens } from './armazenamento.js?v=0.62';
+import { esc, avisar } from './util.js?v=0.62';
 let historico = carregarRolagens();
 // modificadores da PRÓXIMA rolagem (bandeja): dados a mais/menos e bônus fixo
 export const proxima = { dados: 0, bonus: 0, dt: '' };
@@ -90,8 +90,27 @@ export function vereditoTexto(item) {
 
 let raizModal = null;
 export const definirRaizModal = el => { raizModal = el; };
-export function fecharModal() { if (raizModal) raizModal.innerHTML = ''; document.body.style.overflow = ''; }
+// A tela é redesenhada ao salvar: guarda como achar de novo o botão que abriu a janela, não o botão
+let voltarPara = '';
+const comoAchar = el => (!el || el === document.body ? '' : el.id ? `#${CSS.escape(el.id)}` : el.tagName + [...el.attributes].filter(a => /^(data-|href$)/.test(a.name)).map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join(''));
+export function fecharModal() {
+  const aberta = raizModal?.firstChild; if (raizModal) raizModal.innerHTML = ''; document.body.style.overflow = '';
+  if (aberta) requestAnimationFrame(() => {
+    if (raizModal.firstChild || !voltarPara) return;
+    if (document.activeElement === document.body) document.querySelector(voltarPara)?.focus({ preventScroll: true });
+    voltarPara = '';
+  });
+}
+const FOCAVEIS = 'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"])';
+// Tab e Shift+Tab dão a volta dentro da janela aberta
+export function tabNaJanela(ev) {
+  const janela = raizModal?.querySelector('.modal'); if (!janela) return;
+  const l = [...janela.querySelectorAll(FOCAVEIS)].filter(e => e.getClientRects().length), fora = !janela.contains(document.activeElement);
+  if (!l.length || (!fora && document.activeElement !== (ev.shiftKey ? l[0] : l.at(-1)))) return;
+  ev.preventDefault(); (ev.shiftKey ? l.at(-1) : l[0]).focus();
+}
 export function abrirModal(titulo, corpo, rodape = '', largo = false) {
+  if (!raizModal.firstChild) voltarPara = comoAchar(document.activeElement) || voltarPara;
   raizModal.innerHTML = `<div class="fundo-modal" data-acao="fechar-modal-fundo"><section class="modal ${largo ? 'largo' : ''}" role="dialog" aria-modal="true" aria-label="${esc(titulo)}">
     <header><h2>${esc(titulo)}</h2><button class="icone-btn" data-acao="fechar-modal" aria-label="Fechar">✕</button></header>
     <div class="corpo-modal">${corpo}</div>${rodape ? `<footer>${rodape}</footer>` : ''}</section></div>`;

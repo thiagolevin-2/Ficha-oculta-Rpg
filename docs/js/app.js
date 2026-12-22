@@ -1,26 +1,27 @@
-import { registrarMaldições } from './amaldicoados.js?v=0.61';
-import { CONDICOES, LIVROS_DIGITALIZADOS, NOME_DO_SITE, MODOS, CLASSES, ORIGEM } from './catalogo.js?v=0.61';
-import { aplicarContaminacao } from './contaminacao.js?v=0.61';
-import { uid, ELEMENTOS_VISUAIS, aplicarElemento, aplicarAnimacoes, sistemaReduzMovimento, $, esc, avisar, htmlMantendoFoco, definir, inteiro, numero, baixarArquivo, escolherArquivo, imagemOpcional, sigilo, abertos } from './util.js?v=0.61';
-import { htmlEstiloDados, mudarEstiloDados, aplicarCorResultado } from './dados3d.js?v=0.61';
-import { normalizar, derivar, fotoDoEstado } from './regras.js?v=0.61';
-import { carregarFichas, fichasDeFora, salvarFichas, lerLixeira, salvarLixeira, LIMITE_FICHAS, carregarElemento, salvarElemento, carregarAnimacoes, salvarAnimacoes } from './armazenamento.js?v=0.61';
-import { telaCriador, novoRascunho, acoesCriador, campoCriador, problemasDoPasso } from './criador.js?v=0.61';
-import { telaFicha, acoesFicha, checksFicha, carregarTextos, filtrarRitualDesconhecido } from './fichaUI.js?v=0.61';
-import { telaMestre, acoesMestre, campoMestre, htmlFeed, sincronizarMestre } from './mestre.js?v=0.61';
-import { acoesBackup, avisoBackup, painelBackup } from './backup.js?v=0.61';
-import { mesa, quandoMesaMudar, quandoMostrar, quandoReceberHomebrew, quandoComando, quandoPedirFicha, enviarFicha, resumoFicha, acessoDoMestre, rolagemNaMesa, entrarMesa, sairDaMesa, voltarSeEstavaNaMesa, normalizarCodigo, abrirMesa, codigoGuardadoDoMestre, lerRecebidos } from './mesa.js?v=0.61';
-import { abrirPacote, telaLivro, TIPO_PACOTE } from './homebrew.js?v=0.61';
-import { abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.61';
-import { classeDaFicha } from './natureza.js?v=0.61';
-import { campoMecanica } from './ficha-mecanica.js?v=0.61';
-import { acoesCris, abrirCopia, TIPO_COPIA } from './cris.js?v=0.61';
-import { sofrerDano, recuperar, adicionarCondicao } from './combate.js?v=0.61';
-import { definirRaizModal, abrirModal, fecharModal, htmlHistorico, ouvintesRolagem, quandoMudar, limparHistorico, proxima, ultimaRolagem, resolverEfeitoRitual, rolarDanoUI, animacoesLigadas, ligarAnimacoes, danoMedioLigado, ligarDanoMedio } from './rolagem.js?v=0.61';
+import { registrarMaldições } from './amaldicoados.js?v=0.62';
+import { CONDICOES, LIVROS_DIGITALIZADOS, NOME_DO_SITE, MODOS, CLASSES, ORIGEM } from './catalogo.js?v=0.62';
+import { aplicarContaminacao } from './contaminacao.js?v=0.62';
+import { uid, ELEMENTOS_VISUAIS, aplicarElemento, aplicarAnimacoes, sistemaReduzMovimento, $, esc, avisar, htmlMantendoFoco, definir, inteiro, numero, baixarArquivo, escolherArquivo, imagemOpcional, sigilo, abertos } from './util.js?v=0.62';
+import { htmlEstiloDados, mudarEstiloDados, aplicarCorResultado } from './dados3d.js?v=0.62';
+import { normalizar, derivar, fotoDoEstado } from './regras.js?v=0.62';
+import { carregarFichas, fichasDeFora, salvarFichas, lerLixeira, salvarLixeira, LIMITE_FICHAS, carregarElemento, salvarElemento, carregarAnimacoes, salvarAnimacoes } from './armazenamento.js?v=0.62';
+import { telaCriador, novoRascunho, acoesCriador, campoCriador, problemasDoPasso } from './criador.js?v=0.62';
+import { telaFicha, acoesFicha, checksFicha, carregarTextos, filtrarRitualDesconhecido } from './fichaUI.js?v=0.62';
+import { telaMestre, acoesMestre, campoMestre, htmlFeed, sincronizarMestre } from './mestre.js?v=0.62';
+import { acoesBackup, avisoBackup, painelBackup } from './backup.js?v=0.62';
+import { mesa, ehSuaVez, quandoSuaVez, quandoMesaMudar, quandoMostrar, quandoReceberHomebrew, quandoComando, quandoPedirFicha, enviarFicha, resumoFicha, acessoDoMestre, rolagemNaMesa, entrarMesa, sairDaMesa, voltarSeEstavaNaMesa, normalizarCodigo, abrirMesa, codigoGuardadoDoMestre, lerRecebidos } from './mesa.js?v=0.62';
+import { receberItem } from './entrega.js?v=0.62';
+import { abrirPacote, condicaoPropria, escolherDoLivro, normalizarHomebrew, telaLivro, TIPO_PACOTE } from './homebrew.js?v=0.62';
+import { abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.62';
+import { classeDaFicha } from './natureza.js?v=0.62';
+import { campoMecanica } from './ficha-mecanica.js?v=0.62';
+import { acoesCris, abrirCopia, TIPO_COPIA } from './cris.js?v=0.62';
+import { sofrerDano, recuperar, adicionarCondicao, lembreteSustentados } from './combate.js?v=0.62';
+import { definirRaizModal, abrirModal, fecharModal, tabNaJanela, htmlHistorico, ouvintesRolagem, quandoMudar, limparHistorico, proxima, ultimaRolagem, resolverEfeitoRitual, rolarDanoUI, animacoesLigadas, ligarAnimacoes, danoMedioLigado, ligarDanoMedio } from './rolagem.js?v=0.62';
 // app.js — o "maestro": estado, rotas (#/…), desenhar a tela e distribuir os cliques.
 // Ciclo (igual ao Arcana): estado → render() → clique em [data-acao] → muda o estado → salva → render().
 
-export const VERSAO = '0.61';
+export const VERSAO = '0.62';
 const estado = {
   fichas: carregarFichas(),
   rota: { tela: 'inicio' },
@@ -40,7 +41,7 @@ let buscaLivroDigital = '';
 async function abrirLivroDigital(id, pagina=1) {
   if (!LIVROS_DIGITALIZADOS.some(v=>v.id===id)) return;
   try {
-    const resp = await fetch('dados/biblioteca/'+id+'.json?v=0.61', {cache:'no-cache'});
+    const resp = await fetch('dados/biblioteca/'+id+'.json?v=0.62', {cache:'no-cache'});
     if (!resp.ok) throw new Error('Não foi possível carregar esta transcrição.');
     livroDigital = await resp.json(); paginaDigital = Math.min(Math.max(1, Number(pagina)||1),livroDigital.paginas.length); buscaLivroDigital = '';
     render();
@@ -51,11 +52,11 @@ async function abrirLivroDigital(id, pagina=1) {
 }
 
 async function carregarSuplementos(){
-  try { const r=await fetch('dados/suplementos.json?v=0.61'); if(r.ok) SUPLEMENTOS=await r.json(); } catch(e){ console.warn('Suplementos não disponíveis',e); }
+  try { const r=await fetch('dados/suplementos.json?v=0.62'); if(r.ok) SUPLEMENTOS=await r.json(); } catch(e){ console.warn('Suplementos não disponíveis',e); }
 }
 async function carregarReferenciasSAH(){
   try {
-    const r = await fetch('dados/sah_referencias.json?v=0.61', {cache:'no-cache'});
+    const r = await fetch('dados/sah_referencias.json?v=0.62', {cache:'no-cache'});
     if(r.ok) SAH_REF = await r.json();
   } catch(e){ console.warn('Índice do Sobrevivendo ao Horror não disponível', e); }
 }
@@ -199,16 +200,25 @@ function painelMesa() {
     ${mesa.erro ? `<p class="aviso-ocr">${esc(mesa.erro)}</p>` : ''}
     ${ficha ? `<label class="campo" style="margin-bottom:8px"><span>Acesso do mestre nesta mesa</span><select data-mesa-permissao aria-label="Acesso do mestre nesta mesa">
       <option value="consulta" ${acessoDoMestre(ficha, mesa.codigo) === 'consulta' ? 'selected' : ''}>Consultar resumo e rolagens</option>
-      <option value="editar" ${acessoDoMestre(ficha, mesa.codigo) === 'editar' ? 'selected' : ''}>Editar recursos e condições</option>
+      <option value="editar" ${acessoDoMestre(ficha, mesa.codigo) === 'editar' ? 'selected' : ''}>Editar recursos e condições, e receber itens</option>
     </select></label>` : ''}
     <h4 class="titulo-vermelho" style="margin:6px 0 2px">${ini?.encontro ? `⚔ ${esc(ini.encontro)} · ` : ''}Iniciativa${ini ? ` · rodada ${esc(ini.rodada)}` : ''}</h4>
     ${ini?.ordem?.length ? `<ol class="ini-mesa">${ini.ordem.map((p, i) => `<li class="${ini.ativo && i === ini.vez ? 'vez' : ''}">${esc(p.nome)}${p.tipo === 'ameaca' ? ' <small class="apagado">ameaça</small>' : ''}${p.pvMax != null ? ` <small class="ini-vida">PV ${esc(p.pv)}/${esc(p.pvMax)}</small>` : ''}</li>`).join('')}</ol>` : '<p class="apagado">Sem combate agora.</p>'}
-    ${mesa.papel === 'jogador' && mesa.grupo.length ? `<h4 class="titulo-vermelho" style="margin:6px 0 2px">Grupo</h4><ul class="ini-mesa grupo-mesa">${mesa.grupo.map(g => `<li><b>${esc(g.nome)}</b> <small>PV ${esc(g.pv)}/${esc(g.pvMax)} · ${g.pd != null ? `PD ${esc(g.pd)}/${esc(g.pdMax)}` : `PE ${esc(g.pe)}/${esc(g.peMax)} · SAN ${esc(g.san)}/${esc(g.sanMax)}`}</small>${g.condicoes.length ? `<br><small class="apagado">${g.condicoes.map(id => esc(CONDICOES.find(c => c.id === id)?.nome || id)).join(' · ')}</small>` : ''}</li>`).join('')}</ul>` : ''}
+    ${mesa.papel === 'jogador' && mesa.grupo.length ? `<h4 class="titulo-vermelho" style="margin:6px 0 2px">Grupo</h4><ul class="ini-mesa grupo-mesa">${mesa.grupo.map(g => `<li><b>${esc(g.nome)}</b> <small>PV ${esc(g.pv)}/${esc(g.pvMax)} · ${g.pd != null ? `PD ${esc(g.pd)}/${esc(g.pdMax)}` : `PE ${esc(g.pe)}/${esc(g.peMax)} · SAN ${esc(g.san)}/${esc(g.sanMax)}`}</small>${g.condicoes.length || g.proprias ? `<br><small class="apagado">${[...g.condicoes.map(id => CONDICOES.find(c => c.id === id)?.nome || id), ...(g.proprias || []).map(m => m.nome)].map(esc).join(' · ')}</small>` : ''}</li>`).join('')}</ul>` : ''}
     ${mesa.mostrados?.length ? `<h4 class="titulo-vermelho" style="margin:6px 0 2px">O mestre mostrou</h4>${mesa.mostrados.map((x, i) => i === 0
       ? `<div class="mostrado">${x.imagem ? `<img src="${esc(x.imagem)}" alt="${esc(x.nome)}">` : ''}<b>${esc(x.nome)}</b>${x.descricao ? `<p>${esc(x.descricao)}</p>` : ''}${x.homebrew && mesa.papel === 'jogador' ? `<button class="btn pequeno" data-acao="hb-do-mestre" data-i="${i}">Pôr no meu livro</button>` : ''}</div>`
       : `<details class="mostrado-antigo"><summary>${esc(x.nome)}</summary>${x.imagem ? `<img src="${esc(x.imagem)}" alt="${esc(x.nome)}">` : ''}${x.descricao ? `<p>${esc(x.descricao)}</p>` : ''}${x.homebrew && mesa.papel === 'jogador' ? `<button class="btn pequeno" data-acao="hb-do-mestre" data-i="${i}">Pôr no meu livro</button>` : ''}</details>`).join('')}` : ''}
     <h4 class="titulo-vermelho" style="margin:6px 0 2px">Feed da mesa</h4>${htmlFeed(mesa.feed, { mestre: mesa.papel === 'mestre' })}
     <div class="linha fim" style="margin-top:8px">${mesa.papel === 'jogador' ? '<button class="btn pequeno perigo" data-acao="mesa-sair">Sair da mesa</button>' : '<a class="btn pequeno" href="#/mestre">Abrir a Área do Mestre</a>'}</div></aside>`;
+}
+// "Sua vez": fica na tela, mesmo com o painel da mesa fechado, até a pessoa fechar ou a vez passar
+let vezNaTela = false;
+function avisoSuaVez() {
+  if (!vezNaTela || !ehSuaVez()) return '';
+  const f = estado.fichas.find(x => x.id === mesa.fichaId); if (!f) return '';
+  const falta = lembreteSustentados(f, derivar(f)), naFicha = estado.rota?.tela === 'ficha' && estado.rota.id === f.id;
+  return `<aside class="sua-vez" aria-label="Sua vez"><div><b>Sua vez, ${esc(f.nome || 'Agente')}!</b> <small>rodada ${esc(mesa.iniciativa.rodada)}</small>${f.sustentados.length ? `<small>Sustentando: ${f.sustentados.map(r => esc(r.nome)).join(', ')}.${falta ? ' Pague ou pare na ficha.' : ''}</small>` : ''}</div>
+    ${naFicha ? '<button class="btn pequeno sangue" data-acao="vez-comecar">Começar o turno</button>' : `<a class="btn pequeno sangue" href="#/agente/${esc(f.id)}">Abrir a ficha</a>`}<button class="icone-btn" data-acao="vez-fechar" aria-label="Fechar o aviso">✕</button></aside>`;
 }
 // Comandos que o mestre manda para a ficha deste jogador
 function aplicarComandoDoMestre(cmd) {
@@ -226,6 +236,15 @@ function aplicarComandoDoMestre(cmd) {
     msg = alterados.map(k => `${k.toUpperCase()} = ${f.recursos[k]}`).join(' · ');
   }
   else if (cmd.acao === 'condicoes' && Array.isArray(cmd.lista)) { f.condicoes = []; for (const c of cmd.lista.slice(0, 40)) if (typeof c === 'string') adicionarCondicao(f, c); msg = cmd.lista.length ? 'condições atualizadas' : 'condições removidas'; }
+  else if (cmd.acao === 'propria' && cmd.homebrew && typeof cmd.homebrew === 'object') {
+    const h = normalizarHomebrew(cmd.homebrew); if (h.tipo !== 'Condição' || !h.dados) return;
+    const erro = condicaoPropria(f, h, cmd.tirar !== true); if (erro) return avisar(erro, true);
+    msg = cmd.tirar === true ? `${h.nome} removida` : h.nome;
+  }
+  else if (cmd.acao === 'item') {
+    const r = receberItem(f, cmd); if (!r) return; if (r.erro) return avisar(`O mestre tentou entregar um item, mas ${r.erro}`, true);
+    ctx.salvarFicha(f); render(); return avisar(`O mestre entregou: ${r.nome}. Está no Inventário.`);
+  }
   else return;
   ctx.salvarFicha(normalizar(f)); Object.assign(f, normalizar(f)); render();
   avisar(`O mestre aplicou: ${msg}.`);
@@ -310,7 +329,7 @@ function botoesBandeja(naFicha) {
 }
 function bandeja() {
   const naFicha = estado.rota?.tela === 'ficha' && ctx.fichaAtual();
-  return `${painelMesa()}${naFicha ? '' : botoesBandeja(false)}
+  return `${avisoSuaVez()}${painelMesa()}${naFicha ? '' : botoesBandeja(false)}
   ${estado.historicoAberto ? `<aside class="historico" aria-label="Histórico de rolagens"><div class="titulo-secao"><h3 style="margin:0">Próxima rolagem</h3><button class="icone-btn" data-acao="historico" aria-label="Fechar">✕</button></div>
     <div class="grade c3" style="grid-template-columns:repeat(3,1fr);gap:6px"><label class="campo"><span>d20 a mais ±</span><input type="number" id="prox-dados" data-prox="dados" value="${proxima.dados}" min="-5" max="5"></label><label class="campo"><span>Bônus</span><input type="number" id="prox-bonus" data-prox="bonus" value="${proxima.bonus}"></label><label class="campo"><span>DT</span><input type="number" id="prox-dt" data-prox="dt" value="${esc(proxima.dt)}" placeholder="—"></label></div>
     <p class="apagado" style="font-size:.8rem;margin:4px 0 8px">Dados e bônus valem só para a próxima rolagem (ex.: Ataque Especial +5, ajuda de aliado +1d20). A DT fica até você apagar.</p>
@@ -347,6 +366,8 @@ function botaoAnimacoes() {
   return `<button class="btn pequeno botao-animacoes${sempre ? ' ligado' : ''}" data-acao="alternar-animacoes" aria-pressed="${sempre}" title="${titulo}">${texto}</button>`;
 }
 const acoes = {
+  'vez-fechar': () => { vezNaTela = false; render(); },
+  'vez-comecar': () => { vezNaTela = false; acoes['novo-turno'](); },
   'mesa-painel': () => { estado.mesaAberta = !estado.mesaAberta; render(); },
   // Na ficha: entra na mesa do mestre com esta ficha, só digitando o código
   'mesa-online-ficha': () => { const f = ctx.fichaAtual(); if (!f) return;
@@ -464,6 +485,7 @@ function aoEditar(ev, final) {
   if (!el.dataset.campo) return;
   const f = ctx.fichaAtual(); if (!f) return;
   let v = el.type === 'checkbox' ? el.checked : el.value;
+  if (el.tagName === 'SELECT' && v.startsWith('hb:')) { if (final) { escolherDoLivro(f, v.slice(3)); render(); } return; } // trilha e origem do livro
   const tipo = el.dataset.tipo;
   if (tipo === 'int') v = inteiro(v, -9999, 99999, 0);
   if (tipo === 'num') v = numero(v, 0, 999, 0);
@@ -484,7 +506,7 @@ document.addEventListener('input', ev => { if(ev.target.matches('[data-acervo-bu
   document.querySelectorAll('[data-acervo-volume]').forEach(el=>{el.hidden=!!q && !el.querySelector('[data-acervo-pagina]:not([hidden])')}); return;
  } aoEditar(ev, false); });
 document.addEventListener('change', ev => aoEditar(ev, true));
-document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('#modal-raiz').firstChild) fecharModal(); });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('#modal-raiz').firstChild) fecharModal(); else if (ev.key === 'Tab') tabNaJanela(ev); });
 
 // ---------- Outras abas deste navegador ----------
 function sincronizar() {
@@ -510,6 +532,7 @@ ouvintesRolagem.push(rolagemNaMesa);
 quandoMesaMudar(() => render());
 quandoPedirFicha(mandarResumo);
 quandoComando(aplicarComandoDoMestre);
+quandoSuaVez(() => { vezNaTela = true; try { navigator.vibrate?.(250); } catch {} avisar('Sua vez no combate!'); });
 quandoReceberHomebrew(r => avisar(`${r.quem} enviou um homebrew: ${r.homebrew.nome}. Está no Livro de homebrews.`));
 quandoMostrar(item => { estado.mesaAberta = true; render(); avisar(`O mestre mostrou: ${item.nome}`); });
 lerRecebidos();

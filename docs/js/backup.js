@@ -1,9 +1,9 @@
 // backup.js — "Salvar tudo" e "Restaurar tudo" num arquivo só, o lembrete de backup e a lixeira de agentes.
-import { fecharModal, abrirModal } from './rolagem.js?v=0.61';
-import { baixarArquivo, escolherArquivo, esc } from './util.js?v=0.61';
-import { normalizar } from './regras.js?v=0.61';
-import { espacoUsado, lerCopia, salvarCopia, lerLixeira, salvarLixeira, lerSoltos, restaurarTudo } from './armazenamento.js?v=0.61';
-import { pegarMestre } from './mestre.js?v=0.61';
+import { fecharModal, abrirModal } from './rolagem.js?v=0.62';
+import { baixarArquivo, escolherArquivo, esc } from './util.js?v=0.62';
+import { normalizar } from './regras.js?v=0.62';
+import { espacoUsado, lerCopia, salvarCopia, lerLixeira, salvarLixeira, lerSoltos, restaurarTudo } from './armazenamento.js?v=0.62';
+import { pegarMestre } from './mestre.js?v=0.62';
 
 const TIPO_TUDO = 'fichaoculta-tudo', DIA = 86_400_000;
 const data = ms => new Date(ms).toLocaleDateString('pt-BR');

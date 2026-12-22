@@ -1,15 +1,14 @@
 // ficha-homebrews.js — aba HOMEBREWS da ficha: o que é próprio do agente, criar, importar e resolver o que veio do C.R.I.S.
-import { ehSobrevivente, niveisTrilha, normalizar } from './regras.js?v=0.61';
-import { classeNova, faltaDizer, nivelAlcancado, habilidadeVale, textoNatureza } from './natureza.js?v=0.61';
-import { classificar, homebrewsDaFicha, responderHomebrew } from './cris-homebrew.js?v=0.61';
-import { abaHomebrew, abrirForm, botaoEnviar, colocarNaFicha, guardarNoLivro, linhasDados, modificacoesDosItens, TIPOS_FICHA } from './homebrew.js?v=0.61';
-import { botoesMecanica } from './ficha-mecanica.js?v=0.61';
-import { textoMecanica } from './mecanica.js?v=0.61';
-import { NEX } from './catalogo.js?v=0.61';
-import { enviarHomebrew } from './mesa.js?v=0.61';
-import { pegarMestre } from './mestre.js?v=0.61';
-import { fecharModal } from './rolagem.js?v=0.61';
-import { esc } from './util.js?v=0.61';
+import { ehSobrevivente, niveisTrilha, normalizar } from './regras.js?v=0.62';
+import { classeNova, faltaDizer, nivelAlcancado, habilidadeVale, textoNatureza } from './natureza.js?v=0.62';
+import { classificar, homebrewsDaFicha, responderHomebrew } from './cris-homebrew.js?v=0.62';
+import { abaHomebrew, abrirForm, botaoEnviar, colocarNaFicha, guardarNoLivro, linhasDados, livroProprio, modificacoesDosItens, TIPOS_FICHA } from './homebrew.js?v=0.62';
+import { botoesMecanica } from './ficha-mecanica.js?v=0.62';
+import { textoMecanica } from './mecanica.js?v=0.62';
+import { NEX } from './catalogo.js?v=0.62';
+import { enviarHomebrew } from './mesa.js?v=0.62';
+import { fecharModal } from './rolagem.js?v=0.62';
+import { esc } from './util.js?v=0.62';
 
 export const rotuloNivel = (f, nivel) => (ehSobrevivente(f) ? `Estágio ${nivel}` : `NEX ${NEX[nivel - 1]}%`);
 const ref = r => `data-lista="${r.lista}" data-uid="${esc(r.uid)}"`;
@@ -30,7 +29,7 @@ function corpo(f, d, { homebrew: h, lista, x }) {
   return `${natureza ? `<p style="margin:6px 0"><span class="etiqueta">${esc(natureza)}</span>${vale ? '' : ' <small class="apagado">ainda não está valendo</small>'}</p>` : ''}${l.length ? `<p style="margin:6px 0">${l.map(([r, v]) => `<b>${esc(r)}:</b> ${esc(v)}`).join(' · ')}</p>` : ''}${h.texto ? `<p class="postit-texto">${esc(h.texto)}</p>` : ''}${botoesMecanica(lista, x, false, !vale)}`;
 }
 export function abaHomebrews(f, d, ui) {
-  const livro = pegarMestre().homebrews, noLivro = ui.homebrews === 'livro', partes = `<div class="condicoes" role="tablist" aria-label="Homebrews" style="margin-bottom:14px">${[['agente', 'Deste agente'], ['livro', `📖 Livro de homebrews (${livro.length})`]].map(([k, n]) => `<button role="tab" data-acao="hbf-parte" data-parte="${k}" aria-selected="${noLivro === (k === 'livro')}" aria-pressed="${noLivro === (k === 'livro')}">${n}</button>`).join('')}</div>`;
+  const livro = livroProprio(), noLivro = ui.homebrews === 'livro', partes = `<div class="condicoes" role="tablist" aria-label="Homebrews" style="margin-bottom:14px">${[['agente', 'Deste agente'], ['livro', `📖 Livro de homebrews (${livro.length})`]].map(([k, n]) => `<button role="tab" data-acao="hbf-parte" data-parte="${k}" aria-selected="${noLivro === (k === 'livro')}" aria-pressed="${noLivro === (k === 'livro')}">${n}</button>`).join('')}</div>`;
   if (noLivro) return `${partes}<p class="apagado">O livro é um só: o que você põe aqui também está no menu <a href="#/homebrews">Livro de homebrews</a> e na área do mestre. <b>Pôr neste agente</b> copia para a ficha.</p>${abaHomebrew(livro, { ficha: f })}`;
   const todos = homebrewsDaFicha(f), pendente = r => f.homebrewsResolver?.includes(r.uid), faltam = todos.filter(pendente), id = `data-ficha="${esc(f.id)}"`;
   const cartao = r => `<article class="painel homebrew-ficha" data-hbf="${esc(r.uid)}"><div class="npc-topo">${r.homebrew.imagem ? `<img class="retrato-mini" src="${esc(r.homebrew.imagem)}" alt="Imagem de ${esc(r.homebrew.nome)}">` : ''}<div class="titulo-secao" style="flex:1;min-width:0"><h3>${esc(r.homebrew.nome)}</h3><span class="etiqueta">${esc(r.homebrew.tipo)}</span></div></div>

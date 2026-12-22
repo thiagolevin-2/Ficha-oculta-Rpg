@@ -1,8 +1,8 @@
 // natureza.js — o que cada homebrew É para as regras (poder de classe, habilidade de trilha, classe nova…): opções, contas e avisos.
-import { CLASSES, NEX, PERICIAS, TRILHA, TRILHAS } from './catalogo.js?v=0.61';
-import { cumpreRequisito, ehSobrevivente, faixaEtaria, nivelEquivalente, nivelProgressao, temOpcional, trilhaDaFicha, trilhaLiberada } from './regras.js?v=0.61';
-import { cabeMod } from './modificacao.js?v=0.61';
-import { comMecanica } from './mecanica.js?v=0.61';
+import { CLASSES, NEX, PERICIAS, TRILHA, TRILHAS } from './catalogo.js?v=0.62';
+import { cumpreRequisito, ehSobrevivente, faixaEtaria, nivelEquivalente, nivelProgressao, temOpcional, trilhaDaFicha, trilhaLiberada } from './regras.js?v=0.62';
+import { cabeMod } from './modificacao.js?v=0.62';
+import { comMecanica, doLivroHb } from './mecanica.js?v=0.62';
 
 const txt = (v, m) => (typeof v === 'string' ? v : '').slice(0, m), int = (v, min, max, p) => { const n = Math.round(Number(v)); return Number.isFinite(n) && v !== '' && v != null ? Math.min(max, Math.max(min, n)) : p; };
 const um = (ops, v) => (ops.some(([k]) => k === String(v ?? '')) ? String(v ?? '') : ''), nomeDe = (ops, v) => ops.find(([k]) => k === String(v ?? ''))?.[1] || '';
@@ -28,13 +28,14 @@ export const ESPECIES = [
   ...[['ritual', 'Ritual', 'Elemento, círculo, três formas e efeitos.'], ['arma', 'Arma', 'Dano, crítico e alcance.'], ['protecao', 'Proteção', 'Defesa e RD.'], ['municao', 'Munição', 'Ocupa espaço e se gasta.'], ['item', 'Item', 'Qualquer objeto comum.'], ['amaldicoado', 'Item amaldiçoado', 'Com elemento e maldições.']].map(([id, t, x]) => [id, t, null, t, x]),
   ['modificacao', 'Modificação', null, 'Modificação ou maldição', 'Melhora qualquer arma ou proteção, pela janela Modificar.'],
   ['condicao', 'Condição', null, 'Condição, doença ou veneno', 'Bênção, maldição ou doença: vale enquanto durar.'],
-  ['regra', 'Regra da casa', null, 'Regra da casa', 'Só texto, para consultar.'], ['criatura', 'Criatura', null, 'Criatura', 'Só texto. Para rolar por ela, use Ameaças.'], ['outro', 'Outro', null, 'Outra coisa', 'Só texto.'],
+  ['regra', 'Regra da casa', null, 'Regra da casa', 'Só texto, para consultar.'], ['criatura', 'Criatura', null, 'Criatura', 'PV, Defesa e ataques. Vira ameaça pronta para o combate.'], ['outro', 'Outro', null, 'Outra coisa', 'Só texto.'],
 ];
 // Quais perguntas fazem sentido, dada a resposta principal
 export const cabe = (tipo, k, d) => (tipo === 'Habilidade' ? { trilha: d.fonte === 'trilha', classe: d.fonte === 'classe', nivel: ['trilha', 'classe'].includes(d.fonte) }[k] ?? true
   : tipo === 'Modificação' ? cabeMod(k, d)
   : tipo === 'Condição' ? k !== 'turnos' || d.dura === 'turno'
   : tipo === 'Arma' ? k !== 'extraMultiplica' || !!d.danoSec
+  : tipo === 'Criatura' ? { presencaDano: !!Number(d.presencaDt), presencaNex: !!Number(d.presencaDt) }[k] ?? !(Number(/^(?:ataque|dados|bonus|dano|margem|mult|nota)(\d)$/.exec(k)?.[1]) > Number(d.quantosAtaques))
   : tipo === 'Classe' ? !(Number(/^(?:nome|nivel|texto)(\d)$/.exec(k)?.[1]) > Number(d.quantas))
   : tipo === 'Poder' ? { classe: d.conta === 'classe', elemento: d.conta === 'paranormal' }[k] ?? true : true);
 export const faltaDizer = h => !!h.dados && ((h.tipo === 'Habilidade' && !h.dados.fonte) || (h.tipo === 'Poder' && !h.dados.conta));
@@ -45,7 +46,7 @@ export const limparHabilidade = h => { const fonte = um(FONTE, h?.fonte); return
 export function limparClasse(c) {
   if (!c || typeof c !== 'object' || !txt(c.nome, 60).trim() || !BASES.some(([k]) => k === c.base)) return null;
   const par = (v, a, b, p) => [int(v?.[0], 0, a, p[0]), int(v?.[1], 0, b, p[1])], b = CLASSES[c.base];
-  return { uid: 'classe', nome: txt(c.nome, 60), resumo: txt(c.resumo, 6000), base: c.base, herda: !!c.herda, pv: par(c.pv, 99, 30, b.pv), pe: par(c.pe, 30, 20, b.pe), san: par(c.san, 99, 30, b.san), pd: par(c.pd, 99, 30, b.pd), grau: int(c.grau, 0, 10, b.grauTreinamento),
+  return { ...doLivroHb(c), uid: 'classe', nome: txt(c.nome, 60), resumo: txt(c.resumo, 6000), base: c.base, herda: !!c.herda, pv: par(c.pv, 99, 30, b.pv), pe: par(c.pe, 30, 20, b.pe), san: par(c.san, 99, 30, b.san), pd: par(c.pd, 99, 30, b.pd), grau: int(c.grau, 0, 10, b.grauTreinamento),
     pericias: { fixas: [...new Set(Array.isArray(c.pericias?.fixas) ? c.pericias.fixas : [])].filter(p => PERICIAS.some(x => x.id === p)).slice(0, 4), livres: int(c.pericias?.livres, 0, 15, b.pericias.livres) },
     armas: ARMAS_PROF.some(([k]) => k === c.armas) ? c.armas : 'simples', protecoes: um(PROTECOES_PROF, c.protecoes),
     habilidades: Array.from({ length: Math.min(8, Math.max(4, c.habilidades?.length || 0)) }, (_, i) => { const h = c.habilidades?.[i]; return { uid: `classe-${i + 1}`, nome: txt(h?.nome, 80), nivel: int(h?.nivel, 1, 20, 1), resumo: txt(h?.resumo, 6000), ...comMecanica(h) }; }) };
@@ -63,7 +64,8 @@ export function classeDaFicha(f) {
 // ---------- contas ----------
 export const ocupaVaga = p => p.id !== 'proprio' || ['classe', 'geral'].includes(p.conta);
 export const nivelAlcancado = (f, nivel) => (ehSobrevivente(f) ? f.estagio : temOpcional(f, 'patentes') ? nivelEquivalente(f) : nivelProgressao(f)) >= nivel;
-const daTrilha = (f, h) => !!f.trilha && (!h.trilha || h.trilha === f.trilha), daClasse = (f, x) => !x.classe || (x.classe === 'propria' ? !!classeNova(f) : x.classe === f.classe);
+const daTrilha = (f, h) => !!f.trilha && (!h.trilha || h.trilha === f.trilha);
+export const daClasse = (f, x) => !x.classe || (x.classe === 'propria' ? !!classeNova(f) : x.classe === f.classe);
 export function habilidadeVale(f, h) {
   if (h.fonte === 'trilha') return daTrilha(f, h) && trilhaLiberada(f, ehSobrevivente(f) ? h.nivel : h.nivel <= 2 ? 2 : h.nivel <= 8 ? 8 : h.nivel <= 13 ? 13 : 20) && (temOpcional(f, 'patentes') || nivelAlcancado(f, h.nivel));
   return h.fonte !== 'classe' || (daClasse(f, h) && nivelAlcancado(f, h.nivel));

@@ -1,16 +1,16 @@
 // Aba RITUAIS: grimório, prévia, cartões e a janela de conjurar (conjuração complexa, reter, ritual desconhecido) em etapas.
 
-import { perfilRitual, podeResolverRitual, problemaAoAprender, derivar, normalizar, temOpcional, opcoesGasto } from './regras.js?v=0.61';
-import { sofrerDano, recuperar, marcarCondicao, adicionarMarcador, rolar, analisar } from './combate.js?v=0.61';
-import { ATRIBUTOS, ELEMENTOS, CIRCULOS, CONDICOES, RITUAIS } from './catalogo.js?v=0.61';
-import { esc, sigilo, semAcento, inteiro, uid, botaoAbrir, recolhida } from './util.js?v=0.61';
-import { faltasDaForma, formaLiberada, protecaoVestida, requisitoForma, formaRitual, custoDaForma, duracaoCena, MATERIAL_ELEMENTO, efeitoElemental, V, VERSOES_RITUAL, NOME_FORMA, versoesDoRitual, versaoEscolhida, motivoEfeito, ondeEfeitoVale, maisUmDado, DESASTRES } from './rituais-regras.js?v=0.61';
-import { botoesMecanica } from './ficha-mecanica.js?v=0.61';
-import { estado } from './ficha-estado.js?v=0.61';
-import { rolarTesteUI, rolarDanoUI, oferecerEfeitoRitual, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.61';
-import { ELEM, miniatura, campoImagem, abrirPaginaSah, alvoDeFicha, blocoOcr, fonteTag, formulaDaForma, gastar, janelaEscolha, nomesElementos, opcoesAlvos, textoCompleto, textoOcr } from './ficha-base.js?v=0.61';
-import { estaEquipado, temConjuracao } from './ficha-inventario.js?v=0.61';
-import { acoesFicha } from './fichaUI.js?v=0.61';
+import { perfilRitual, podeResolverRitual, problemaAoAprender, derivar, normalizar, temOpcional, opcoesGasto } from './regras.js?v=0.62';
+import { sofrerDano, recuperar, manterSustentado, marcarCondicao, adicionarMarcador, pararSustentado, rolar, analisar } from './combate.js?v=0.62';
+import { ATRIBUTOS, ELEMENTOS, CIRCULOS, CONDICOES, RITUAIS } from './catalogo.js?v=0.62';
+import { esc, sigilo, semAcento, inteiro, uid, botaoAbrir, recolhida } from './util.js?v=0.62';
+import { faltasDaForma, formaLiberada, protecaoVestida, requisitoForma, formaRitual, custoDaForma, duracaoCena, MATERIAL_ELEMENTO, efeitoElemental, V, VERSOES_RITUAL, NOME_FORMA, versoesDoRitual, versaoEscolhida, motivoEfeito, ondeEfeitoVale, maisUmDado, DESASTRES } from './rituais-regras.js?v=0.62';
+import { botoesMecanica } from './ficha-mecanica.js?v=0.62';
+import { estado } from './ficha-estado.js?v=0.62';
+import { rolarTesteUI, rolarDanoUI, oferecerEfeitoRitual, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.62';
+import { ELEM, miniatura, campoImagem, abrirPaginaSah, alvoDeFicha, blocoOcr, fonteTag, formulaDaForma, gastar, janelaEscolha, nomesElementos, opcoesAlvos, textoCompleto, textoOcr } from './ficha-base.js?v=0.62';
+import { estaEquipado, temConjuracao } from './ficha-inventario.js?v=0.62';
+import { acoesFicha } from './fichaUI.js?v=0.62';
 
 // ---------- Aba RITUAIS ----------
 // Pedido do projeto: cada ritual tem a SUA caixinha de seleção na cor do elemento.
@@ -168,6 +168,14 @@ export const ritualDeToque = (ritual, catalogo) =>
 // trocar de perícia ou de atributo não se aplica ao Custo do Paranormal)
 export function gastosOcultismo(f, d) {
   return opcoesGasto(f, d, { tipo: 'pericia', id: 'ocultismo' }).filter(o => !o.troca && !o.atr && !o.caos && !o.carga && typeof o.custo === 'number' && (o.bonus || o.dados || o.dadoExtra));
+}
+// A duração desta forma do ritual é "sustentada"? As formas avançadas podem mudar a duração no texto
+export function ehSustentado(r, forma = 'basica') {
+  const texto = r.proprio ? r[forma] || '' : textoCompleto('rituais', r.nome) || '';
+  const trecho = forma === 'basica' ? '' : r.proprio ? texto : new RegExp(`${forma === 'discente' ? 'Discente' : 'Verdadeiro'} \\([^)]*\\):([\\s\\S]*?)(?=Verdadeiro \\(|$)`).exec(texto)?.[1] || '';
+  const muda = /dura[çc][ãa]o para\s+[“"']?([^.,;”"']+)/i.exec(trecho);
+  if (muda) return /sustentad/i.test(muda[1]);
+  return forma === 'verdadeiro' && /como (?:a vers[ãa]o )?discente/i.test(trecho) ? ehSustentado(r, 'discente') : /sustentad/i.test(r.duracao);
 }
 export function conjuracaoDoItem(f, itemUid) {
   const item = f.itens.find(it => it.uid === itemUid);
@@ -513,6 +521,10 @@ export function efeitosDaConjuracao(ctx, c, h) {
       const fy = f(); adicionarMarcador(fy, { tipo: 'positivo', nome: 'Ação de movimento extra', texto: 'No seu próximo turno.', origem: `Efeito de Energia · ${r.nome}`, dura: 'turno', turnos: 2 });
       ctx.salvarFicha(fy); ctx.render(); notas.push('ação de movimento extra no próximo turno');
     }
+    if (!reter && ehSustentado(r, formaId)) {
+      const fy = f(), saem = manterSustentado(fy, r.uid || uid(), `${r.nome}${nomeForma}`);
+      ctx.salvarFicha(fy); ctx.render(); notas.push(`sustentado: a partir do próximo turno custa 1 ${K} por turno${saem.length ? ` (${saem.join(', ')} terminou: só dá para manter um)` : ''}`);
+    }
     if (notas.length) ctx.avisar(`${r.nome}: ${notas.join(' · ')}.`);
   };
   const desastre = async () => {
@@ -690,12 +702,14 @@ export function acoesRituais(ctx, h) {
     },
         'sustentar-ritual': el => {
       const ficha = f(), d = derivar(ficha);
-      const r = el.dataset.itemUid ? conjuracaoDoItem(ficha, el.dataset.itemUid)?.r : d.rituais[Number(el.dataset.i)];
-      if (!r || !/sustentad/i.test(r.duracao)) return;
+      const r = el.dataset.uid ? ficha.sustentados.find(x => x.uid === el.dataset.uid) : el.dataset.itemUid ? conjuracaoDoItem(ficha, el.dataset.itemUid)?.r : d.rituais[Number(el.dataset.i)];
+      if (!r) return;
       const custo = 1 + d.custoCondicao;
       if (!gastar(ficha, d, custo, d.limiteRitual, 0, `Sustentar ${r.nome}`)) return ctx.avisar('Sem recurso ou limite de gasto para sustentar.', true);
-      salvar(); ctx.avisar(`Sustentou ${r.nome} neste turno.`);
+      const saem = manterSustentado(ficha, r.uid, r.nome);
+      salvar(); ctx.avisar(`Sustentou ${r.nome} neste turno.${saem.length ? ` ${saem.join(', ')} terminou: só dá para manter um.` : ''}`);
     },
+        'parar-sustentado': el => { const ficha = f(), r = ficha.sustentados.find(x => x.uid === el.dataset.uid); if (!r) return; pararSustentado(ficha, r.uid); salvar(); ctx.avisar(`${r.nome} terminou.`); },
         'conjurar': el => {
       const d = derivar(f());
       if (d.semAcoes) return ctx.avisar('As condições atuais impedem a conjuração.', true);

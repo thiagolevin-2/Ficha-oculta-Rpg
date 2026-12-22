@@ -1,14 +1,15 @@
-import { sofrerDano, resolverCondicoesDoTurno, iniciarTurno, encerrarTurno, fimDeCena, media, d as dado, rolarTeste, textoTeste, registrarVirada, desfazerVirada } from './combate.js?v=0.61';
-import { ELEMENTOS, ATRIBUTOS, CONDICOES, EVENTOS_INVESTIGACAO, CLASSES, LIVROS_DIGITALIZADOS } from './catalogo.js?v=0.61';
-import { temPeso, derivar, normalizar, fotoDoEstado } from './regras.js?v=0.61';
-import { classeDaFicha } from './natureza.js?v=0.61';
-import { carregarMestre, mestreDeFora, salvarMestre } from './armazenamento.js?v=0.61';
-import { avisar, esc, uid, inteiro, semAcento, sigilo, baixarArquivo, escolherArquivo, comSinal, reduzirImagem, abertos, botaoAbrir, recolhida } from './util.js?v=0.61';
-import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.61';
-import { SUB_MISSAO, normalizarCaso, normalizarRelatorio, telaCasos, telaRelatorios, janelaMissao, acoesMissao } from './missao.js?v=0.61';
-import { normalizarHomebrew, abaHomebrew, campoHomebrew, acoesHomebrew, exportarPacote } from './homebrew.js?v=0.61';
-import { acoesCrisHomebrew, abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.61';
-import { mesa, exibirAosJogadores, abrirMesa, fecharMesa, publicarIniciativa, comandoParaJogador, linkConvite, mostrarAosJogadores, imagemValida, enviarHomebrew, guardarRecebidos, publicarLivro } from './mesa.js?v=0.61';
+import { sofrerDano, resolverCondicoesDoTurno, iniciarTurno, encerrarTurno, fimDeCena, lembreteSustentados, media, d as dado, rolarTeste, textoTeste, registrarVirada, desfazerVirada } from './combate.js?v=0.62';
+import { ELEMENTOS, ATRIBUTOS, CONDICOES, EVENTOS_INVESTIGACAO, CLASSES, LIVROS_DIGITALIZADOS } from './catalogo.js?v=0.62';
+import { temPeso, derivar, normalizar, fotoDoEstado } from './regras.js?v=0.62';
+import { classeDaFicha } from './natureza.js?v=0.62';
+import { carregarMestre, mestreDeFora, salvarMestre } from './armazenamento.js?v=0.62';
+import { avisar, esc, uid, inteiro, semAcento, sigilo, baixarArquivo, escolherArquivo, comSinal, reduzirImagem, abertos, botaoAbrir, recolhida } from './util.js?v=0.62';
+import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.62';
+import { SUB_MISSAO, normalizarCaso, normalizarRelatorio, telaCasos, telaRelatorios, janelaMissao, acoesMissao } from './missao.js?v=0.62';
+import { comandoEntrega, janelaEntregar } from './entrega.js?v=0.62';
+import { condicaoPropria, noLivro, opcoesDoLivro, normalizarHomebrew, abaHomebrew, campoHomebrew, acoesHomebrew, exportarPacote } from './homebrew.js?v=0.62';
+import { acoesCrisHomebrew, abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.62';
+import { mesa, quandoJogadorVoltar, exibirAosJogadores, abrirMesa, fecharMesa, publicarIniciativa, comandoParaJogador, linkConvite, mostrarAosJogadores, imagemValida, enviarHomebrew, guardarRecebidos, publicarLivro } from './mesa.js?v=0.62';
 // ═══════════ bestiario ═══════════
 // Fichas de referência. As habilidades de texto são resolvidas pelo mestre.
 export const AMEACAS_BASE = [
@@ -67,7 +68,7 @@ export function definirBestiario(lista) { BESTIARIO = lista.map(preparar); retur
 export async function carregarBestiario() {
   if (BESTIARIO) return BESTIARIO;
   let lista = [];
-  const partes = await Promise.all(ARQUIVOS_BESTIARIO.map(async n => { try { const r = await fetch(`dados/${n}.json?v=0.61`); return r.ok ? await r.json() : []; } catch (e) { console.warn('Bestiário indisponível', n, e); return []; } }));
+  const partes = await Promise.all(ARQUIVOS_BESTIARIO.map(async n => { try { const r = await fetch(`dados/${n}.json?v=0.62`); return r.ok ? await r.json() : []; } catch (e) { console.warn('Bestiário indisponível', n, e); return []; } }));
   lista = partes.flat();
   return definirBestiario(lista);
 }
@@ -188,6 +189,7 @@ function normalizarMestre(m) {
         uid: txt(p?.uid, 60) || uid(), nome: txt(p?.nome, 80) || '?', tipo: ['agente', 'jogador', 'npc'].includes(p?.tipo) ? p.tipo : 'ameaca', ref: txt(p?.ref, 80),
         ini: p?.ini == null || p.ini === '' ? null : inteiro(p.ini, -50, 99, 0), pv: inteiro(p?.pv, -9999, 99999, 0), pvMax: inteiro(p?.pvMax, 1, 99999, 1), nota: txt(p?.nota, 200),
         condicoes: (Array.isArray(p?.condicoes) ? p.condicoes : []).filter(c => CONDICOES.some(x => x.id === c)).slice(0, 40),
+        proprias: (Array.isArray(p?.proprias) ? p.proprias : []).filter(m => txt(m?.nome, 80)).slice(0, 20).map(m => ({ hb: txt(m.hb, 60), nome: txt(m.nome, 80), turnos: inteiro(m.turnos, 0, 99, 0) })),
       })),
     },
     cenas: {
@@ -209,8 +211,9 @@ exibirAosJogadores(mestre.exibir);
 const publicar = () => { exibirAosJogadores(mestre.exibir); if (mesa.papel === 'mestre') publicarIniciativa(mestre.combate); };
 const gravar = () => { const salvo = salvarMestre(mestre); publicar(); if (!salvo) avisar('Não consegui salvar: o armazenamento do navegador está cheio. Faça um backup, esvazie a lixeira de agentes e apague imagens que não usa.', true); return salvo; };
 export const pegarMestre = () => mestre;
-const mostrarLivro = () => publicarLivro(mestre.exibir.livro ? mestre.homebrews.filter(h => !h.secreto) : []);
+const mostrarLivro = () => publicarLivro(mestre.exibir.livro ? mestre.homebrews.filter(h => !h.secreto).map(h => (h.tipo === 'Criatura' ? { ...h, dados: null } : h)) : []); // a criatura vai sem os números
 mostrarLivro();
+quandoJogadorVoltar((velho, novo) => { let mudou = false; for (const p of mestre.combate.participantes) if (p.tipo === 'jogador' && p.ref === velho) { p.ref = novo; mudou = true; } if (mudou) gravar(); });
 // Outra aba mudou a Área do Mestre ou o livro: entra tudo, menos a aba e as janelas abertas aqui
 export function sincronizarMestre() {
   const m = mestreDeFora(); if (!m) return false;
@@ -258,7 +261,7 @@ const barra = (atual, max, cor) => `<span class="barra-mini" style="--cor:${cor}
 function cartaoJogador(peer, j, i) {
   const recurso = j.pd != null ? [['PD', j.pd, j.pdMax, 'var(--vela)']] : [['PE', j.pe, j.peMax, 'var(--vela)'], ['SAN', j.san, j.sanMax, 'var(--roxo)']];
   const podeEditar = j.online && j.acesso !== 'consulta';
-  const conds = (j.condicoes || []).map(id => CONDICOES.find(c => c.id === id)?.nome || id);
+  const conds = [...(j.condicoes || []).map(id => CONDICOES.find(c => c.id === id)?.nome || id), ...(j.proprias || []).map(m => m.nome)];
   return `<div class="hab jogador-mesa${j.online ? '' : ' offline'}"><span class="meta"><span class="${j.online ? 'online-sim' : 'online-nao'}">${j.online ? '● online' : '○ offline'}</span>${j.acesso ? ` <small>${j.acesso === 'editar' ? 'Edição liberada' : 'Só consulta'}</small>` : ''}</span>
     <b>${esc(j.nome)}</b> <small class="apagado">${esc(j.classe || '')} · NEX ${esc(String(j.nex ?? '?'))}% · Defesa ${esc(j.defesa)}</small>
     <div class="recursos-mesa"><div><span>PV ${esc(j.pv)}/${esc(j.pvMax)}${j.pvTemp ? ` (+${esc(j.pvTemp)})` : ''}</span>${barra(j.pv, j.pvMax, 'var(--sangue)')}</div>${recurso.map(([n, a, m, cor]) => `<div><span>${n} ${esc(a)}/${esc(m)}</span>${barra(a, m, cor)}</div>`).join('')}</div>
@@ -269,7 +272,8 @@ function cartaoJogador(peer, j, i) {
       <button class="btn pequeno" data-acao="m-j-cmd" data-peer="${esc(peer)}" data-i="${i}" data-c="cura" ${podeEditar ? '' : 'disabled'}>Curar PV</button>
       <button class="btn pequeno" data-acao="m-j-cmd" data-peer="${esc(peer)}" data-i="${i}" data-c="recupera" ${podeEditar ? '' : 'disabled'}>Recuperar ${j.pd != null ? 'PD' : 'PE'}</button>
       <button class="btn pequeno" data-acao="m-j-recursos" data-peer="${esc(peer)}" ${podeEditar && j.acesso === 'editar' ? '' : 'disabled'}>Editar recursos</button>
-      <button class="btn pequeno" data-acao="m-j-cond" data-peer="${esc(peer)}" ${podeEditar ? '' : 'disabled'}>Condições</button></div></div>`;
+      <button class="btn pequeno" data-acao="m-j-cond" data-peer="${esc(peer)}" ${podeEditar ? '' : 'disabled'}>Condições</button>
+      <button class="btn pequeno" data-acao="m-j-item" data-peer="${esc(peer)}" ${podeEditar ? '' : 'disabled'}>Entregar item</button></div></div>`;
 }
 function painelExibir() {
   const op = (k, nome, dica) => `<label class="check"><input type="checkbox" data-acao="m-exibir" data-k="${k}" ${mestre.exibir[k] ? 'checked' : ''}><span><b>${nome}</b><small>${dica}</small></span></label>`;
@@ -309,18 +313,18 @@ const abertoNoCombate = () => { const c = mestre.combate; return escolhido === '
 function participanteVivo(p, fichas) {
   if (p.tipo === 'jogador') {
     const j = mesa.jogadores[p.ref];
-    return { ...p, nome: j?.nome || p.nome, pv: j?.pv ?? p.pv, pvMax: j?.pvMax ?? p.pvMax, condicoes: j?.condicoes || [], online: !!j?.online,
+    return { ...p, nome: j?.nome || p.nome, pv: j?.pv ?? p.pv, pvMax: j?.pvMax ?? p.pvMax, condicoes: j?.condicoes || [], proprias: j?.proprias || [], online: !!j?.online,
       recursos: !j ? [] : j.pd != null ? [['PD', j.pd, j.pdMax]] : [['PE', j.pe, j.peMax], ['SAN', j.san, j.sanMax]] };
   }
   const ficha = p.tipo === 'agente' && p.ref ? fichas.find(f => f.id === p.ref) : null;
-  if (!ficha) return { ...p, condicoes: p.condicoes || [], recursos: [], imagem: ehAmeaca(p) ? (npcPorId(p.ref) || fichaDe(p.ref))?.imagem : '' };
+  if (!ficha) return { ...p, condicoes: p.condicoes || [], proprias: p.proprias || [], recursos: [], imagem: ehAmeaca(p) ? (npcPorId(p.ref) || fichaDe(p.ref))?.imagem : '' };
   const d = derivar(ficha);
-  return { ...p, nome: ficha.nome || p.nome, pv: d.atual.pv, pvMax: d.pv, condicoes: ficha.condicoes, imagem: fotoDoEstado(ficha, d),
+  return { ...p, nome: ficha.nome || p.nome, pv: d.atual.pv, pvMax: d.pv, condicoes: ficha.condicoes, proprias: ficha.marcadores.filter(m => m.homebrew), imagem: fotoDoEstado(ficha, d),
     recursos: d.pd ? [['PD', d.atual.pd, d.pdMax]] : [['PE', d.atual.pe, d.pe], ['SAN', d.atual.san, d.san]] };
 }
 const CORES_RECURSO = { PV: 'var(--pv)', PE: 'var(--pe)', SAN: 'var(--san)', PD: 'var(--pd)' };
 function linhaIniciativa(p, i, vez, aberto) {
-  const conds = p.condicoes.map(id => CONDICOES.find(c => c.id === id)?.nome || id);
+  const conds = [...p.condicoes.map(id => CONDICOES.find(c => c.id === id)?.nome || id), ...p.proprias.map(m => `${m.nome}${m.turnos ? ` (${m.turnos} turno${m.turnos > 1 ? 's' : ''})` : ''}`)];
   const tipo = p.tipo === 'agente' ? 'agente' : p.tipo === 'npc' ? 'NPC' : p.tipo === 'jogador' ? `jogador ${p.online ? '<span class="online-sim">● online</span>' : '<span class="online-nao">○ offline</span>'}` : 'ameaça';
   return `<div class="ini-linha${vez ? ' vez' : ''}${p.pv <= 0 ? ' caido' : ''}${aberto ? ' aberta' : ''}">
     <input type="number" class="ini" data-m-part="${i}.ini" id="mp-ini-${i}" value="${p.ini ?? ''}" placeholder="—" aria-label="Iniciativa de ${esc(p.nome)}">
@@ -734,6 +738,19 @@ function fichaVinculada(ctx, participante) {
   return participante?.tipo === 'agente' && participante.ref ? ctx?.fichas().find(f => f.id === participante.ref) : undefined;
 }
 
+// Condições do livro de homebrews nas janelas de condição do mestre
+const condicoesDoLivro = tem => { const l = noLivro('Condição'); return l.length ? `<h3 class="titulo-vermelho">Do livro de homebrews</h3><p class="apagado">No agente, o efeito mecânico entra na ficha. Em ameaças e NPCs fica anotada, com a contagem de turnos.</p><div class="grade c2">${l.map(h => `<label class="check"><input type="checkbox" data-m-propria="${esc(h.id)}" ${tem.some(x => x.hb === h.id) ? 'checked' : ''}><span><b>${esc(h.nome)}</b> <small>${esc((h.resumo || h.texto).slice(0, 120))}</small></span></label>`).join('')}</div>` : ''; };
+const propriasNaJanela = tem => noLivro('Condição').map(h => [h, !!document.querySelector(`[data-m-propria="${CSS.escape(h.id)}"]`)?.checked]).filter(([h, por]) => por !== tem.some(x => x.hb === h.id));
+// Põe ou tira uma delas de quem está no combate. Devolve o problema, ou ''
+function aplicarPropria(ctx, p, h, por) {
+  if (p.tipo === 'jogador') return comandoParaJogador(p.ref, { acao: 'propria', homebrew: { ...h, secreto: false }, tirar: !por }) ? '' : `${p.nome} está offline ou em modo de consulta`;
+  const f = fichaVinculada(ctx, p);
+  if (f) { const erro = condicaoPropria(f, h, por); Object.assign(f, normalizar(f)); ctx.salvarFicha(f); return erro; }
+  p.proprias = [...(p.proprias || []).filter(x => x.hb !== h.id), ...(por ? [{ hb: h.id, nome: h.nome, turnos: h.dados.dura === 'turno' ? h.dados.turnos || 1 : 0 }] : [])];
+  return '';
+}
+const passarTurnoProprias = p => { if (p?.proprias) p.proprias = p.proprias.flatMap(x => (!x.turnos ? [x] : x.turnos > 1 ? [{ ...x, turnos: x.turnos - 1 }] : [])); };
+
 function atualizaPv(ctx, participante, valor) {
   const ficha = fichaVinculada(ctx, participante);
   const dd = ficha ? derivar(ficha) : null;
@@ -790,14 +807,22 @@ export function acoesMestre(ctx) {
       if (Object.keys(recursos).length && !comandoParaJogador(el.dataset.peer, { acao: 'recursos', recursos })) return ctx.avisar('Não foi possível enviar as alterações.', true);
       fecharModal();
     },
+    'm-j-item': el => { const j = mesa.jogadores[el.dataset.peer]; if (j) janelaEntregar(el.dataset.peer, j.nome); },
+    'm-j-item-dar': el => {
+      const x = comandoEntrega(el.dataset), j = mesa.jogadores[el.dataset.peer]; if (!x) return;
+      if (!comandoParaJogador(el.dataset.peer, x.cmd)) return ctx.avisar('Jogador offline ou em modo de consulta.', true);
+      ctx.avisar(`${x.nome} entregue para ${j.nome}.`); // a janela fica aberta para entregar mais
+    },
     'm-j-cond': el => { const j = mesa.jogadores[el.dataset.peer]; if (!j) return;
       if (j.acesso === 'consulta') return ctx.avisar(`${j.nome} está em modo de consulta.`, true);
-      abrirModal('Condições · ' + j.nome, `<div class="grade c2">${CONDICOES.map(c => `<label class="check"><input type="checkbox" data-m-cond="${c.id}" ${(j.condicoes || []).includes(c.id) ? 'checked' : ''}><span>${esc(c.nome)}</span></label>`).join('')}</div>`,
+      abrirModal('Condições · ' + j.nome, `<div class="grade c2">${CONDICOES.map(c => `<label class="check"><input type="checkbox" data-m-cond="${c.id}" ${(j.condicoes || []).includes(c.id) ? 'checked' : ''}><span>${esc(c.nome)}</span></label>`).join('')}</div>${condicoesDoLivro(j.proprias || [])}`,
         `<button class="btn sangue" data-acao="m-j-cond-salvar" data-peer="${esc(el.dataset.peer)}">Enviar para ${esc(j.nome)}</button>`, true); },
     'm-j-cond-salvar': el => {
       if (mesa.jogadores[el.dataset.peer]?.acesso === 'consulta') return ctx.avisar('Jogador está em modo de consulta.', true);
       const lista = [...document.querySelectorAll('[data-m-cond]:checked')].map(x => x.dataset.mCond);
+      const j = mesa.jogadores[el.dataset.peer], mudam = propriasNaJanela(j?.proprias || []);
       if (!comandoParaJogador(el.dataset.peer, { acao: 'condicoes', lista })) return ctx.avisar('Jogador offline.', true);
+      for (const [h, por] of mudam) aplicarPropria(ctx, { tipo: 'jogador', ref: el.dataset.peer, nome: j.nome }, h, por);
       fecharModal(); ctx.avisar('Condições enviadas.'); },
 
     'm-nova-ameaca': () => { editando = normalizarAmeaca({ nome: 'Nova ameaça', ataques: [{ nome: 'Garras', dados: 2, bonus: 10, dano: '2d6+5' }] }); abrirModal('Nova ameaça', formAmeaca(editando), rodapeSalvar('m-salvar-ameaca'), true); },
@@ -870,12 +895,13 @@ export function acoesMestre(ctx) {
       if (part?.tipo === 'jogador') return acoesMestre(ctx)['m-j-cond']({ dataset: { peer: part.ref } });
       const ficha = fichaVinculada(ctx, part) || (part && { nome: part.nome, condicoes: part.condicoes || [] });
       if (!ficha) return;
-      abrirModal('Condições · ' + ficha.nome, `<div class="grade c2">${CONDICOES.map(c => `<label class="check"><input type="checkbox" data-m-cond="${c.id}" ${ficha.condicoes.includes(c.id) ? 'checked' : ''}><span>${esc(c.nome)}</span></label>`).join('')}</div>`,
+      abrirModal('Condições · ' + ficha.nome, `<div class="grade c2">${CONDICOES.map(c => `<label class="check"><input type="checkbox" data-m-cond="${c.id}" ${ficha.condicoes.includes(c.id) ? 'checked' : ''}><span>${esc(c.nome)}</span></label>`).join('')}</div>${condicoesDoLivro(fichaVinculada(ctx, part)?.marcadores || part?.proprias || [])}`,
         `<button class="btn sangue" data-acao="m-salvar-condicoes" data-i="${Number(el.dataset.i)}">Salvar</button>`, true);
     },
     'm-salvar-condicoes': el => {
       const part = mestre.combate.participantes[Number(el.dataset.i)];
       const ficha = fichaVinculada(ctx, part);
+      const erros = part ? propriasNaJanela(ficha?.marcadores || part.proprias || []).map(([h, por]) => aplicarPropria(ctx, part, h, por)).filter(Boolean) : []; if (erros.length) ctx.avisar(erros[0], true);
       if (!ficha && part) { part.condicoes = [...document.querySelectorAll('[data-m-cond]:checked')].map(x => x.dataset.mCond); fecharModal(); return att(); }
       if (!ficha) return;
       ficha.condicoes = [...document.querySelectorAll('[data-m-cond]:checked')].map(x => x.dataset.mCond);
@@ -915,7 +941,7 @@ export function acoesMestre(ctx) {
         <label class="campo"><span>Descrição (sem números)</span><textarea id="m-mostrar-desc" style="min-height:140px">${esc(desc)}</textarea></label>
         ${alvo.imagem || alvo.imagemInteira ? `<label class="campo"><span>Imagem</span><select id="m-mostrar-img">${alvo.imagemInteira ? '<option value="imagemInteira">Imagem inteira</option>' : ''}${alvo.imagem ? `<option value="imagem">${alvo.imagemInteira ? 'Imagem de perfil' : 'Enviar a imagem'}</option>` : ''}<option value="">Não enviar</option></select></label>` : ''}
         ${hb ? '<label class="check"><input type="checkbox" id="m-mostrar-ficha"><span>Enviar também o homebrew completo, para eles porem no livro deles</span></label>' : ''}
-        <p class="apagado" style="font-size:.85rem">Os jogadores veem só o nome, a imagem e este texto, no painel 🌐 Mesa.${hb ? ' Com o homebrew completo, eles veem tudo que está nele.' : ''}</p>`,
+        <p class="apagado" style="font-size:.85rem">Os jogadores veem só o nome, a imagem e este texto, no painel 🌐 Mesa.${hb ? ' Com o homebrew completo, eles veem tudo que está nele' + (alvo.tipo === 'Criatura' ? ', com PV, Defesa e ataques.' : '.') : ''}</p>`,
         `<button class="btn fantasma" data-acao="fechar-modal">Cancelar</button><button class="btn sangue" data-acao="m-mostrar-enviar" data-k="${npc ? 'npc' : hb ? 'hb' : 'ameaca'}" data-id="${esc(alvo.id)}">📢 Mostrar a todos</button>`, true);
     },
     'm-mostrar-enviar': el => {
@@ -994,7 +1020,8 @@ export function acoesMestre(ctx) {
       const c = mestre.combate;
       if (!c.participantes.length) return;
       const mexidas = new Map(), guardar = f => { if (f && !mexidas.has(f.id)) mexidas.set(f.id, [f, structuredClone(f), derivar(f).atual]); };
-      const volta = { uid: c.participantes[c.vez]?.uid, vez: c.vez, rodada: c.rodada, ativo: c.ativo };
+      const volta = { uid: c.participantes[c.vez]?.uid, vez: c.vez, rodada: c.rodada, ativo: c.ativo, proprias: structuredClone(c.participantes[c.vez]?.proprias || []) };
+      if (c.ativo) passarTurnoProprias(c.participantes[c.vez]);
       const atual = fichaVinculada(ctx, c.participantes[c.vez]);
       if (c.ativo && atual) { guardar(atual); encerrarTurno(atual); ctx.salvarFicha(atual); }
       if (c.ativo && ++c.vez >= c.participantes.length) {
@@ -1016,6 +1043,7 @@ export function acoesMestre(ctx) {
         iniciarTurno(ficha);
         const d = derivar(ficha);
         for (const msg of resolverCondicoesDoTurno(ficha, derivar)) ctx.avisar(`${ficha.nome}: ${msg}`);
+        const sustentar = lembreteSustentados(ficha, d); if (sustentar) ctx.avisar(`${ficha.nome}: ${sustentar}`);
         if (d.atual.pv <= 0) ficha.recursos.morrendo = Math.min(3, ficha.recursos.morrendo + 1);
         if (!d.pd && d.atual.san <= 0) ficha.recursos.enlouquecendo = Math.min(3, ficha.recursos.enlouquecendo + 1);
         if (temPeso(ficha, 'tosse') && dado(6) === 1) ctx.avisar(`${ficha.nome}: crise de tosse, perde este turno.`);
@@ -1032,6 +1060,7 @@ export function acoesMestre(ctx) {
         desfazerVirada(f, reg); Object.assign(f, normalizar(f)); ctx.salvarFicha(f);
       }
       const i = c.participantes.findIndex(p => p.uid === t.uid);
+      if (i >= 0) c.participantes[i].proprias = [...t.proprias, ...(c.participantes[i].proprias || []).filter(x => !t.proprias.some(y => y.hb === x.hb))];
       c.vez = i >= 0 ? i : Math.min(t.vez, Math.max(0, c.participantes.length - 1)); c.rodada = t.rodada; c.ativo = t.ativo;
       escolhido = null; att();
       ctx.avisar(t.ativo ? `Voltou para a vez de ${c.participantes[c.vez]?.nome || '?'}. O que a virada mudou nas fichas foi desfeito.` : 'Voltou para antes do primeiro turno.');
@@ -1136,7 +1165,7 @@ export function acoesMestre(ctx) {
     'm-area': () => {
       abrirModal('Dano, cura ou condição em vários', `<div class="grade c2"><label class="campo"><span>Valor ou fórmula (ex.: 12 ou 4d6+2)</span><input id="area-valor" placeholder="4d6"></label>
         <label class="campo"><span>O que fazer</span><select id="area-tipo"><option value="dano">Dano</option><option value="mental">Dano mental</option><option value="cura">Cura de PV</option><option value="nada">Só condição</option></select></label></div>
-        <label class="campo"><span>Condição (opcional)</span><select id="area-cond"><option value="">—</option>${CONDICOES.map(c => `<option value="${c.id}">${esc(c.nome)}</option>`).join('')}</select></label>
+        <label class="campo"><span>Condição (opcional)</span><select id="area-cond"><option value="">—</option>${CONDICOES.map(c => `<option value="${c.id}">${esc(c.nome)}</option>`).join('')}${opcoesDoLivro('Condição')}</select></label>
         <h3 class="titulo-vermelho">Alvos <small class="apagado">(½ = passou no teste e sofre metade)</small></h3>
         <div class="lista-hab">${mestre.combate.participantes.map((p, i) => `<div class="linha area-alvo"><label class="check"><input type="checkbox" data-area="${i}"><span>${esc(p.nome)}</span></label><label class="check"><input type="checkbox" data-area-metade="${i}"><span>½</span></label></div>`).join('')}</div>`,
         `<button class="btn fantasma" data-acao="fechar-modal">Cancelar</button><button class="btn sangue" data-acao="m-area-aplicar">Aplicar</button>`, true);
@@ -1152,7 +1181,9 @@ export function acoesMestre(ctx) {
         const p = mestre.combate.participantes[i]; if (!p) continue;
         const v = metade.has(i) ? Math.floor(valor / 2) : valor;
         if (v && tipo !== 'nada') msgs.push(danoNoParticipante(ctx, p, tipo === 'cura' ? -v : v, { mental: tipo === 'mental' }));
-        if (cond && !(metade.has(i))) {
+        const propria = cond?.startsWith('hb:') && noLivro('Condição').find(h => h.id === cond.slice(3));
+        if (propria && !metade.has(i)) msgs.push(`${p.nome}: ${aplicarPropria(ctx, p, propria, true) || propria.nome}`);
+        else if (cond && !propria && !(metade.has(i))) {
           if (p.tipo === 'jogador') { const j = mesa.jogadores[p.ref]; comandoParaJogador(p.ref, { acao: 'condicoes', lista: [...new Set([...(j?.condicoes || []), cond])] }); }
           else { const f = fichaVinculada(ctx, p); if (f) { f.condicoes = [...new Set([...f.condicoes, cond])]; ctx.salvarFicha(f); } else p.condicoes = [...new Set([...(p.condicoes || []), cond])]; }
           msgs.push(`${p.nome}: ${CONDICOES.find(c => c.id === cond)?.nome}`);

@@ -1,18 +1,18 @@
 // Aba AGENTE: sinais vitais, Status operacional (condições e efeitos), defesa, pendências e níveis. Ações gerais da ficha.
 
-import { textoMecanica } from './mecanica.js?v=0.61';
-import { registrarMaldições } from './amaldicoados.js?v=0.61';
-import { abrirOrigem, pentagramaAtributos } from './criador.js?v=0.61';
-import { ESTADOS_FOTO, faixaEtaria, temPeso, origemAtiva, aumentoPermitido, tetoEtario, derivar, normalizar, ehSobrevivente, temOpcional, nexSeparado, opcoesGasto, periciaComAtributo } from './regras.js?v=0.61';
-import { sofrerDano, recuperar, resolverCondicoesDoTurno, marcarCondicao, perderFoco, iniciarTurno, encerrarTurno, fimDeCena, textoTeste, d as dado, rolar } from './combate.js?v=0.61';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, ORIGEM, PODER, ITENS_CATALOGO, CONDICOES, PATENTES, FERIMENTOS, EXPOSICOES, PODER_PARANORMAL, USAVEIS, CRIACAO_ATRIBUTOS, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.61';
-import { esc, inteiro, uid, reduzirImagem, escolherArquivo, baixarArquivo, abertos, botaoAbrir, recolhida } from './util.js?v=0.61';
-import { estado } from './ficha-estado.js?v=0.61';
-import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.61';
-import { DURA, campoImagem, HABILIDADES_MANUAIS, ICONE_D20, botaoUsar, consumirProximas, descreverEf, gastar, janelaEscolha, janelaGasto, janelaMultipla } from './ficha-base.js?v=0.61';
-import { acoesFicha } from './fichaUI.js?v=0.61';
-import { janelaDano } from './ficha-combate.js?v=0.61';
-import { registrosTranscender } from './ficha-poderes.js?v=0.61';
+import { textoMecanica } from './mecanica.js?v=0.62';
+import { registrarMaldições } from './amaldicoados.js?v=0.62';
+import { abrirOrigem, pentagramaAtributos } from './criador.js?v=0.62';
+import { ESTADOS_FOTO, faixaEtaria, temPeso, origemAtiva, aumentoPermitido, tetoEtario, derivar, normalizar, ehSobrevivente, temOpcional, nexSeparado, opcoesGasto, periciaComAtributo } from './regras.js?v=0.62';
+import { sofrerDano, recuperar, resolverCondicoesDoTurno, marcarCondicao, perderFoco, iniciarTurno, encerrarTurno, fimDeCena, lembreteSustentados, textoTeste, d as dado, rolar } from './combate.js?v=0.62';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, ORIGEM, PODER, ITENS_CATALOGO, CONDICOES, PATENTES, FERIMENTOS, EXPOSICOES, PODER_PARANORMAL, USAVEIS, CRIACAO_ATRIBUTOS, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.62';
+import { esc, inteiro, uid, reduzirImagem, escolherArquivo, baixarArquivo, abertos, botaoAbrir, recolhida } from './util.js?v=0.62';
+import { estado } from './ficha-estado.js?v=0.62';
+import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.62';
+import { DURA, campoImagem, HABILIDADES_MANUAIS, ICONE_D20, botaoUsar, consumirProximas, descreverEf, gastar, janelaEscolha, janelaGasto, janelaMultipla } from './ficha-base.js?v=0.62';
+import { acoesFicha, imprimirFicha } from './fichaUI.js?v=0.62';
+import { janelaDano } from './ficha-combate.js?v=0.62';
+import { registrosTranscender } from './ficha-poderes.js?v=0.62';
 
 // ---------- Aba AGENTE ----------
 export function recurso(sigla, nome, cor, atual, max, campo, extra = '') {
@@ -115,11 +115,15 @@ export function painelAcoes(f, d) {
     ${gladiador ? `<div class="acao-rapida"><b>Gladiador Paranormal</b><button class="btn pequeno usar" data-acao="gladiador">Acertei corpo a corpo (+2 PE temp.)</button></div>` : ''}
   </div><p class="apagado" style="font-size:.85rem;margin-top:6px">O botão desconta PE/PD (temporários primeiro). O que dura a cena aparece em "Efeitos ativos", onde você desliga.</p></section>`;
 }
+// Rituais sustentados, com o que falta pagar neste turno
+const botoesSustentado = r => `<span class="linha">${r.pago ? '' : `<button class="btn pequeno sangue" data-acao="sustentar-ritual" data-uid="${esc(r.uid)}">Sustentar</button>`}<button class="btn pequeno" data-acao="parar-sustentado" data-uid="${esc(r.uid)}" aria-label="Parar de sustentar ${esc(r.nome)}">Parar</button></span>`;
+const textoSustentado = (r, d) => (r.pago ? 'Pago neste turno.' : `Falta pagar ${1 + d.custoCondicao} ${d.pd ? 'PD' : 'PE'} neste turno.`);
 // Condições e efeitos que estão valendo, no Status operacional (aba Agente): de onde vieram, até quando, e botão para tirar
 export function painelStatus(f, d) {
   const nomeAtr = id => ATRIBUTOS.find(a => a.id === id)?.nome || id;
   const quando = (m) => m.dura === 'permanente' ? 'permanente' : m.dura === 'turno' ? `por ${m.turnos} fim(ns) de turno` : 'até o fim da cena';
   const itens = [
+    ...f.sustentados.map(r => `<div class="status-item ${r.pago ? 'positivo' : 'negativo'}"><div><b>${esc(r.nome)}</b> <span class="etiqueta">ritual sustentado</span><small>${textoSustentado(r, d)}</small></div>${botoesSustentado(r)}</div>`),
     ...f.condicoes.map(id => { const c = CONDICOES.find(x => x.id === id); if (!c) return ''; const prazo = f.prazosCondicao[id];
       return `<div class="status-item negativo"><div><b>${esc(c.nome)}</b> <span class="etiqueta">condição</span>${f.origemCondicao[id] ? ` <small class="status-origem">${esc(f.origemCondicao[id])}</small>` : ''}
         <small>${esc(c.resumo)}${prazo ? ` · ${prazo} turno(s)` : ''}</small></div><button class="btn pequeno" data-acao="status-tirar-condicao" data-id="${id}" aria-label="Tirar ${esc(c.nome)}">Tirar</button></div>`; }),
@@ -134,8 +138,9 @@ export function painelStatus(f, d) {
 export function painelEfeitos(f, d) {
   const lista = f.efeitos;
   const temp = f.recursos.peTemp;
-  if (!lista.length && !temp && !d.rdMental && !d.sangueFervente && !f.cargasAntecipacao) return '';
+  if (!lista.length && !f.sustentados.length && !temp && !d.rdMental && !d.sangueFervente && !f.cargasAntecipacao) return '';
   return `<section class="painel efeitos-ativos"><div class="titulo-secao"><h2 class="faixa sangue">Efeitos ativos</h2><button class="btn pequeno" data-acao="fim-cena" title="Desliga os efeitos de cena e zera os PE temporários">Fim da cena</button></div>
+    ${f.sustentados.map(r => `<div class="linha efeito">${botoesSustentado(r)}<span><b>${esc(r.nome)}</b> <small class="apagado">ritual sustentado · ${textoSustentado(r, d)}</small></span></div>`).join('')}
     ${lista.map((e, i) => `<div class="linha efeito"><button class="btn pequeno sangue" data-acao="desligar-efeito" data-i="${i}" aria-label="Desligar ${esc(e.nome)}">Desligar</button><span><b>${esc(e.nome)}</b> <small class="apagado">${[descreverEf(e.ef, f) || (e.mec ? '' : 'sem bônus automático'), DURA[e.dura], e.nota].filter(Boolean).map(esc).join(' · ')}</small></span></div>`).join('')}
     ${temp ? `<p>${d.pd ? 'PD' : 'PE'} temporários: <b>${temp}</b></p>` : ''}
     ${d.sangueFervente ? `<p>Sangue Fervente (machucado): <b>+${d.sangueFervente}</b> em ${f.escolhas.sangueFervente === 'agi' ? 'Agilidade' : 'Força'} <select data-campo="escolhas.sangueFervente" style="width:auto;min-height:30px"><option value="for" ${f.escolhas.sangueFervente === 'for' ? 'selected' : ''}>Força</option><option value="agi" ${f.escolhas.sangueFervente === 'agi' ? 'selected' : ''}>Agilidade</option></select></p>` : ''}
@@ -416,7 +421,7 @@ export function acoesAgente(ctx, h) {
       if (f().turnoManualIniciado) encerrarTurno(f());
       iniciarTurno(f());
       f().turnoManualIniciado = true;
-      const resumo = resolverCondicoesDoTurno(f(), derivar);
+      const resumo = [...resolverCondicoesDoTurno(f(), derivar), lembreteSustentados(f(), derivar(f()))].filter(Boolean);
       salvar();
       ctx.avisar(resumo.join(' ') || 'Novo turno. Limite de gasto reiniciado.');
     },
@@ -533,7 +538,7 @@ export function acoesAgente(ctx, h) {
         'escolher-opcao': el => { const e = estado.escolhaPendente; if (!e?.aoEscolher) return; estado.escolhaPendente = null; e.aoEscolher(el.dataset.valor); },
         'confirmar-multipla': () => { const e = estado.escolhaPendente; if (!e?.aoConfirmar) return; const ids = [...document.querySelectorAll('[data-multi]:checked')].map(c => c.dataset.multi); if (e.max && ids.length > e.max) return ctx.avisar(`Escolha no máximo ${e.max}.`, true); if (!ids.length) return ctx.avisar('Marque pelo menos uma opção.', true); estado.escolhaPendente = null; e.aoConfirmar(ids); },
         'exportar-ficha': () => { const ficha = f(); baixarArquivo(`agente-${(ficha.nome || 'sem-nome').toLowerCase().replace(/[^a-z0-9]+/gi, '-')}.json`, JSON.stringify({ tipo: 'fichaoculta-ficha', versao: 1, ficha }, null, 2)); },
-        'imprimir': () => print(),
+        'imprimir': () => imprimirFicha(f()),
         'duplicar-ficha': () => { const c = normalizar({ ...structuredClone(f()), id: uid(), nome: f().nome + ' (cópia)' }); if (ctx.adicionarFicha(c)) location.hash = '#/agente/' + c.id; },
         'apagar-ficha': () => { const ficha = f(); if (!confirm(`Mandar "${ficha.nome || 'agente'}" para a lixeira? Dá para restaurar por 30 dias, na tela Agentes.`) || !ctx.apagarFicha(ficha.id)) return; location.hash = '#/agentes'; },
   };

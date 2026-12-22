@@ -1,32 +1,50 @@
 // Tela da FICHA: monta a página do agente e junta as ações e caixinhas de todas as abas.
 // Cada aba fica no seu arquivo (ficha-agente.js, ficha-combate.js, ficha-rituais.js…); as peças comuns, em ficha-base.js.
 
-import { faixaEtaria, PESOS_IDADE, derivar, normalizar, ehSobrevivente, temOpcional, fotoDoEstado } from './regras.js?v=0.61';
-import { MODOS, ORIGEM, RITUAIS } from './catalogo.js?v=0.61';
-import { esc, botaoAbrir, recolhida } from './util.js?v=0.61';
-import { estado } from './ficha-estado.js?v=0.61';
-import { abaAgente, acoesAgente, painelPendencias } from './ficha-agente.js?v=0.61';
-import { abaCombate, acoesCombate } from './ficha-combate.js?v=0.61';
-import { abaMacros, abaRolagens, acoesMacros } from './ficha-macros.js?v=0.61';
-import { abaHabilidades, abaPoderes, acoesPoderes } from './ficha-poderes.js?v=0.61';
-import { abaRituais, acoesRituais, atualizarEtapaSimbolo, janelaPreviaRitual } from './ficha-rituais.js?v=0.61';
-import { abaInventario, acoesInventario } from './ficha-inventario.js?v=0.61';
-import { abaNotas, acoesNotas } from './ficha-notas.js?v=0.61';
-import { classeDaFicha } from './natureza.js?v=0.61';
-import { abaHomebrews, acoesHomebrewsFicha } from './ficha-homebrews.js?v=0.61';
-import { acoesMecanica } from './ficha-mecanica.js?v=0.61';
-import { ABAS, avisosDeRegra, ferramentasFicha } from './ficha-base.js?v=0.61';
+import { faixaEtaria, PESOS_IDADE, derivar, normalizar, ehSobrevivente, temOpcional, fotoDoEstado } from './regras.js?v=0.62';
+import { MODOS, ORIGEM, RITUAIS } from './catalogo.js?v=0.62';
+import { esc, botaoAbrir, recolhida } from './util.js?v=0.62';
+import { estado } from './ficha-estado.js?v=0.62';
+import { abaAgente, acoesAgente, painelPendencias } from './ficha-agente.js?v=0.62';
+import { abaCombate, acoesCombate } from './ficha-combate.js?v=0.62';
+import { abaMacros, abaRolagens, acoesMacros } from './ficha-macros.js?v=0.62';
+import { abaHabilidades, abaPoderes, acoesPoderes } from './ficha-poderes.js?v=0.62';
+import { abaRituais, acoesRituais, atualizarEtapaSimbolo, janelaPreviaRitual } from './ficha-rituais.js?v=0.62';
+import { abaInventario, acoesInventario } from './ficha-inventario.js?v=0.62';
+import { abaNotas, acoesNotas } from './ficha-notas.js?v=0.62';
+import { classeDaFicha } from './natureza.js?v=0.62';
+import { abaHomebrews, acoesHomebrewsFicha } from './ficha-homebrews.js?v=0.62';
+import { acoesMecanica } from './ficha-mecanica.js?v=0.62';
+import { ABAS, avisosDeRegra, ferramentasFicha } from './ficha-base.js?v=0.62';
 
 // ---------- Tela ----------
 // O app.js importa daqui: estas vêm de outros arquivos da ficha
-export { carregarTextos } from './ficha-base.js?v=0.61';
-export { filtrarRitualDesconhecido } from './ficha-rituais.js?v=0.61';
+export { carregarTextos } from './ficha-base.js?v=0.62';
+export { filtrarRitualDesconhecido } from './ficha-rituais.js?v=0.62';
 
+const corpos = () => ({ agente: abaAgente, combate: abaCombate, rolagens: abaRolagens, macros: (fx, dx) => abaMacros(fx, dx), habilidades: abaHabilidades, poderes: abaPoderes, rituais: abaRituais, inventario: abaInventario, homebrews: abaHomebrews, notas: abaNotas });
+// Imprime todas as abas de uma vez: monta uma cópia só para o papel e tira depois
+export function imprimirFicha(f) {
+  document.getElementById('impressao')?.remove();
+  const d = derivar(f), telas = corpos(), papel = document.createElement('div'); papel.id = 'impressao';
+  papel.innerHTML = cabecalho(f, d) + ['agente', 'combate', 'habilidades', 'poderes', 'rituais', 'inventario', 'homebrews', 'notas'].map(id => `<section class="aba-impressa"><h2>${esc(ABAS.find(([x]) => x === id)[1])}</h2>${telas[id](f, d, {})}</section>`).join('');
+  papel.querySelector('.caixas-ritual')?.closest('.painel').remove(); // o grimório é o catálogo do jogo, não a ficha
+  for (const x of papel.querySelectorAll('details')) x.open = true;
+  // fora do papel: controles, condições que não estão valendo e campos vazios
+  papel.querySelectorAll('[role="tablist"], input[placeholder="qtd"], .condicoes button[aria-pressed="false"]').forEach(x => x.remove());
+  for (const x of papel.querySelectorAll('.campo')) { const c = x.querySelector('input, textarea, select'); if (c && (!c.value || (c.value === '0' && c.dataset.campo?.startsWith('bonus.')))) x.remove(); }
+  for (const x of papel.querySelectorAll('details')) if (x.querySelector('summary + textarea')?.value === '') x.remove();
+  // caixa de texto corta o que não cabe: no papel vira texto
+  for (const x of papel.querySelectorAll('textarea')) { const p = document.createElement('p'); p.className = 'texto-impresso'; p.textContent = x.value; x.replaceWith(p); }
+  document.body.append(papel); document.body.classList.add('imprimindo');
+  addEventListener('afterprint', () => { papel.remove(); document.body.classList.remove('imprimindo'); }, { once: true });
+  print();
+}
 export function telaFicha(f, ui, botoes = '') {
   const d = derivar(f);
   estado.dAtual = d;
   const aba = ui.aba || 'agente';
-  const corpo = ({ agente: abaAgente, combate: abaCombate, rolagens: abaRolagens, macros: (fx, dx) => abaMacros(fx, dx), habilidades: abaHabilidades, poderes: abaPoderes, rituais: abaRituais, inventario: abaInventario, homebrews: abaHomebrews, notas: abaNotas }[aba] || abaAgente)(f, d, ui);
+  const corpo = (corpos()[aba] || abaAgente)(f, d, ui);
   return `<div class="pagina pagina-ficha">
   ${f.morto ? '<p class="etiqueta alerta" role="status">Agente morto</p>' : ''}
   <div class="ficha-identificador"><span>DOSSIÊ DE AGENTE / REGISTRO INDIVIDUAL</span><span class="selo">CONFIDENCIAL</span></div>

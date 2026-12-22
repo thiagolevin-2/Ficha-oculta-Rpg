@@ -1,7 +1,7 @@
 // modificacao.js — modificação ou maldição de homebrew. Fica guardada na própria arma ou proteção (item.modsProprias), por isso viaja com a ficha.
-import { MODIFICACAO } from './catalogo.js?v=0.61';
-import { comMecanica, formulaCerta } from './mecanica.js?v=0.61';
-import { uid } from './util.js?v=0.61';
+import { MODIFICACAO } from './catalogo.js?v=0.62';
+import { comMecanica, formulaCerta } from './mecanica.js?v=0.62';
+import { uid } from './util.js?v=0.62';
 
 const txt = (v, m) => (typeof v === 'string' ? v : '').slice(0, m), int = (v, [min, max]) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : 0; };
 export const ONDE = [['arma', 'Qualquer arma'], ['corpo', 'Armas corpo a corpo'], ['distancia', 'Armas de arremesso e disparo'], ['fogo', 'Armas de fogo'], ['protecao', 'Qualquer proteção'], ['leve', 'Proteções leves'], ['pesada', 'Proteções pesadas'], ['escudo', 'Escudos']];

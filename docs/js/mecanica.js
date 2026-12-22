@@ -1,9 +1,9 @@
 // mecanica.js — o "efeito mecânico" de um homebrew (habilidade, item, proteção ou arma): dados e contas, sem tela.
 // { efeitos: [{ faz, alvo, valor | formula, vezes, quando, em, forma (ritual) }], forma (a última lançada), custo: { n, tipo }, usos: { n, por }, acao, alcance, resiste: { teste, com, dt, passa }, gastos, ligado }
-import { ATRIBUTOS, CONDICOES, ELEMENTOS, PERICIAS, TIPOS_DANO } from './catalogo.js?v=0.61';
-import { media } from './combate.js?v=0.61';
-import { classeNova, habilidadeVale, nivelAlcancado } from './natureza.js?v=0.61';
-import { nivelEquivalente, origemAtiva, trilhaDaFicha, trilhaLiberada } from './regras.js?v=0.61';
+import { ATRIBUTOS, CONDICOES, ELEMENTOS, PERICIAS, TIPOS_DANO } from './catalogo.js?v=0.62';
+import { media } from './combate.js?v=0.62';
+import { classeNova, habilidadeVale, nivelAlcancado } from './natureza.js?v=0.62';
+import { nivelEquivalente, origemAtiva, trilhaDaFicha, trilhaLiberada } from './regras.js?v=0.62';
 
 const int = (v, min, max) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : 0; };
 export const formulaCerta = v => { if (typeof v !== 'string' || v.length > 40) return false; try { media(v); return /\d/.test(v); } catch { return false; } };
@@ -65,6 +65,8 @@ export function normalizarMecanica(m) {
   if (['basica', 'discente', 'verdadeiro'].includes(m.forma)) mais.forma = m.forma;
   return { efeitos, custo: { n, tipo: tem(CUSTOS, m.custo?.tipo) ? m.custo.tipo : 'pe' }, usos: { n: Math.max(1, int(m.usos?.n, 0, 99)), por }, gastos: int(m.gastos, 0, 99), ligado: !!m.ligado, ...mais };
 }
+// hb: de qual homebrew do livro isto veio (para "Atualizar nas fichas")
+export const doLivroHb = x => (typeof x?.hb === 'string' && x.hb ? { hb: x.hb.slice(0, 60) } : {});
 // Só acrescenta o campo em quem tem (as outras fichas não mudam)
 export const comMecanica = x => { const m = normalizarMecanica(x?.mecanica); return m ? { mecanica: m } : {}; };
 

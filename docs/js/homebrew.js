@@ -1,14 +1,15 @@
 // homebrew.js — o Livro de homebrews (um só para o site: menu, mestre e agentes): formulários por tipo, uso na ficha, exportar e importar.
 // h.dados = null: texto livre (é o caso de tudo que foi escrito antes da 0.54). Com dados, entra pronto na ficha.
-import { CLASSES, ELEMENTOS, PERICIAS, TIPOS_DANO, MODIFICACOES, ITEM_INFO, RITUAIS } from './catalogo.js?v=0.61';
-import { editorMecanica, lerEditor, problemaMecanica } from './ficha-mecanica.js?v=0.61';
-import { formulaCerta, normalizarMecanica, temPassivo, textoMecanica } from './mecanica.js?v=0.61';
-import { AMALDICOADOS, ELEMENTOS_MALDICAO, registrarMaldições } from './amaldicoados.js?v=0.61';
-import { ARMAS_PROF, BASES, CLASSE, CONTA, DE_TRILHA, ESPECIES, FONTE, NIVEL, PROTECOES_PROF, cabe, classeDaFicha, faltaDizer } from './natureza.js?v=0.61';
-import { MALDICAO, NUMEROS, ONDE, limparModificacao, serveEm } from './modificacao.js?v=0.61';
-import { categoriaEquipamento, normalizar, imagem, faixaEtaria } from './regras.js?v=0.61';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.61';
-import { esc, uid, inteiro, numero, semAcento, baixarArquivo, escolherArquivo, reduzirImagem } from './util.js?v=0.61';
+import { ATRIBUTOS, CLASSES, ELEMENTOS, PERICIAS, TIPOS_DANO, MODIFICACOES, ITEM_INFO, RITUAIS } from './catalogo.js?v=0.62';
+import { editorMecanica, lerEditor, problemaMecanica } from './ficha-mecanica.js?v=0.62';
+import { formulaCerta, normalizarMecanica, temPassivo, textoMecanica } from './mecanica.js?v=0.62';
+import { AMALDICOADOS, ELEMENTOS_MALDICAO, registrarMaldições } from './amaldicoados.js?v=0.62';
+import { ARMAS_PROF, BASES, CLASSE, CONTA, DE_TRILHA, ESPECIES, FONTE, NIVEL, PROTECOES_PROF, cabe, classeDaFicha, faltaDizer } from './natureza.js?v=0.62';
+import { MALDICAO, NUMEROS, ONDE, limparModificacao, serveEm } from './modificacao.js?v=0.62';
+import { categoriaEquipamento, normalizar, imagem, faixaEtaria } from './regras.js?v=0.62';
+import { acoesAtualizar, oferecerAtualizacao, usaNaFicha } from './atualizar-fichas.js?v=0.62';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.62';
+import { comSinal, esc, uid, inteiro, numero, semAcento, baixarArquivo, escolherArquivo, reduzirImagem } from './util.js?v=0.62';
 
 const txt = (v, m = 200) => (typeof v === 'string' ? v : '').slice(0, m);
 const NOME_EL = Object.fromEntries(ELEMENTOS.map(e => [e.id, e.nome]));
@@ -19,7 +20,7 @@ const CATEGORIA = ['categoria', 'Categoria', 'sel', [['0', '0'], ['1', 'I'], ['2
 const espacos = n => ['espacos', 'Espaços', 'num', [0, 20, n, .5]];
 const QTD = ['qtd', 'Quantidade', 'num', [0, 999, 1]], LISTA_PERICIAS = [['', '—'], ...PERICIAS.map(p => [p.id, p.nome])];
 const DANOS = ['C', ...Object.keys(TIPOS_DANO).filter(k => k !== 'C')].map(k => [k, maiuscula(TIPOS_DANO[k])]); // corte primeiro: é o padrão de uma arma nova
-const OITO = [1, 2, 3, 4, 5, 6, 7, 8];
+const OITO = [1, 2, 3, 4, 5, 6, 7, 8], SEIS = OITO.slice(0, 6), TESTES_CRIATURA = [['iniciativa', 'Iniciativa'], ['percepcao', 'Percepção'], ['fortitude', 'Fortitude'], ['reflexos', 'Reflexos'], ['vontade', 'Vontade']];
 const CAMPOS = {
   Ritual: [
     ['elemento', 'Elemento', 'sel', ELEMENTOS.map(e => [e.id, e.nome])], ['circulo', 'Círculo', 'sel', ['1', '2', '3', '4'].map(n => [n, `${n}º`])],
@@ -52,14 +53,20 @@ const CAMPOS = {
   Origem: [...[1, 2].map(i => [`pericia${i}`, `Perícia treinada ${i}`, 'sel', LISTA_PERICIAS]), ['poder', 'Nome do poder', 'txt', 60]],
   Modificação: [['onde', 'Onde entra', 'sel', ONDE], ['maldicao', 'É uma maldição?', 'sel', MALDICAO], ...[['ataque', 'Bônus no ataque'], ['dano', 'Bônus no dano'], ['dados', 'Dados a mais, iguais aos da arma']].map(([k, n]) => [k, n, 'num', [...NUMEROS[k], 0]]), ['danoDados', 'Dano extra', 'dados', 20, '1d6'], ['multiplica', 'Dano extra no crítico', 'sel', [['nao', 'Não multiplica'], ['sim', 'Multiplica']]],
     ...[['margem', 'Margem de ameaça (+1: 20 vira 19)'], ['mult', 'Multiplicador de crítico a mais'], ['defesa', 'Defesa a mais'], ['rd', 'RD a mais'], ['espacos', 'Espaços a mais ou a menos']].map(([k, n]) => [k, n, 'num', [...NUMEROS[k], 0]])],
+  Criatura: [['especie', 'O que é', 'sel', ['Criatura paranormal', 'Pessoa', 'Cultista', 'Animal', 'Outro'].map(n => [n, n])], ['elemento', 'Elemento', 'sel', [['', 'Sem elemento'], ...ELEMENTOS.map(e => [e.id, e.nome])]], ['vd', 'VD', 'num', [0, 999, 20]], ['tamanho', 'Tamanho', 'txt', 20, 'Médio'],
+    ['pv', 'PV', 'num', [1, 99999, 20]], ['defesa', 'Defesa', 'num', [0, 99, 15]], ['desl', 'Deslocamento', 'txt', 60, '9m'], ...ATRIBUTOS.map(a => [a.id, a.nome, 'num', [0, 10, 1]]),
+    ...TESTES_CRIATURA.map(([k, n]) => [k, `${n} (bônus)`, 'num', [-20, 60, 0]]), ['resistencias', 'Resistências', 'txt', 300, 'Morte 10'], ['vulnerabilidades', 'Vulnerabilidades', 'txt', 300, 'Energia'], ['sentidos', 'Sentidos', 'txt', 200, 'visão no escuro'],
+    ['presencaDt', 'Presença perturbadora: DT (0 = não tem)', 'num', [0, 99, 0]], ['presencaDano', 'Presença: dano mental', 'dados', 30, '2d6'], ['presencaNex', 'Presença: NEX imune', 'num', [0, 99, 0]], ['quantosAtaques', 'Quantos ataques', 'sel', ['1', '2', '3', '4', '5', '6', '0'].map(n => [n, n])],
+    ...SEIS.flatMap(i => [[`ataque${i}`, `Ataque ${i}`, 'txt', 60, 'Garras'], [`dados${i}`, 'd20 no ataque', 'num', [1, 10, 2]], [`bonus${i}`, 'Bônus no ataque', 'num', [-20, 80, 10]], [`dano${i}`, 'Dano', 'dados', 30, '2d6+5'], [`margem${i}`, 'Margem de ameaça', 'num', [2, 20, 20]], [`mult${i}`, 'Multiplicador', 'num', [2, 6, 2]], [`nota${i}`, 'Detalhe', 'txt', 200, 'corte, alcance curto']]),
+    ['habilidades', 'Habilidades e ações', 'longo', 12000]],
   Condição: [['efeito', 'É boa ou ruim', 'sel', [['negativo', 'Ruim (doença, veneno, maldição)'], ['positivo', 'Boa (bênção, proteção)']]], ['dura', 'Quanto dura', 'sel', [['permanente', 'Até alguém tirar'], ['cena', 'Até o fim da cena'], ['turno', 'Alguns turnos']]], ['turnos', 'Quantos turnos', 'num', [1, 99, 3]]],
 };
-export const TIPOS_HOMEBREW = ['Regra da casa', ...Object.keys(CAMPOS), 'Criatura', 'Outro'];
+export const TIPOS_HOMEBREW = ['Regra da casa', ...Object.keys(CAMPOS).filter(t => t !== 'Criatura'), 'Criatura', 'Outro'];
 export const TIPOS_FICHA = ['Classe', 'Trilha', 'Origem', 'Poder', 'Habilidade', 'Ritual', 'Arma', 'Proteção', 'Munição', 'Item', 'Item amaldiçoado', 'Condição', 'Modificação'];
 const PREFIXO = 'Acessório amaldiçoado: ', MALDICOES = Object.keys(AMALDICOADOS).filter(n => n.startsWith(PREFIXO));
 const comPartes = tipo => tipo === 'Trilha' || tipo === 'Classe'; // um efeito mecânico para cada uma das 4 habilidades
 const quantasPartes = (tipo, d) => (tipo === 'Classe' ? Number(d?.quantas) || 4 : 4);
-const comMec = tipo => !!CAMPOS[tipo];
+const comMec = tipo => TIPOS_FICHA.includes(tipo); // os campos da criatura viram ameaça: ela não entra em ficha
 // A mesma regra da ficha: a modificação depende do tipo de ataque ou do peso; a maldição de arma vale para qualquer arma
 const modServe = (m, chave) => m.para.includes(m.maldicao && !['leve', 'pesada', 'escudo'].includes(chave) ? 'corpo' : chave);
 export { formulaCerta };
@@ -70,7 +77,7 @@ export function normalizarDados(tipo, d) {
   // classe da 0.58, sem o campo: conta as que têm nome
   if (tipo === 'Classe' && d.quantas == null) d = { ...d, quantas: Math.max(4, ...OITO.filter(i => d[`nome${i}`])) };
   for (const [k, , t, x] of CAMPOS[tipo]) {
-    if (!cabe(tipo, k, o) && tipo !== 'Classe') o[k] = t === 'sel' ? x[0][0] : t === 'num' ? x[2] : ''; // na classe, as habilidades escondidas não se perdem
+    if (!cabe(tipo, k, o) && tipo !== 'Classe' && tipo !== 'Criatura') o[k] = t === 'sel' ? x[0][0] : t === 'num' ? x[2] : ''; // na classe e na criatura, o que está escondido não se perde
     else if (t === 'txt' || t === 'longo') o[k] = txt(d[k], x);
     else if (t === 'dados') { const v = txt(d[k], x).replace(/\s+/g, ''); o[k] = v && formulaCerta(v) ? v : ''; }
     else if (t === 'num') o[k] = x[3] ? numero(d[k] ?? x[2], x[0], x[1], x[2]) : inteiro(d[k] ?? x[2], x[0], x[1], x[2]);
@@ -95,8 +102,9 @@ export function normalizarHomebrew(h) {
 // ---------- Homebrew → ficha ----------
 const LIMITES = { armas: 40, protecoes: 10, itens: 120, marcadores: 40, rituais: 80, habilidadesProprias: 60, poderes: 60 };
 const habilidadesDe = h => OITO.slice(0, quantasPartes(h.tipo, h.dados)).map(i => ({ nome: h.dados[`nome${i}`] || (h.dados[`texto${i}`] || h.mecanicas?.[i - 1] ? `Habilidade ${i}` : ''), resumo: h.dados[`texto${i}`], mecanica: h.mecanicas?.[i - 1] }));
-// { lista, item } no formato da ficha; quem valida é o normalizar() de lá
-export function paraFicha(h) {
+// { lista, item } no formato da ficha; quem valida é o normalizar() de lá. O item guarda de qual homebrew veio
+export function paraFicha(h) { const r = converter(h); if (r) r.item.hb = h.id; return r; }
+function converter(h) {
   const d = h.dados; if (!d) return null;
   const texto = h.texto || h.resumo, base = { uid: uid(), nome: h.nome, imagem: h.imagem, ...(h.mecanica ? { mecanica: h.mecanica } : {}) }, nota = (...l) => [...l, texto].filter(Boolean).join('\n');
   if (h.tipo === 'Ritual') {
@@ -121,7 +129,7 @@ export function paraFicha(h) {
 export function colocarNaFicha(ficha, h, no) {
   if (h.tipo === 'Modificação') return 'Modificação não entra sozinha: aplique em Inventário, no botão Modificar ou Amaldiçoar da arma ou proteção.';
   // texto livre ou tipo só de texto: entra escrito, como habilidade própria
-  const r = paraFicha(h) || { lista: 'habilidadesProprias', item: { uid: uid(), nome: h.nome, imagem: h.imagem, custo: '', resumo: [CAMPOS[h.tipo] ? '' : `(${h.tipo})`, h.resumo, h.texto].filter(Boolean).join('\n') } }, item = r.item;
+  const r = paraFicha(h) || { lista: 'habilidadesProprias', item: { uid: uid(), nome: h.nome, imagem: h.imagem, custo: '', resumo: [comMec(h.tipo) ? '' : `(${h.tipo})`, h.resumo, h.texto].filter(Boolean).join('\n') } }, item = r.item;
   const i = no?.lista === r.lista && Array.isArray(ficha[r.lista]) ? ficha[r.lista].findIndex(x => x.uid === no.uid) : -1;
   if (i < 0 && LIMITES[r.lista] && ficha[r.lista].length >= LIMITES[r.lista]) return `Esta ficha já tem o máximo de ${LIMITES[r.lista]} desse tipo.`;
   if (r.lista === 'classePropria') {
@@ -149,9 +157,16 @@ export function colocarNaFicha(ficha, h, no) {
   if (no && no.lista !== r.lista) { if (no.lista === 'classePropria') ficha.classePropria = undefined; else if (no.lista === 'trilhaPropria') { ficha.trilhaPropria = undefined; if (ficha.trilha === 'propria') ficha.trilha = ''; } else if (no.lista === 'origemPropria') { ficha.origem = ''; ficha.origemPropria = {}; } else ficha[no.lista] = ficha[no.lista].filter(x => x.uid !== no.uid); }
   return '';
 }
+// Condição do livro numa ficha: põe se falta, tira se já tem. Devolve o problema, ou ''
+export function condicaoPropria(ficha, h, por) {
+  const tem = ficha.marcadores.filter(m => m.hb === h.id).map(m => m.uid);
+  if (por) return tem.length ? '' : colocarNaFicha(ficha, h);
+  ficha.marcadores = ficha.marcadores.filter(m => m.hb !== h.id); ficha.efeitos = ficha.efeitos.filter(e => !tem.includes(e.mec));
+  return '';
+}
 const manterUsos = (novo, velho) => { if (novo.mecanica && velho?.mecanica) novo.mecanica = { ...novo.mecanica, gastos: velho.mecanica.gastos, ligado: velho.mecanica.ligado, forma: velho.mecanica.forma }; };
 // ---------- Modificação e maldição de homebrew: entram numa arma ou proteção ----------
-const paraMod = h => limparModificacao({ uid: uid(), hb: h.id, nome: h.nome, resumo: h.texto || h.resumo, dados: h.dados, mecanica: h.mecanica });
+export const paraMod = h => limparModificacao({ uid: uid(), hb: h.id, nome: h.nome, resumo: h.texto || h.resumo, dados: h.dados, mecanica: h.mecanica });
 const deMod = m => normalizarHomebrew({ nome: m.nome, tipo: 'Modificação', texto: m.resumo, dados: m.dados, mecanica: m.mecanica });
 export const modificacoesDoLivro = () => doLivro().filter(h => h.tipo === 'Modificação' && h.dados).map(paraMod);
 // As que estão nas armas e proteções e faltam no livro
@@ -177,11 +192,18 @@ function porNaFicha(ctx, h, ficha) {
   ctx.avisar(`${h.nome} entrou na ficha de ${ficha.nome || 'Agente'}.${(h.texto || '').length > 6000 ? ' O texto é longo: na ficha ficaram os primeiros 6 mil caracteres.' : ''}`);
 }
 
+export const escolherDoLivro = (ficha, id) => { const h = doLivro().find(x => x.id === id); if (h) porNaFicha(dep.ctx, h, ficha); };
+
 // ---------- Telas ----------
 const nomeMod = id => { const m = MODIFICACOES.find(x => x.id === id); return m ? m.nome : id; };
 const valorEscrito = ([k, , t, x], v) => t === 'sel' ? x.find(([id]) => id === v)?.[1] : t === 'mods' ? v.map(nomeMod).join(', ') : t === 'maldicoes' ? v.map(n => n.replace(PREFIXO, '')).join(', ')
   : k === 'margem' && v === 20 ? '' : v;
-export const linhasDados = h => !h.dados ? [] : CAMPOS[h.tipo].filter(([k]) => cabe(h.tipo, k, h.dados) && !(/^nivel\d$/.test(k) && !h.dados[`nome${k.slice(5)}`]) && !(k === 'tipoSec' && !h.dados.danoSec) && !(k === 'multiplica' && !h.dados.danoDados) && !(k === 'maldicao' && !h.dados.maldicao) && !(k === 'tipoDados' && !h.dados.formula) && !(k === 'custoDiscente' && !h.dados.formulaDiscente && !h.dados.efeitoDiscente) && !(k === 'custoVerdadeiro' && !h.dados.formulaVerdadeiro && !h.dados.efeitoVerdadeiro))
+const ataquesDe = d => SEIS.slice(0, Number(d.quantosAtaques)).filter(i => d[`ataque${i}`] || d[`dano${i}`]).map(i => ({ nome: d[`ataque${i}`] || `Ataque ${i}`, dados: d[`dados${i}`], bonus: d[`bonus${i}`], dano: d[`dano${i}`] || '1d6', margem: d[`margem${i}`], mult: d[`mult${i}`], nota: d[`nota${i}`] }));
+const linhasCriatura = d => [['O que é', [d.especie, NOME_EL[d.elemento], d.tamanho].filter(Boolean).join(' · ')], ['VD', d.vd], ['PV', d.pv], ['Defesa', d.defesa], ['Deslocamento', d.desl], ['Atributos', ATRIBUTOS.map(a => `${a.sigla} ${d[a.id]}`).join(' · ')], ['Testes', TESTES_CRIATURA.map(([k, n]) => `${n} ${comSinal(d[k])}`).join(' · ')], ['Resistências', d.resistencias], ['Vulnerabilidades', d.vulnerabilidades], ['Sentidos', d.sentidos],
+  ['Presença perturbadora', d.presencaDt ? `DT ${d.presencaDt}${d.presencaDano ? `, ${d.presencaDano} mental` : ''}${d.presencaNex ? `, NEX ${d.presencaNex}% imune` : ''}` : ''], ...ataquesDe(d).map(a => [a.nome, `${a.dados}d20${comSinal(a.bonus)} · ${a.dano} · ${a.margem < 20 ? `${a.margem}/` : ''}×${a.mult}${a.nota ? ` · ${a.nota}` : ''}`]), ['Habilidades e ações', d.habilidades]].filter(([, v]) => v !== '' && v != null);
+// Criatura do livro → ameaça (quem valida é o normalizarAmeaca do mestre)
+export const paraAmeaca = h => { const d = h.dados, descricao = [h.resumo, h.texto].filter(Boolean).join('\n\n'); return { nome: h.nome, imagem: h.imagem, descricao, ...(d ? { ...d, tipo: d.especie, atributos: Object.fromEntries(ATRIBUTOS.map(a => [a.id, d[a.id]])), presenca: { dt: d.presencaDt, dano: d.presencaDano, nex: d.presencaNex }, ataques: ataquesDe(d) } : {}) }; };
+export const linhasDados = h => !h.dados ? [] : h.tipo === 'Criatura' ? linhasCriatura(h.dados) : CAMPOS[h.tipo].filter(([k]) => cabe(h.tipo, k, h.dados) && !(/^nivel\d$/.test(k) && !h.dados[`nome${k.slice(5)}`]) && !(k === 'tipoSec' && !h.dados.danoSec) && !(k === 'multiplica' && !h.dados.danoDados) && !(k === 'maldicao' && !h.dados.maldicao) && !(k === 'tipoDados' && !h.dados.formula) && !(k === 'custoDiscente' && !h.dados.formulaDiscente && !h.dados.efeitoDiscente) && !(k === 'custoVerdadeiro' && !h.dados.formulaVerdadeiro && !h.dados.efeitoVerdadeiro))
   .map(c => [c[1], valorEscrito(c, h.dados[c[0]])]).concat(h.mecanica ? [['Efeito mecânico', textoMecanica(h.mecanica)]] : [], (h.mecanicas || []).flatMap((m, i) => (m && i < quantasPartes(h.tipo, h.dados) ? [[`Efeito mecânico: ${h.dados[`nome${i + 1}`] || `habilidade ${i + 1}`}`, textoMecanica(m)]] : []))).filter(([, v]) => v !== '' && v !== 0 && v !== '—' && v != null);
 const blocoDados = h => { const l = linhasDados(h); return l.length ? `<dl class="hb-dados">${l.map(([r, v]) => `<div${String(v).length > 40 ? ' class="hb-inteiro"' : ''}><dt>${esc(r)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''; };
 let busca = '', filtro = '';
@@ -189,6 +211,12 @@ const foraDaBusca = (texto, tipo) => (!!filtro && tipo !== filtro) || !semAcento
 // O meu livro e, para quem está jogando numa mesa, o que o mestre compartilhou
 const daMesa = () => (dep.mesa.papel === 'jogador' ? dep.mesa.livro : []);
 const doLivro = () => [...dep.pegar().homebrews, ...daMesa()];
+// Os de certos tipos, em ordem, para o criador e as listas da ficha
+export const noLivro = (...tipos) => (dep ? doLivro() : []).filter(h => h.dados && tipos.includes(h.tipo)).sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
+// Nas caixas de Trilha e Origem: o que o livro tem e a ficha ainda não usa
+export const opcoesDoLivro = (tipo, jaTem, vale = () => true) => { const l = noLivro(tipo).filter(h => h.id !== jaTem && vale(h)); return l.length ? `<optgroup label="Do livro de homebrews">${l.map(h => `<option value="hb:${esc(h.id)}">${esc(h.nome)}</option>`).join('')}</optgroup>` : ''; };
+export const livroProprio = () => dep.pegar().homebrews;
+export const idsDoLivro = () => doLivro().map(h => h.id);
 const naMesa = () => dep.mesa.papel === 'jogador' && dep.mesa.status === 'conectada';
 export const botaoEnviar = attrs => (naMesa() ? `<button class="btn pequeno" ${attrs}>Enviar ao mestre</button>` : '');
 // em: { ficha } na aba Homebrews do agente, { mestre: true } na do mestre; h.deQuem: 'mesa' = veio do mestre
@@ -197,7 +225,7 @@ function cartaoLivro(h, em, meu = true) {
   return `<article class="ameaca-bloco homebrew" data-busca-hb="${esc(texto)}" data-tipo-hb="${esc(h.tipo)}" ${foraDaBusca(texto, h.tipo) ? 'hidden' : ''}>
     <div class="npc-topo">${h.imagem ? `<img class="retrato-mini" src="${esc(h.imagem)}" alt="Imagem de ${esc(h.nome)}">` : ''}<div style="flex:1;min-width:0"><div class="titulo-secao"><h3>${esc(h.nome)}</h3><span class="linha">${h.secreto ? '<span class="etiqueta">🔒 só do mestre</span>' : ''}<span class="etiqueta">${esc(h.tipo)}</span></span></div>
     ${h.autor ? `<p class="apagado" style="margin:2px 0;font-size:.85rem">por ${esc(h.autor)}</p>` : ''}${h.resumo ? `<p style="margin:6px 0">${esc(h.resumo)}</p>` : ''}</div></div>${blocoDados(h)}${h.texto ? `<p class="postit-texto">${esc(h.texto)}</p>` : ''}${h.tags ? `<p class="apagado" style="font-size:.8rem">#${esc(h.tags.split(/[,\s]+/).filter(Boolean).join(' #'))}</p>` : ''}
-    <div class="linha fim" style="margin-top:8px;flex-wrap:wrap">${!h.dados ? '' : em.ficha ? `<button class="btn pequeno sangue" data-acao="hb-usar" ${id} data-ficha="${esc(em.ficha.id)}">Pôr neste agente</button>` : b('hb-por', 'Pôr numa ficha', ' sangue')}${b('m-hb-ver', 'Ler')}${meu ? '' : b('hb-guardar', 'Guardar no meu livro')}${meu ? botaoEnviar(`data-acao="hb-enviar" ${id}`) : ''}${meu && (em.mestre || dep.mesa.papel === 'mestre') ? `<button class="btn pequeno" data-acao="m-mostrar" data-k="hb" ${id}>📢 Mostrar aos jogadores</button>` : ''}${meu && h.tipo === 'Criatura' ? b('hb-ameaca', 'Virar ameaça') : ''}${b('hb-exportar', 'Exportar')}${meu ? b('hb-duplicar', 'Duplicar') + b('hb-editar', 'Editar') + b('hb-apagar', 'Apagar', ' perigo') : ''}</div>
+    <div class="linha fim" style="margin-top:8px;flex-wrap:wrap">${!h.dados || !comMec(h.tipo) ? '' : em.ficha ? `<button class="btn pequeno sangue" data-acao="hb-usar" ${id} data-ficha="${esc(em.ficha.id)}">Pôr neste agente</button>` : b('hb-por', 'Pôr numa ficha', ' sangue')}${b('m-hb-ver', 'Ler')}${h.dados && comMec(h.tipo) && dep.ctx.fichas().some(f => usaNaFicha(f, h)) ? b('hb-atualizar', 'Atualizar nas fichas') : ''}${meu ? '' : b('hb-guardar', 'Guardar no meu livro')}${meu ? botaoEnviar(`data-acao="hb-enviar" ${id}`) : ''}${meu && (em.mestre || dep.mesa.papel === 'mestre') ? `<button class="btn pequeno" data-acao="m-mostrar" data-k="hb" ${id}>📢 Mostrar aos jogadores</button>` : ''}${meu && h.tipo === 'Criatura' ? b('hb-ameaca', 'Virar ameaça') : ''}${b('hb-exportar', 'Exportar')}${meu ? b('hb-duplicar', 'Duplicar') + b('hb-editar', 'Editar') + b('hb-apagar', 'Apagar', ' perigo') : ''}</div>
   </article>`;
 }
 export function abaHomebrew(lista, em = {}) {
@@ -292,7 +320,7 @@ const redesenhar = () => { document.getElementById('hb-campos').innerHTML = camp
 export function campoHomebrew(el, final) {
   if ('mHbBusca' in el.dataset || 'mHbFiltro' in el.dataset) { if ('mHbBusca' in el.dataset) busca = el.value; else filtro = el.value; document.querySelectorAll('[data-busca-hb]').forEach(p => { p.hidden = foraDaBusca(p.dataset.buscaHb, p.dataset.tipoHb); }); return true; }
   if ('hbHab' in el.dataset) { if (final && aberto) { guardarEditor(); aberto.hab = Number(el.value) || 0; document.getElementById('hb-aba-mecanica').innerHTML = abaMecanica(); atualizarLeitura(); document.querySelector('[data-hb-hab]').focus(); } return true; }
-  if (!('hbTipo' in el.dataset) && !['uso', 'peso', 'fonte', 'conta', 'dura', 'quantas', 'onde'].includes(el.dataset.hb)) return 'hb' in el.dataset;
+  if (!('hbTipo' in el.dataset) && !['uso', 'peso', 'fonte', 'conta', 'dura', 'quantas', 'quantosAtaques', 'presencaDt', 'onde'].includes(el.dataset.hb)) return 'hb' in el.dataset;
   if (final && aberto) {
     guardarEditor(); const d = { ...aberto.dados, ...lerCampos() }; if (el.dataset.hb === 'quantas') aberto.hab = 0; if ('hbTipo' in el.dataset) aberto.tipo = el.value;
     aberto.dados = CAMPOS[aberto.tipo] ? normalizarDados(aberto.tipo, d) : null; redesenhar();
@@ -353,6 +381,7 @@ export function acoesHomebrew(d) {
   const ler = (h, meu) => abrirModal(h.nome, `${h.imagem ? `<img class="retrato-grande" src="${esc(h.imagem)}" alt="Imagem de ${esc(h.nome)}">` : ''}<p class="apagado" style="margin-top:0">${esc([h.tipo, h.autor && `por ${h.autor}`, h.tags].filter(Boolean).join(' · '))}</p>${h.resumo ? `<p><b>${esc(h.resumo)}</b></p>` : ''}${blocoDados(h)}<div class="texto-livro postit-leitura">${esc(h.texto) || (h.dados ? '' : '<span class="apagado">Sem texto.</span>')}</div>`,
     `${meu ? `<button class="btn" data-acao="hb-editar" data-id="${esc(h.id)}">Editar</button>` : ''}<button class="btn sangue" data-acao="fechar-modal">Fechar</button>`, true);
   return {
+    ...acoesAtualizar(ctx, qualquer),
     'hb-novo': el => { irPara(el); const f = fichaDestino(), abrir = (tipo, dados) => abrirForm(normalizarHomebrew({ tipo, dados: dados && CAMPOS[tipo] ? { ...normalizarDados(tipo), ...dados } : null }), true, f ? { naFicha: true, salvar: h => receber([h]) } : {});
       if (TIPOS_FICHA.includes(el.dataset.tipo)) abrir(el.dataset.tipo); else perguntarEspecie({ titulo: 'O que você vai criar?', naFicha: !!f, escolher: abrir }); },
     'hb-especie': el => responder(el.dataset.id),
@@ -381,20 +410,20 @@ export function acoesHomebrew(d) {
       if (faltaDizer(h)) { trocarAba('descricao'); document.querySelector('#hb-campos [data-hb="fonte"], #hb-campos [data-hb="conta"]')?.focus(); return ctx.avisar(h.tipo === 'Poder' ? 'Diga que poder é: de classe, geral, paranormal ou extra.' : 'Diga de onde vem a habilidade: de uma trilha, de uma classe ou por fora.', true); }
       if (em.salvar) { if (em.salvar(h) !== false && !em.cancelar) fecharModal(); return; }
       const l = pegar().homebrews, i = l.findIndex(x => x.id === h.id); if (i < 0 && l.length >= 500) return ctx.avisar('O livro já tem 500 homebrews.', true);
-      if (i >= 0) l[i] = h; else l.push(h); fecharModal(); att();
+      const mudou = i >= 0 && h.dados; if (i >= 0) l[i] = h; else l.push(h); fecharModal(); if (att() && mudou) oferecerAtualizacao(ctx, h, true);
     },
     'm-hb-ver': el => { const h = qualquer(el.dataset.id); if (h) ler(h, !!achar(h.id)); },
     'hb-duplicar': el => { const m = pegar(), h = achar(el.dataset.id); if (!h) return; if (m.homebrews.length >= 500) return ctx.avisar('O livro já tem 500 homebrews.', true);
       const copia = { ...structuredClone(h), id: uid(), nome: `${h.nome} (cópia)`.slice(0, 120) }; m.homebrews.splice(m.homebrews.indexOf(h) + 1, 0, copia); if (att()) abrirForm(copia); },
     'hb-ameaca': el => { const m = pegar(), h = achar(el.dataset.id); if (!h) return; if (m.ameacas.length >= 300) return ctx.avisar('O mestre já tem 300 ameaças.', true);
-      m.ameacas.push(d.normalizarAmeaca({ nome: h.nome, imagem: h.imagem, descricao: [h.resumo, h.texto].filter(Boolean).join('\n\n') })); if (att()) ctx.avisar(`${h.nome} está em Mestre › Ameaças. Edite lá para pôr PV, Defesa e ataques.`); },
+      m.ameacas.push(d.normalizarAmeaca(paraAmeaca(h))); if (att()) ctx.avisar(h.dados ? `${h.nome} está em Mestre › Ameaças, com PV, Defesa e ataques. É só pôr no combate.` : `${h.nome} está em Mestre › Ameaças. Edite lá para pôr PV, Defesa e ataques, ou preencha a criatura aqui no livro.`); },
     // mesa online: o jogador propõe, o mestre decide
     'hb-enviar': el => { const h = achar(el.dataset.id); if (h) enviar(h); },
     'hb-guardar': el => { const h = daMesa().find(x => x.id === el.dataset.id); if (h) guardarNoLivro([h]); },
     'hb-aceitar': el => { const r = recebido1(el); if (r && guardarNoLivro([{ ...r.homebrew, autor: r.homebrew.autor || r.quem }])) { tirarRecebido(r); ctx.render(); } },
     'hb-recebido-ver': el => { const r = recebido1(el); if (r) ler(r.homebrew, false); },
     'hb-recusar': el => { const r = recebido1(el); if (r && confirm(`Recusar "${r.homebrew.nome}", de ${r.quem}?`)) { tirarRecebido(r); ctx.render(); } },
-    'hb-apagar': el => { const h = achar(el.dataset.id), m = pegar(); if (!h || !confirm(`Apagar "${h.nome}"? As fichas que já usam continuam com ele.`)) return; m.homebrews = m.homebrews.filter(x => x !== h); att(); },
+    'hb-apagar': el => { const h = achar(el.dataset.id), m = pegar(); if (!h || !confirm(`Apagar "${h.nome}"? As fichas que já usam continuam com ele, sem ligação com o livro.`)) return; m.homebrews = m.homebrews.filter(x => x !== h); att(); },
     'hb-exportar': el => { const h = qualquer(el.dataset.id); exportarPacote(h ? h.nome : 'livro', h ? [h] : pegar().homebrews); },
     'hb-importar': async el => {
       irPara(el);
@@ -410,7 +439,7 @@ export function acoesHomebrew(d) {
     // do livro para a ficha: pelo cartão (escolhe a ficha) ou pela ficha (escolhe o homebrew)
     'hb-por': el => { const h = qualquer(el.dataset.id), fs = ctx.fichas(); if (!h) return; if (!fs.length) return ctx.avisar('Nenhuma ficha salva neste navegador.', true);
       abrirModal(`Pôr ${h.nome} em qual ficha?`, `<div class="cartoes">${fs.map(f => `<button class="cartao" data-acao="hb-usar" data-id="${esc(h.id)}" data-ficha="${esc(f.id)}"><b>${esc(f.nome || 'Sem nome')}</b><small>NEX ${esc(f.nex)}%</small></button>`).join('')}</div>`); },
-    'hb-colecao': el => { const f = ctx.fichaAtual(), tipos = el.dataset.tipos.split(','), l = doLivro().filter(h => h.dados && tipos.includes(h.tipo)).sort((a, b) => a.nome.localeCompare(b.nome, 'pt')); if (!f) return;
+    'hb-colecao': el => { const f = ctx.fichaAtual(), l = noLivro(...el.dataset.tipos.split(',')); if (!f) return;
       abrirModal('Do livro de homebrews', l.length ? `<input type="search" placeholder="Procurar…" data-filtro-modal aria-label="Procurar no livro"><div class="cartoes" style="margin-top:10px">${l.map(h => `<button class="cartao" data-acao="hb-usar" data-id="${esc(h.id)}" data-ficha="${esc(f.id)}" data-busca="${esc(semAcento(`${h.nome} ${h.tipo} ${h.tags}`))}"><b>${esc(h.nome)}</b><small>${esc(h.tipo)}${resumoCurto(h) ? ` · ${esc(resumoCurto(h))}` : ''}</small>${h.resumo ? `<small class="apagado">${esc(h.resumo)}</small>` : ''}</button>`).join('')}</div>`
         : `<p class="vazio">Nada deste tipo no <a href="#/homebrews">Livro de homebrews</a>. Crie ou importe lá.</p>`, '', true); },
     'hb-usar': el => { const h = qualquer(el.dataset.id), f = ctx.fichas().find(x => x.id === el.dataset.ficha); if (h && f) porNaFicha(ctx, h, f); },
