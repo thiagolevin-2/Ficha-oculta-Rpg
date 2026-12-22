@@ -1,14 +1,14 @@
 // Abas HABILIDADES e PODERES: classe, trilha, origem, Versatilidade, afinidade, Transcender e poderes paranormais.
 
-import { classeDaFicha, habilidadeVale, herdaBase, ocupaVaga, textoNatureza } from './natureza.js?v=0.58';
-import { botoesMecanica } from './ficha-mecanica.js?v=0.58';
-import { viaPoder, circuloDeAprender, origemAtiva, aumentoPermitido, derivar, normalizar, poderesParaFicha, cumpreRequisito, ehSobrevivente, temOpcional, poderesDeOutrasClasses } from './regras.js?v=0.58';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, CLASSES, ORIGEM, TRILHAS, TRILHA, PODER, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, ORIGENS, TREINAMENTO_ESPECIAL } from './catalogo.js?v=0.58';
-import { esc, sigilo, semAcento, uid } from './util.js?v=0.58';
-import { estado } from './ficha-estado.js?v=0.58';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.58';
-import { ELEM, campoImagem, ELEMENTOS_OPCOES, alfa, botaoUsar, botoesDados, fonteTag, hab, janelaEscolha, janelaMultipla, textoCompleto } from './ficha-base.js?v=0.58';
-import { acoesFicha } from './fichaUI.js?v=0.58';
+import { classeDaFicha, habilidadeVale, herdaBase, ocupaVaga, textoNatureza } from './natureza.js?v=0.61';
+import { botoesMecanica } from './ficha-mecanica.js?v=0.61';
+import { viaPoder, circuloDeAprender, origemAtiva, aumentoPermitido, derivar, normalizar, poderesParaFicha, cumpreRequisito, ehSobrevivente, temOpcional, poderesDeOutrasClasses } from './regras.js?v=0.61';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, CLASSES, ORIGEM, TRILHAS, TRILHA, PODER, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, ORIGENS, TREINAMENTO_ESPECIAL } from './catalogo.js?v=0.61';
+import { esc, sigilo, semAcento, uid } from './util.js?v=0.61';
+import { estado } from './ficha-estado.js?v=0.61';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.61';
+import { ELEM, campoImagem, ELEMENTOS_OPCOES, alfa, botaoUsar, botoesDados, fonteTag, hab, janelaEscolha, janelaMultipla, textoCompleto } from './ficha-base.js?v=0.61';
+import { acoesFicha } from './fichaUI.js?v=0.61';
 
 // ---------- Versatilidade (NEX 50%): quadro com o que foi escolhido ----------
 export function versatilidadeEscolhida(f, d) {
@@ -71,7 +71,7 @@ export function abaHabilidades(f, d) {
   </section></div>
   ${secaoAfinidade(f, d)}
   <div class="grade c2" style="margin-top:14px">
-  <section class="painel"><div class="titulo-secao"><h2 class="faixa">Habilidades próprias</h2><div class="linha"><button class="btn pequeno" data-acao="hb-novo" data-ficha="${esc(f.id)}">+ Adicionar</button><button class="btn pequeno" data-acao="hb-colecao" data-tipos="Habilidade">Da coleção</button></div></div>
+  <section class="painel"><div class="titulo-secao"><h2 class="faixa">Habilidades próprias</h2><div class="linha"><button class="btn pequeno" data-acao="hb-novo" data-ficha="${esc(f.id)}">+ Adicionar</button><button class="btn pequeno" data-acao="hb-colecao" data-tipos="Habilidade">Do livro</button></div></div>
     ${f.habilidadesProprias.map((h, i) => `<div class="hab"><span class="meta"><button class="icone-btn" data-acao="remover" data-lista="habilidadesProprias" data-i="${i}" aria-label="Remover">✕</button></span>
       <input data-campo="habilidadesProprias.${i}.nome" id="hp-n-${i}" value="${esc(h.nome)}" aria-label="Nome" style="font-weight:700"><input data-campo="habilidadesProprias.${i}.custo" id="hp-c-${i}" value="${esc(h.custo)}" placeholder="Custo (ex.: 2 PE)" style="margin-top:4px" aria-label="Custo"><textarea data-campo="habilidadesProprias.${i}.resumo" id="hp-r-${i}" placeholder="O que faz">${esc(h.resumo)}</textarea>${h.fonte ? `<p style="margin:6px 0"><span class="etiqueta">${esc(textoNatureza(h, f))}</span>${habilidadeVale(f, h) ? '' : ' <small class="apagado">ainda não está valendo</small>'}</p>` : ''}${botoesMecanica('habilidadesProprias', h, true, !habilidadeVale(f, h))}${campoImagem(f, 'habilidadesProprias', h.uid, h.nome)}</div>`).join('') || '<p class="apagado">Itens amaldiçoados, bênçãos do mestre, homebrews…</p>'}
   </section>
@@ -356,7 +356,7 @@ export function acoesPoderes(ctx, h) {
       aoEscolher: classe => acoesFicha(ctx)['mundano-beneficios']({ dataset: { classe } }),
     }) : janelaEscolha({ titulo: 'Treinamento Especial', intro: 'Quando a história levar o sobrevivente para a Ordem, ele vira NEX 5% de uma classe. Isto cria uma CÓPIA da ficha na classe escolhida (a original fica guardada). Ajuste os PV/PE extras em "Ajustes manuais" se o mestre pedir.',
       opcoes: ['combatente', 'especialista', 'ocultista'].map(c => ({ valor: c, nome: CLASSES[c].nome, desc: TREINAMENTO_ESPECIAL[c] })),
-      aoEscolher: c => { const fx = f(); const nova = normalizar({ ...structuredClone(fx), id: uid(), classe: c, trilha: '', nex: 5, nivel: 1, nome: fx.nome, habilidadesProprias: [...fx.habilidadesProprias, { nome: 'Passado de Sobrevivente', fonte: 'extra', resumo: `Estágio ${fx.estagio}, trilha ${TRILHA[fx.trilha]?.nome || '—'}. Mantém as habilidades já recebidas.` }], recursos: {} }); ctx.adicionarFicha(nova); fecharModal(); location.hash = '#/agente/' + nova.id; ctx.avisar(`Ficha de ${CLASSES[c].nome} criada a partir do sobrevivente.`); } }),
+      aoEscolher: c => { const fx = f(); const nova = normalizar({ ...structuredClone(fx), id: uid(), classe: c, trilha: '', nex: 5, nivel: 1, nome: fx.nome, habilidadesProprias: [...fx.habilidadesProprias, { nome: 'Passado de Sobrevivente', fonte: 'extra', resumo: `Estágio ${fx.estagio}, trilha ${TRILHA[fx.trilha]?.nome || '—'}. Mantém as habilidades já recebidas.` }], recursos: {} }); if (!ctx.adicionarFicha(nova)) return; fecharModal(); location.hash = '#/agente/' + nova.id; ctx.avisar(`Ficha de ${CLASSES[c].nome} criada a partir do sobrevivente.`); } }),
         'mundano-beneficios': el => {
       const ficha = f(), classe = el.dataset.classe;
       if (ficha.classe !== 'mundano' || !['combatente', 'especialista', 'ocultista'].includes(classe)) return;
@@ -385,7 +385,7 @@ export function acoesPoderes(ctx, h) {
       }
       nova.treinoOutrasFontes = [...new Set([...nova.treinoOutrasFontes, ...ids, ...(classe === 'ocultista' ? ['ocultismo', 'vontade'] : [])])];
       if (parcial) nova.notas += '\nTreinamento parcial: confira com o mestre quais benefícios de classe, recursos e proficiências foram concedidos.';
-      ctx.adicionarFicha(nova); fecharModal(); location.hash = '#/agente/' + nova.id;
+      if (!ctx.adicionarFicha(nova)) return; fecharModal(); location.hash = '#/agente/' + nova.id;
     },
   };
 }

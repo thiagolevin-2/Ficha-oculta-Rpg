@@ -1,12 +1,12 @@
-import { OPCIONAIS_LIVRES, ORIGEM, PERICIA, MODOS, OPCIONAIS, ATRIBUTOS, CRIACAO_ATRIBUTOS, CLASSES, ORIGENS, PERICIAS, NEX, TREINAMENTO_ESPECIAL } from './catalogo.js?v=0.58';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.58';
-import { esc, semAcento, sigilo, imagemOpcional, inteiro } from './util.js?v=0.58';
-import { simboloDaRoda } from './simbolos.js?v=0.58';
-import { novaFicha, normalizar, derivar, faixaEtaria, PESOS_IDADE, tetoEtario } from './regras.js?v=0.58';
+import { OPCIONAIS_LIVRES, ORIGEM, PERICIA, MODOS, OPCIONAIS, ATRIBUTOS, CRIACAO_ATRIBUTOS, CLASSES, ORIGENS, PERICIAS, NEX, TREINAMENTO_ESPECIAL } from './catalogo.js?v=0.61';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.61';
+import { esc, semAcento, sigilo, imagemOpcional, inteiro } from './util.js?v=0.61';
+import { simboloDaRoda } from './simbolos.js?v=0.61';
+import { novaFicha, normalizar, derivar, faixaEtaria, PESOS_IDADE, tetoEtario } from './regras.js?v=0.61';
 // ═══════════ origens-ui ═══════════
 let consulta;
 function carregarOrigens() {
-  consulta ||= fetch(new URL('../dados/origens-texto.json?v=0.58', import.meta.url))
+  consulta ||= fetch(new URL('../dados/origens-texto.json?v=0.61', import.meta.url))
     .then(resposta => {
       if (!resposta.ok) throw new Error('Descrições indisponíveis.');
       return resposta.json();
@@ -315,7 +315,7 @@ export function acoesCriador(ctx) {
       for (let i = 0; i < PASSOS.length - 1; i++) if (problemasDoPasso(x, i).length) { x.passo = i; att(); ctx.avisar(problemasDoPasso(x, i)[0], true); return; }
       const ficha = aplicarNaFicha(x);
       if (ficha.classe === 'ocultista' && !ficha.rituais.length) ficha.notas = ficha.notas || 'Lembrete: escolha 3 rituais de 1º círculo na aba Rituais.';
-      ctx.adicionarFicha(ficha);
+      if (!ctx.adicionarFicha(ficha)) return;
       ctx.estado.criador = null;
       location.hash = `#/agente/${ficha.id}`;
       ctx.avisar('Agente criado. A ficha foi aberta.');

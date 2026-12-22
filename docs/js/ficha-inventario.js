@@ -1,19 +1,21 @@
 // Aba INVENTÁRIO: itens, proteções, modificações e maldições, componentes e acessórios.
-import { temPassivo, textoMecanica } from './mecanica.js?v=0.58';
-import { botoesMecanica } from './ficha-mecanica.js?v=0.58';
-import { carregarModelosItens, salvarModelosItens } from './armazenamento.js?v=0.58';
-import { registrarMaldições, AMALDICOADOS, CONJURACAO, PROTECAO_ELEMENTAL, ELEMENTOS_MALDICAO, passivoAmaldicoado } from './amaldicoados.js?v=0.58';
-import { derivar, normalizar, ehSobrevivente, temOpcional, TIPOS_EFEITO_ITEM, quantidadeMaldicoes, categoriaEquipamento } from './regras.js?v=0.58';
-import { sofrerDano } from './combate.js?v=0.58';
-import { ATRIBUTOS, PERICIAS, PERICIA, CIRCULOS, ITENS_CATALOGO, ITEM_INFO, PATENTES, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, MODIFICACOES, MODIFICACAO } from './catalogo.js?v=0.58';
-import { MOD_ACESSORIOS, moverPacoteParaReserva, PASSIVOS_ITENS } from './equipamentos.js?v=0.58';
-import { esc, comSinal, romano, sigilo, semAcento, uid } from './util.js?v=0.58';
+import { temPassivo, textoMecanica } from './mecanica.js?v=0.61';
+import { botoesMecanica } from './ficha-mecanica.js?v=0.61';
+import { carregarModelosItens, salvarModelosItens } from './armazenamento.js?v=0.61';
+import { registrarMaldições, AMALDICOADOS, CONJURACAO, PROTECAO_ELEMENTAL, ELEMENTOS_MALDICAO, passivoAmaldicoado } from './amaldicoados.js?v=0.61';
+import { derivar, normalizar, ehSobrevivente, temOpcional, TIPOS_EFEITO_ITEM, quantidadeMaldicoes, categoriaEquipamento } from './regras.js?v=0.61';
+import { sofrerDano } from './combate.js?v=0.61';
+import { ATRIBUTOS, PERICIAS, PERICIA, CIRCULOS, ITENS_CATALOGO, ITEM_INFO, PATENTES, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, MODIFICACOES, MODIFICACAO } from './catalogo.js?v=0.61';
+import { modificacoesDoLivro, textoModificacao, trocarModificacao } from './homebrew.js?v=0.61';
+import { modsDe, serveEm } from './modificacao.js?v=0.61';
+import { MOD_ACESSORIOS, moverPacoteParaReserva, PASSIVOS_ITENS } from './equipamentos.js?v=0.61';
+import { esc, comSinal, romano, sigilo, semAcento, uid } from './util.js?v=0.61';
 
 
-import { rolarTesteUI, abrirModal, fecharModal } from './rolagem.js?v=0.58';
-import { NOME_EL, descreverPassivo } from './ficha-combate.js?v=0.58';
-import { ELEM, alfa, cat, miniatura, campoImagem, fonteTag, janelaEscolha } from './ficha-base.js?v=0.58';
-import { acoesFicha } from './fichaUI.js?v=0.58';
+import { rolarTesteUI, abrirModal, fecharModal } from './rolagem.js?v=0.61';
+import { NOME_EL, descreverPassivo } from './ficha-combate.js?v=0.61';
+import { ELEM, alfa, cat, miniatura, campoImagem, fonteTag, janelaEscolha } from './ficha-base.js?v=0.61';
+import { acoesFicha } from './fichaUI.js?v=0.61';
 
 // ---------- Modificar e Amaldiçoar (cartões que abrem janelas; a ficha recalcula categoria, espaços e carga) ----------
 export const MALDICOES_ACESSORIO = Object.keys(AMALDICOADOS).filter(n => n.startsWith('Acessório amaldiçoado: '));
@@ -32,14 +34,16 @@ export function opcoesMod(f, tipo, alvo, modo) {
     && !itemEspecial(alvo) ? MALDICOES_ACESSORIO.map(n => ({ id: n, nome: n.replace('Acessório amaldiçoado: ', ''), el: AMALDICOADOS[n].el, resumo: ITEM_INFO[n]?.resumo || AMALDICOADOS[n].nota || '' }))
     : [];
   const chave = tipo === 'arma' ? (modo === 'amaldicoar' ? 'corpo' : alvo.uso) : alvo.peso;
-  return MODIFICACOES.filter(m => m.para.includes(chave) && (modo === 'amaldicoar' ? !!m.maldicao : !m.maldicao) && (m.fonte !== 'SaH' || f.modo === 'sah'))
+  // de homebrew: as do livro que servem aqui e as que o item já tem (ele pode ter vindo de outro navegador)
+  const tem = alvo.modsProprias || [], proprias = [...tem, ...modificacoesDoLivro().filter(m => !tem.some(x => x.hb === m.hb) && serveEm(m.dados.onde, tipo === 'arma' ? alvo.uso : alvo.peso))].filter(m => !!m.dados.maldicao === (modo === 'amaldicoar'));
+  return [...proprias.map(m => ({ id: `hb:${m.hb}`, nome: m.nome, el: m.dados.maldicao, resumo: textoModificacao(m), espacos: m.dados.espacos, propria: m })), ...MODIFICACOES.filter(m => m.para.includes(chave) && (modo === 'amaldicoar' ? !!m.maldicao : !m.maldicao) && (m.fonte !== 'SaH' || f.modo === 'sah'))
     .sort((x, y) => x.nome.localeCompare(y.nome, 'pt'))
-    .map(m => ({ id: m.id, nome: m.nome, el: m.maldicao, resumo: m.resumo, fonte: m.fonte, espacos: m.ef?.espacos || 0 }));
+    .map(m => ({ id: m.id, nome: m.nome, el: m.maldicao, resumo: m.resumo, fonte: m.fonte, espacos: m.ef?.espacos || 0 }))];
 }
 // Categoria efetiva e espaços do alvo, do mesmo jeito que a ficha calcula
 export function numerosAlvo(d, tipo, alvo) {
   const mods = alvo.mods || [];
-  const espMods = mods.reduce((x, m) => x + (MODIFICACAO[m]?.ef?.espacos || 0), 0);
+  const espMods = modsDe(alvo).reduce((x, m) => x + (m.ef?.espacos || 0), 0);
   const mochila = tipo === 'item' && d.itemMochila === alvo.uid ? 1 : 0;
   const categoria = tipo === 'arma' ? d.ataques.find(x => x.uid === alvo.uid)?.categoriaEfetiva : undefined;
   return {
@@ -51,7 +55,7 @@ export function numerosAlvo(d, tipo, alvo) {
 export function cartoesMod(d, tipo, i, alvo, daJanelaEditar = false) {
   const mods = alvo.mods || [];
   const nMal = quantidadeMaldicoes(alvo);
-  const nMod = tipo === 'item' ? mods.length : mods.length - nMal;
+  const nMod = tipo === 'item' ? mods.length : mods.length + (alvo.modsProprias?.length || 0) - nMal;
   const n = numerosAlvo(d, tipo, alvo);
   const plural = (k, um, varios, nada) => (k ? `${k} ${k === 1 ? um : varios}` : nada);
   return `<div class="cartoes cartoes-mod">
@@ -70,16 +74,16 @@ export function janelaMod(f, tipo, i, modo) {
       <div class="chave"><b class="${d.sobrecarregado ? 'erro' : ''}">${d.cargaUsada}/${d.cargaMax}</b><span>Carga da ficha</span></div>
       ${n.cat && lim ? `<div class="chave"><b class="${d.usoCategoria[n.cat] > lim[n.cat - 1] ? 'erro' : ''}">${d.usoCategoria[n.cat]}/${lim[n.cat - 1]}</b><span>Itens cat. ${cat(n.cat)}</span></div>` : ''}</div>`;
   const cartao = o => {
-    const on = marcadas.includes(o.id), el = o.el ? (NOME_EL_MALDICAO[o.el] ? o.el : 'variavel') : '';
-    return `<button class="cartao${el ? ` el-${el}` : ''}" ${el ? 'style="border-left:4px solid var(--el)"' : ''} ${amaldicoar ? '' : `aria-pressed="${on}"`} data-acao="alternar-mod" data-tipo="${tipo}" data-i="${i}" data-modo="${modo}" data-id="${esc(o.id)}">
-      <span class="linha"><b>${esc(o.nome)}</b><span class="espaco"></span>${fonteTag(o.fonte || '')}<span class="etiqueta">${amaldicoar ? `Adicionar · ${aumentoMal} categoria` : on ? '✓ aplicada' : '+1 categoria'}</span></span>
+    const on = marcadas.includes(o.id) || (alvo.modsProprias || []).includes(o.propria), el = o.el ? (NOME_EL_MALDICAO[o.el] ? o.el : 'variavel') : '';
+    return `<button class="cartao${el ? ` el-${el}` : ''}" ${el ? 'style="border-left:4px solid var(--el)"' : ''} ${amaldicoar && !o.propria ? '' : `aria-pressed="${on}"`} data-acao="alternar-mod" data-tipo="${tipo}" data-i="${i}" data-modo="${modo}" data-id="${esc(o.id)}">
+      <span class="linha"><b>${esc(o.nome)}</b><span class="espaco"></span>${o.propria ? '<span class="etiqueta">Homebrew</span>' : fonteTag(o.fonte || '')}<span class="etiqueta">${amaldicoar && !on ? `Adicionar · ${aumentoMal} categoria` : on ? '✓ aplicada' : '+1 categoria'}</span></span>
       <small>${esc(o.resumo)}</small>${o.espacos ? `<small class="apagado">${o.espacos > 0 ? '+' : '−'}${Math.abs(o.espacos)} espaço</small>` : ''}</button>`;
   };
   const aplicadas = amaldicoar ? marcadas.map((id, k) => {
     if (tipo !== 'item' && !MODIFICACAO[id]?.maldicao) return '';
     const nome = MODIFICACAO[id]?.nome || id.replace('Acessório amaldiçoado: ', '');
     return `<div class="def-linha"><span>${esc(nome)}</span><span class="linha">${id === PROTECAO_ELEMENTAL ? botaoElementoMaldicao(alvo, i, k) : ''}<button class="btn pequeno" data-acao="alternar-mod" data-tipo="${tipo}" data-i="${i}" data-modo="${modo}" data-id="${esc(id)}" data-k="${k}" aria-label="Remover ${esc(nome)}">Remover</button></span></div>`;
-  }).join('') : '';
+  }).join('') + (alvo.modsProprias || []).filter(m => m.dados.maldicao).map(m => `<div class="def-linha"><span>${esc(m.nome)}</span><span class="linha"><button class="btn pequeno" data-acao="alternar-mod" data-tipo="${tipo}" data-i="${i}" data-modo="${modo}" data-id="hb:${esc(m.hb)}" aria-label="Remover ${esc(m.nome)}">Remover</button></span></div>`).join('') : '';
   const corpo = modo === 'amaldicoar'
     ? `${aplicadas ? `<h3 class="titulo-vermelho">Maldições aplicadas</h3>${aplicadas}` : ''}${['conhecimento', 'energia', 'morte', 'sangue', 'variavel'].map(el => { const g = ops.filter(o => o.el === el); return g.length ? `<h3 class="titulo-vermelho el-${el}">${sigilo(el, 'var(--el)')} ${NOME_EL_MALDICAO[el]}</h3><div class="cartoes">${g.map(cartao).join('')}</div>` : ''; }).join('')}
        <p class="apagado" style="font-size:.85rem;margin-top:10px">Preço das maldições: ao falhar num teste do atributo do elemento (Int para Conhecimento, Agi para Energia, Pre para Morte, For ou Vig para Sangue), perde 2 de Sanidade por maldição desse elemento.${tipo === 'arma' ? ' O ritual Amaldiçoar Arma (dano extra do elemento) fica em Editar.' : ''}${tipo === 'item' ? ' Equipe o item para ativar os efeitos passivos.' : ''}</p>`
@@ -220,7 +224,7 @@ export function abaInventario(f, d) {
       ${!f.patenteManual && PATENTES[d.patente.n] ? `<p class="apagado" style="margin-top:6px">Próxima: ${esc(PATENTES[d.patente.n].nome)} com ${PATENTES[d.patente.n].pp} PP.</p>` : ''}`
       : '<p>Um item de categoria I e itens de categoria 0 compatíveis com a origem. Não usa patente.</p>'}
   </section></div>
-  <section class="painel" style="margin-top:14px"><div class="titulo-secao"><h2 class="faixa sangue">Itens</h2><div class="linha"><button class="btn pequeno" data-acao="add-arma">+ Arma</button><button class="btn pequeno" data-acao="add-protecao">+ Proteção</button><button class="btn pequeno" data-acao="add-item-lista">+ Item da lista</button><button class="btn pequeno" data-acao="add-item">+ Item personalizado</button><button class="btn pequeno" data-acao="item-modelos">Meus Itens</button><button class="btn pequeno" data-acao="hb-colecao" data-tipos="Arma,Munição,Proteção,Item,Item amaldiçoado">Da coleção</button></div></div>
+  <section class="painel" style="margin-top:14px"><div class="titulo-secao"><h2 class="faixa sangue">Itens</h2><div class="linha"><button class="btn pequeno" data-acao="add-arma">+ Arma</button><button class="btn pequeno" data-acao="add-protecao">+ Proteção</button><button class="btn pequeno" data-acao="add-item-lista">+ Item da lista</button><button class="btn pequeno" data-acao="add-item">+ Item personalizado</button><button class="btn pequeno" data-acao="item-modelos">Meus Itens</button><button class="btn pequeno" data-acao="hb-colecao" data-tipos="Arma,Munição,Proteção,Item,Item amaldiçoado,Modificação">Do livro</button></div></div>
     ${f.itens.length ? `<div class="lista-itens">${f.itens.map((it, i) => cartaoItem(f, d, it, i)).join('')}</div>` : '<p class="vazio">Mochila vazia.</p>'}
     ${f.armas.length || f.protecoes.length ? `<h3 class="titulo-vermelho">Armas e proteções</h3><div class="lista-hab">${f.armas.map((a, i) => `<div class="hab"><span class="meta"><button class="btn pequeno" data-acao="editar-arma" data-i="${i}">Editar</button></span>${miniatura(a.imagem, a.nome)}<b>${esc(a.nome)}</b><p>${esc(a.dano)}${a.mods.length ? ' · ' + a.mods.map(m => MODIFICACAO[m].nome).join(', ') : ''}${a.maldicao?.tipo ? ' · Amaldiçoar Arma' : ''}</p>${cartoesMod(d, 'arma', i, a)}</div>`).join('')}
       ${f.protecoes.map((p, i) => `<div class="hab"><span class="meta"><button class="btn pequeno" data-acao="editar-protecao" data-i="${i}">Editar</button></span>${miniatura(p.imagem, p.nome)}<b>${esc(p.nome)}</b><p>Defesa +${p.defesa}${p.mods.length ? ' · ' + p.mods.map(m => MODIFICACAO[m].nome).join(', ') : ''}</p>${cartoesMod(d, 'protecao', i, p)}</div>`).join('')}</div>` : ''}
@@ -334,6 +338,11 @@ export function acoesInventario(ctx, h) {
     },
         'alternar-mod': el => {
       const ficha = f(), { tipo, modo, id } = el.dataset, i = Number(el.dataset.i), alvo = alvoMod(ficha, tipo, i); if (!alvo) return;
+      if (id.startsWith('hb:')) {
+        const m = opcoesMod(ficha, tipo, alvo, modo).find(o => o.id === id)?.propria; if (!m) return;
+        const erro = trocarModificacao(ficha, alvo, m, numerosAlvo(derivar(ficha), tipo, alvo).cat); if (erro) return ctx.avisar(erro, true);
+        const nova = normalizar(ficha); ctx.salvarFicha(nova); ctx.render(); return janelaMod(nova, tipo, i, modo);
+      }
       const campo = campoMod(tipo, modo), lista = [...(alvo[campo] || [])];
       const amaldicoar = modo === 'amaldicoar';
       const k = amaldicoar ? (el.dataset.k == null ? -1 : Number(el.dataset.k)) : lista.indexOf(id);

@@ -1,19 +1,19 @@
 // Aba COMBATE: armas, ataques e dano (normal, crítico, médio), itens amaldiçoados, PE gastos por habilidade.
 
-import { registrarMaldições, AMALDICOADOS, NOMES_AMALDICOADOS, PROTECAO_ELEMENTAL, passivoAmaldicoado } from './amaldicoados.js?v=0.58';
-import { origemAtiva, derivar, normalizar, temOpcional, usaPD, opcoesGasto } from './regras.js?v=0.58';
-import { sofrerDano, recuperar, marcarCondicao, textoTeste, media } from './combate.js?v=0.58';
-import { ATRIBUTOS, PERICIA, CLASSES, ORIGEM, PODER, ARMAS, PROTECOES, ITENS_CATALOGO, ITEM_INFO, CONDICOES, TIPOS_DANO, PODER_PARANORMAL, USAVEIS, MALDICOES_ARMA, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.58';
-import { esc, comSinal, sigilo, semAcento, inteiro, uid } from './util.js?v=0.58';
+import { registrarMaldições, AMALDICOADOS, NOMES_AMALDICOADOS, PROTECAO_ELEMENTAL, passivoAmaldicoado } from './amaldicoados.js?v=0.61';
+import { origemAtiva, derivar, normalizar, temOpcional, usaPD, opcoesGasto } from './regras.js?v=0.61';
+import { sofrerDano, recuperar, marcarCondicao, textoTeste, media } from './combate.js?v=0.61';
+import { ATRIBUTOS, PERICIA, CLASSES, ORIGEM, PODER, ARMAS, PROTECOES, ITENS_CATALOGO, ITEM_INFO, CONDICOES, TIPOS_DANO, PODER_PARANORMAL, USAVEIS, MALDICOES_ARMA, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.61';
+import { esc, comSinal, sigilo, semAcento, inteiro, uid } from './util.js?v=0.61';
 
 
-import { rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.58';
-import { botaoDiasMaldicao, botaoElementoMaldicao, botoesConjuracao, botoesUsosMaldicoes, cartoesMod, efeitoDoItem, estaEquipado } from './ficha-inventario.js?v=0.58';
-import { painelMecanica } from './ficha-mecanica.js?v=0.58';
-import { painelAcoes, painelEfeitos } from './ficha-agente.js?v=0.58';
-import { abaMacros } from './ficha-macros.js?v=0.58';
-import { DURA, cat, miniatura, campoImagem, consumirProximas, gastar, janelaEscolha, janelaGasto } from './ficha-base.js?v=0.58';
-import { acoesFicha } from './fichaUI.js?v=0.58';
+import { rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.61';
+import { botaoDiasMaldicao, botaoElementoMaldicao, botoesConjuracao, botoesUsosMaldicoes, cartoesMod, efeitoDoItem, estaEquipado } from './ficha-inventario.js?v=0.61';
+import { painelMecanica } from './ficha-mecanica.js?v=0.61';
+import { painelAcoes, painelEfeitos } from './ficha-agente.js?v=0.61';
+import { abaMacros } from './ficha-macros.js?v=0.61';
+import { DURA, cat, miniatura, campoImagem, consumirProximas, gastar, janelaEscolha, janelaGasto } from './ficha-base.js?v=0.61';
+import { acoesFicha } from './fichaUI.js?v=0.61';
 
 // ---------- Aba COMBATE ----------
 export function abaCombate(f, d, ui = {}) {
@@ -26,7 +26,8 @@ export function abaCombate(f, d, ui = {}) {
 }
 // Itens amaldiçoados e paranormais do inventário: efeito passivo (caixinha), botões de uso, testes e rolagens.
 export const COR_EL = { conhecimento: 'conhecimento', energia: 'energia', morte: 'morte', sangue: 'sangue', medo: 'medo', variavel: 'variavel' };
-export const NOME_EL = { conhecimento: 'Conhecimento', energia: 'Energia', morte: 'Morte', sangue: 'Sangue', medo: 'Medo', variavel: 'Variável' };
+export const NOME_EL = { conhecimento: 'Conhecimento', energia: 'Energia', morte: 'Morte', sangue: 'Sangue', medo: 'Medo', variavel: 'Variável',
+  ...Object.fromEntries(Object.entries(TIPOS_DANO).filter(([k]) => k !== 'E').map(([k, n]) => [k, n[0].toUpperCase() + n.slice(1)])) }; // homebrew: RD contra um tipo de dano
 export function descreverPassivo(p) {
   const partes = [];
   for (const [k, v] of Object.entries(p.atr || {})) partes.push(`${comSinal(v)} ${k.toUpperCase()}`);
@@ -169,11 +170,11 @@ export function mediaAtaque(a) {
 }
 export function janelaDano(d, qtd, recurso) {
   const rd = recurso === 'pv' ? d.rd : d.rdMental;
-  const resistencias = recurso === 'pv' ? Object.entries(d.rdElemento) : [];
+  const resistencias = recurso === 'pv' ? Object.entries(d.rdElemento).filter(([, v]) => v > 0) : [];
   abrirModal(recurso === 'pv' ? 'Sofrer dano' : 'Dano mental', `<p class="apagado">Resolva as reações na mesa e informe o dano resultante.</p>
     <label class="campo"><span>Dano a registrar</span><input type="number" id="dano-qtd" min="0" value="${qtd}"></label>
     ${rd ? `<label class="check hab"><input type="checkbox" id="dano-aplicar-rd"><span>Aplicar RD ${rd}</span></label>` : ''}
-    ${resistencias.length ? `<label class="campo"><span>Resistência elemental</span><select id="dano-elemento"><option value="">Sem resistência elemental</option>${resistencias.map(([el, valor]) => `<option value="${el}">${NOME_EL[el]} · RD ${valor}</option>`).join('')}</select></label>` : ''}`,
+    ${resistencias.length ? `<label class="campo"><span>Resistência ao tipo de dano</span><select id="dano-elemento"><option value="">Nenhuma vale para este dano</option>${resistencias.map(([el, valor]) => `<option value="${el}">${NOME_EL[el]} · RD ${valor}</option>`).join('')}</select></label>` : ''}`,
     '<button class="btn fantasma" data-acao="fechar-modal">Cancelar</button><button class="btn sangue" data-acao="aplicar-dano" data-rec="' + recurso + '">Aplicar</button>');
 }
 // Ações (botões data-acao) da aba

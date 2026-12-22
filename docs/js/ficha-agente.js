@@ -1,17 +1,18 @@
 // Aba AGENTE: sinais vitais, Status operacional (condições e efeitos), defesa, pendências e níveis. Ações gerais da ficha.
 
-import { registrarMaldições } from './amaldicoados.js?v=0.58';
-import { abrirOrigem, pentagramaAtributos } from './criador.js?v=0.58';
-import { ESTADOS_FOTO, faixaEtaria, temPeso, origemAtiva, aumentoPermitido, tetoEtario, derivar, normalizar, ehSobrevivente, temOpcional, nexSeparado, opcoesGasto, periciaComAtributo } from './regras.js?v=0.58';
-import { sofrerDano, recuperar, resolverCondicoesDoTurno, marcarCondicao, perderFoco, iniciarTurno, encerrarTurno, fimDeCena, textoTeste, d as dado, rolar } from './combate.js?v=0.58';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, ORIGEM, PODER, ITENS_CATALOGO, CONDICOES, PATENTES, FERIMENTOS, EXPOSICOES, PODER_PARANORMAL, USAVEIS, CRIACAO_ATRIBUTOS, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.58';
-import { esc, inteiro, uid, reduzirImagem, escolherArquivo, baixarArquivo, abertos, botaoAbrir, recolhida } from './util.js?v=0.58';
-import { estado } from './ficha-estado.js?v=0.58';
-import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.58';
-import { DURA, campoImagem, HABILIDADES_MANUAIS, ICONE_D20, botaoUsar, consumirProximas, descreverEf, gastar, janelaEscolha, janelaGasto, janelaMultipla } from './ficha-base.js?v=0.58';
-import { acoesFicha } from './fichaUI.js?v=0.58';
-import { janelaDano } from './ficha-combate.js?v=0.58';
-import { registrosTranscender } from './ficha-poderes.js?v=0.58';
+import { textoMecanica } from './mecanica.js?v=0.61';
+import { registrarMaldições } from './amaldicoados.js?v=0.61';
+import { abrirOrigem, pentagramaAtributos } from './criador.js?v=0.61';
+import { ESTADOS_FOTO, faixaEtaria, temPeso, origemAtiva, aumentoPermitido, tetoEtario, derivar, normalizar, ehSobrevivente, temOpcional, nexSeparado, opcoesGasto, periciaComAtributo } from './regras.js?v=0.61';
+import { sofrerDano, recuperar, resolverCondicoesDoTurno, marcarCondicao, perderFoco, iniciarTurno, encerrarTurno, fimDeCena, textoTeste, d as dado, rolar } from './combate.js?v=0.61';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, ORIGEM, PODER, ITENS_CATALOGO, CONDICOES, PATENTES, FERIMENTOS, EXPOSICOES, PODER_PARANORMAL, USAVEIS, CRIACAO_ATRIBUTOS, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.61';
+import { esc, inteiro, uid, reduzirImagem, escolherArquivo, baixarArquivo, abertos, botaoAbrir, recolhida } from './util.js?v=0.61';
+import { estado } from './ficha-estado.js?v=0.61';
+import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.61';
+import { DURA, campoImagem, HABILIDADES_MANUAIS, ICONE_D20, botaoUsar, consumirProximas, descreverEf, gastar, janelaEscolha, janelaGasto, janelaMultipla } from './ficha-base.js?v=0.61';
+import { acoesFicha } from './fichaUI.js?v=0.61';
+import { janelaDano } from './ficha-combate.js?v=0.61';
+import { registrosTranscender } from './ficha-poderes.js?v=0.61';
 
 // ---------- Aba AGENTE ----------
 export function recurso(sigla, nome, cor, atual, max, campo, extra = '') {
@@ -123,7 +124,7 @@ export function painelStatus(f, d) {
       return `<div class="status-item negativo"><div><b>${esc(c.nome)}</b> <span class="etiqueta">condição</span>${f.origemCondicao[id] ? ` <small class="status-origem">${esc(f.origemCondicao[id])}</small>` : ''}
         <small>${esc(c.resumo)}${prazo ? ` · ${prazo} turno(s)` : ''}</small></div><button class="btn pequeno" data-acao="status-tirar-condicao" data-id="${id}" aria-label="Tirar ${esc(c.nome)}">Tirar</button></div>`; }),
     ...f.marcadores.map(m => `<div class="status-item ${m.tipo}"><div><b>${esc(m.nome)}</b> <span class="etiqueta">${quando(m)}</span>${m.origem ? ` <small class="status-origem">${esc(m.origem)}</small>` : ''}
-        ${m.texto ? `<small>${esc(m.texto)}</small>` : ''}${m.desfazer ? `<small>Ao tirar, você escolhe se devolve ${m.desfazer.valor > 0 ? '+' : ''}${m.desfazer.valor} de ${esc(nomeAtr(m.desfazer.atributo))}.</small>` : ''}</div><button class="btn pequeno" data-acao="status-tirar-marcador" data-uid="${esc(m.uid)}" aria-label="Tirar ${esc(m.nome)}">Tirar</button></div>`),
+        ${m.texto ? `<small>${esc(m.texto)}</small>` : ''}${m.mecanica ? `<small><b>${esc(textoMecanica(m.mecanica))}</b></small>` : ''}${m.desfazer ? `<small>Ao tirar, você escolhe se devolve ${m.desfazer.valor > 0 ? '+' : ''}${m.desfazer.valor} de ${esc(nomeAtr(m.desfazer.atributo))}.</small>` : ''}</div><button class="btn pequeno" data-acao="status-tirar-marcador" data-uid="${esc(m.uid)}" aria-label="Tirar ${esc(m.nome)}">Tirar</button></div>`),
     ...f.efeitos.map((e, i) => `<div class="status-item positivo"><div><b>${esc(e.nome)}</b> <span class="etiqueta">${DURA[e.dura]}</span>
         <small>${esc(descreverEf(e.ef, f) || (e.mec && e.nota) || 'sem bônus automático')}</small></div><button class="btn pequeno" data-acao="desligar-efeito" data-i="${i}" aria-label="Tirar ${esc(e.nome)}">Tirar</button></div>`),
   ].filter(Boolean);
@@ -533,7 +534,7 @@ export function acoesAgente(ctx, h) {
         'confirmar-multipla': () => { const e = estado.escolhaPendente; if (!e?.aoConfirmar) return; const ids = [...document.querySelectorAll('[data-multi]:checked')].map(c => c.dataset.multi); if (e.max && ids.length > e.max) return ctx.avisar(`Escolha no máximo ${e.max}.`, true); if (!ids.length) return ctx.avisar('Marque pelo menos uma opção.', true); estado.escolhaPendente = null; e.aoConfirmar(ids); },
         'exportar-ficha': () => { const ficha = f(); baixarArquivo(`agente-${(ficha.nome || 'sem-nome').toLowerCase().replace(/[^a-z0-9]+/gi, '-')}.json`, JSON.stringify({ tipo: 'fichaoculta-ficha', versao: 1, ficha }, null, 2)); },
         'imprimir': () => print(),
-        'duplicar-ficha': () => { const c = normalizar({ ...structuredClone(f()), id: uid(), nome: f().nome + ' (cópia)' }); ctx.adicionarFicha(c); location.hash = '#/agente/' + c.id; },
-        'apagar-ficha': () => { const ficha = f(); if (!confirm(`Apagar "${ficha.nome || 'agente'}" para sempre? Exporte antes se quiser guardar.`)) return; ctx.apagarFicha(ficha.id); location.hash = '#/agentes'; },
+        'duplicar-ficha': () => { const c = normalizar({ ...structuredClone(f()), id: uid(), nome: f().nome + ' (cópia)' }); if (ctx.adicionarFicha(c)) location.hash = '#/agente/' + c.id; },
+        'apagar-ficha': () => { const ficha = f(); if (!confirm(`Mandar "${ficha.nome || 'agente'}" para a lixeira? Dá para restaurar por 30 dias, na tela Agentes.`) || !ctx.apagarFicha(ficha.id)) return; location.hash = '#/agentes'; },
   };
 }

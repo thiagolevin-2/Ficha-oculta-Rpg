@@ -1,25 +1,26 @@
-import { registrarMaldições } from './amaldicoados.js?v=0.58';
-import { CONDICOES, LIVROS_DIGITALIZADOS, NOME_DO_SITE, MODOS, CLASSES, ORIGEM } from './catalogo.js?v=0.58';
-import { aplicarContaminacao } from './contaminacao.js?v=0.58';
-import { ELEMENTOS_VISUAIS, aplicarElemento, aplicarAnimacoes, sistemaReduzMovimento, $, esc, avisar, htmlMantendoFoco, definir, inteiro, numero, baixarArquivo, escolherArquivo, imagemOpcional, sigilo, abertos } from './util.js?v=0.58';
-import { htmlEstiloDados, mudarEstiloDados, aplicarCorResultado } from './dados3d.js?v=0.58';
-import { normalizar, derivar, fotoDoEstado } from './regras.js?v=0.58';
-import { carregarFichas, salvarFichas, carregarElemento, salvarElemento, carregarAnimacoes, salvarAnimacoes, espacoUsado } from './armazenamento.js?v=0.58';
-import { telaCriador, novoRascunho, acoesCriador, campoCriador, problemasDoPasso } from './criador.js?v=0.58';
-import { telaFicha, acoesFicha, checksFicha, carregarTextos, filtrarRitualDesconhecido } from './fichaUI.js?v=0.58';
-import { telaMestre, acoesMestre, campoMestre, htmlFeed } from './mestre.js?v=0.58';
-import { mesa, quandoMesaMudar, quandoMostrar, quandoComando, quandoPedirFicha, enviarFicha, resumoFicha, acessoDoMestre, rolagemNaMesa, entrarMesa, sairDaMesa, voltarSeEstavaNaMesa, normalizarCodigo, abrirMesa, codigoGuardadoDoMestre } from './mesa.js?v=0.58';
-import { abrirPacote, TIPO_PACOTE } from './homebrew.js?v=0.58';
-import { abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.58';
-import { classeDaFicha } from './natureza.js?v=0.58';
-import { campoMecanica } from './ficha-mecanica.js?v=0.58';
-import { acoesCris, abrirCopia, TIPO_COPIA } from './cris.js?v=0.58';
-import { sofrerDano, recuperar, adicionarCondicao } from './combate.js?v=0.58';
-import { definirRaizModal, abrirModal, fecharModal, htmlHistorico, ouvintesRolagem, quandoMudar, limparHistorico, proxima, ultimaRolagem, resolverEfeitoRitual, rolarDanoUI, animacoesLigadas, ligarAnimacoes, danoMedioLigado, ligarDanoMedio } from './rolagem.js?v=0.58';
+import { registrarMaldições } from './amaldicoados.js?v=0.61';
+import { CONDICOES, LIVROS_DIGITALIZADOS, NOME_DO_SITE, MODOS, CLASSES, ORIGEM } from './catalogo.js?v=0.61';
+import { aplicarContaminacao } from './contaminacao.js?v=0.61';
+import { uid, ELEMENTOS_VISUAIS, aplicarElemento, aplicarAnimacoes, sistemaReduzMovimento, $, esc, avisar, htmlMantendoFoco, definir, inteiro, numero, baixarArquivo, escolherArquivo, imagemOpcional, sigilo, abertos } from './util.js?v=0.61';
+import { htmlEstiloDados, mudarEstiloDados, aplicarCorResultado } from './dados3d.js?v=0.61';
+import { normalizar, derivar, fotoDoEstado } from './regras.js?v=0.61';
+import { carregarFichas, fichasDeFora, salvarFichas, lerLixeira, salvarLixeira, LIMITE_FICHAS, carregarElemento, salvarElemento, carregarAnimacoes, salvarAnimacoes } from './armazenamento.js?v=0.61';
+import { telaCriador, novoRascunho, acoesCriador, campoCriador, problemasDoPasso } from './criador.js?v=0.61';
+import { telaFicha, acoesFicha, checksFicha, carregarTextos, filtrarRitualDesconhecido } from './fichaUI.js?v=0.61';
+import { telaMestre, acoesMestre, campoMestre, htmlFeed, sincronizarMestre } from './mestre.js?v=0.61';
+import { acoesBackup, avisoBackup, painelBackup } from './backup.js?v=0.61';
+import { mesa, quandoMesaMudar, quandoMostrar, quandoReceberHomebrew, quandoComando, quandoPedirFicha, enviarFicha, resumoFicha, acessoDoMestre, rolagemNaMesa, entrarMesa, sairDaMesa, voltarSeEstavaNaMesa, normalizarCodigo, abrirMesa, codigoGuardadoDoMestre, lerRecebidos } from './mesa.js?v=0.61';
+import { abrirPacote, telaLivro, TIPO_PACOTE } from './homebrew.js?v=0.61';
+import { abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.61';
+import { classeDaFicha } from './natureza.js?v=0.61';
+import { campoMecanica } from './ficha-mecanica.js?v=0.61';
+import { acoesCris, abrirCopia, TIPO_COPIA } from './cris.js?v=0.61';
+import { sofrerDano, recuperar, adicionarCondicao } from './combate.js?v=0.61';
+import { definirRaizModal, abrirModal, fecharModal, htmlHistorico, ouvintesRolagem, quandoMudar, limparHistorico, proxima, ultimaRolagem, resolverEfeitoRitual, rolarDanoUI, animacoesLigadas, ligarAnimacoes, danoMedioLigado, ligarDanoMedio } from './rolagem.js?v=0.61';
 // app.js — o "maestro": estado, rotas (#/…), desenhar a tela e distribuir os cliques.
 // Ciclo (igual ao Arcana): estado → render() → clique em [data-acao] → muda o estado → salva → render().
 
-export const VERSAO = '0.58';
+export const VERSAO = '0.61';
 const estado = {
   fichas: carregarFichas(),
   rota: { tela: 'inicio' },
@@ -39,7 +40,7 @@ let buscaLivroDigital = '';
 async function abrirLivroDigital(id, pagina=1) {
   if (!LIVROS_DIGITALIZADOS.some(v=>v.id===id)) return;
   try {
-    const resp = await fetch('dados/biblioteca/'+id+'.json?v=0.58', {cache:'no-cache'});
+    const resp = await fetch('dados/biblioteca/'+id+'.json?v=0.61', {cache:'no-cache'});
     if (!resp.ok) throw new Error('Não foi possível carregar esta transcrição.');
     livroDigital = await resp.json(); paginaDigital = Math.min(Math.max(1, Number(pagina)||1),livroDigital.paginas.length); buscaLivroDigital = '';
     render();
@@ -50,11 +51,11 @@ async function abrirLivroDigital(id, pagina=1) {
 }
 
 async function carregarSuplementos(){
-  try { const r=await fetch('dados/suplementos.json?v=0.58'); if(r.ok) SUPLEMENTOS=await r.json(); } catch(e){ console.warn('Suplementos não disponíveis',e); }
+  try { const r=await fetch('dados/suplementos.json?v=0.61'); if(r.ok) SUPLEMENTOS=await r.json(); } catch(e){ console.warn('Suplementos não disponíveis',e); }
 }
 async function carregarReferenciasSAH(){
   try {
-    const r = await fetch('dados/sah_referencias.json?v=0.58', {cache:'no-cache'});
+    const r = await fetch('dados/sah_referencias.json?v=0.61', {cache:'no-cache'});
     if(r.ok) SAH_REF = await r.json();
   } catch(e){ console.warn('Índice do Sobrevivendo ao Horror não disponível', e); }
 }
@@ -62,29 +63,59 @@ definirRaizModal($('#modal-raiz'));
 aplicarElemento(estado.elemento);
 aplicarAnimacoes(estado.animacoes);
 
+// Traz o que outra aba gravou. O objeto de cada ficha continua o mesmo (janelas e rolagens em andamento apontam para ele);
+// a ficha "menos" está sendo salva por esta aba agora, então vale a daqui.
+function sincronizarFichas(menos) {
+  const lidas = fichasDeFora(); if (!lidas) return false;
+  const aqui = new Map(estado.fichas.map(f => [f.id, f]));
+  estado.fichas = lidas.map(nova => {
+    const f = aqui.get(nova.id); if (!f) return nova; if (f.id === menos) return f;
+    for (const k of Object.keys(f)) delete f[k];
+    return Object.assign(f, nova);
+  });
+  return true;
+}
+function mandarResumo() { const f = estado.fichas.find(x => x.id === mesa.fichaId); if (mesa.papel === 'jogador' && f) enviarFicha(resumoFicha(f, derivar(f))); }
 const ctx = {
   estado, avisar,
   render: () => render(),
   fichas: () => estado.fichas,
   fichaAtual: () => estado.fichas.find(f => f.id === estado.rota.id),
   salvarFicha(f) {
+    sincronizarFichas(f.id);
     f.atualizadoEm = new Date().toISOString();
     const i = estado.fichas.findIndex(x => x.id === f.id);
-    if (i >= 0) estado.fichas[i] = f;
+    if (i < 0) { avisar('Este agente foi apagado em outra aba. Ele está na lixeira, na tela Agentes.', true); return false; }
+    estado.fichas[i] = f;
     const salvou = salvarFichas(estado.fichas);
-    if (!salvou) avisar('Não consegui salvar: o armazenamento do navegador está cheio. Exporte as fichas e remova retratos grandes.', true);
+    if (!salvou) avisar('Não consegui salvar: o armazenamento do navegador está cheio. Faça um backup na tela Agentes, esvazie a lixeira e remova retratos grandes.', true);
     if (mesa.papel === 'jogador' && f.id === mesa.fichaId) {
       const codigo = mesa.codigo;
       setTimeout(() => {
         if (mesa.papel !== 'jogador' || mesa.codigo !== codigo || mesa.fichaId !== f.id) return;
-        const atual = estado.fichas.find(x => x.id === f.id);
-        if (atual) enviarFicha(resumoFicha(atual, derivar(atual)));
+        mandarResumo();
       }, 0);
     }
     return salvou;
   },
-  adicionarFicha(f) { estado.fichas.unshift(f); salvarFichas(estado.fichas); },
-  apagarFicha(id) { estado.fichas = estado.fichas.filter(f => f.id !== id); salvarFichas(estado.fichas); },
+  // Só ficam se couberem: devolve false, avisa e não muda nada quando o navegador não consegue guardar
+  adicionarFichas(lista) {
+    sincronizarFichas();
+    const antes = estado.fichas;
+    if (antes.length + lista.length > LIMITE_FICHAS) { avisar(`Este navegador guarda até ${LIMITE_FICHAS} agentes. Apague alguns antes.`, true); return false; }
+    for (const f of lista) if (antes.some(x => x.id === f.id)) f.id = uid();
+    estado.fichas = [...lista, ...antes];
+    if (salvarFichas(estado.fichas)) return true;
+    estado.fichas = antes; avisar('Não coube: o armazenamento do navegador está cheio. Nada foi adicionado. Faça um backup na tela Agentes, esvazie a lixeira ou apague fichas antigas e tente de novo.', true); return false;
+  },
+  adicionarFicha: f => ctx.adicionarFichas([f]),
+  apagarFicha(id) {
+    sincronizarFichas();
+    const antes = estado.fichas, ficha = antes.find(f => f.id === id); if (!ficha) return true;
+    estado.fichas = antes.filter(f => f !== ficha); salvarFichas(estado.fichas); // libera o espaço antes de pôr na lixeira
+    if (salvarLixeira([{ ficha, em: Date.now() }, ...lerLixeira()]) || confirm('Este agente não coube na lixeira: o armazenamento está cheio. Apagar de vez, sem volta?')) return true;
+    estado.fichas = antes; salvarFichas(antes); return false;
+  },
 };
 
 // ---------- Rotas ----------
@@ -94,7 +125,7 @@ function lerRota() {
   if (tela === 'acervo' && LIVROS_DIGITALIZADOS.some(livro => livro.id === id)) return {tela:'acervo', livro:id, pagina:Math.max(1,Number(pagina)||1)};
   if (tela === 'agente' && id) return { tela: 'ficha', id };
   if (tela === 'mesa') return { tela: 'mesa', codigo: normalizarCodigo(decodeURIComponent(id || '')) };
-  if (['agentes', 'novo', 'mestre', 'sobre', 'acervo'].includes(tela)) return { tela };
+  if (['agentes', 'novo', 'mestre', 'homebrews', 'sobre', 'acervo'].includes(tela)) return { tela };
   return { tela: 'inicio' };
 }
 addEventListener('hashchange', () => {
@@ -111,7 +142,7 @@ addEventListener('hashchange', () => {
 
 // ---------- Telas ----------
 function icone(nome) {
-  const paths = {inicio:'M3 10 12 3l9 7v10h-6v-6H9v6H3Z', agentes:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M20 8v6 M17 11h6', mestre:'M12 3 3 7v6c0 5 9 9 9 9s9-4 9-9V7Z M8 12l3 3 5-6', acervo:'M4 3h7v18H4Z M14 4l5-1 4 17-5 1Z M4 7h7 M4 17h7', sobre:'M12 8h.01 M12 11v6 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0', tema:'M12 3a9 9 0 1 0 9 9c-5 2-11-4-9-9Z'};
+  const paths = {inicio:'M3 10 12 3l9 7v10h-6v-6H9v6H3Z', agentes:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M20 8v6 M17 11h6', mestre:'M12 3 3 7v6c0 5 9 9 9 9s9-4 9-9V7Z M8 12l3 3 5-6', homebrews:'M12 6C10 4 7 3 3 3v15c4 0 7 1 9 3 2-2 5-3 9-3V3c-4 0-7 1-9 3Z M12 6v15', acervo:'M4 3h7v18H4Z M14 4l5-1 4 17-5 1Z M4 7h7 M4 17h7', sobre:'M12 8h.01 M12 11v6 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0', tema:'M12 3a9 9 0 1 0 9 9c-5 2-11-4-9-9Z'};
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[nome] || paths.inicio}"/></svg>`;
 }
 const escolhaElemento = () => `<label class="escolha-elemento"><span>ELEMENTO DA INTERFACE</span><select data-elemento-visual aria-label="Elemento da interface">${ELEMENTOS_VISUAIS.map(e => `<option value="${e.id}" ${estado.elemento === e.id ? 'selected' : ''}>${e.nome}</option>`).join('')}</select><small>ESTILO VISUAL · SEM ALTERAR REGRAS</small></label>`;
@@ -121,7 +152,7 @@ function topo() {
   return `<a class="pular-conteudo" href="#conteudo" onclick="event.preventDefault();document.getElementById('conteudo').focus()">Pular para o conteúdo</a>
   <header class="topo"><a class="marca" href="#/"><img src="assets/favicon.svg" alt=""><span>Ficha <b>Oculta</b><small>ORDEM PARANORMAL · RPG</small></span></a>
   <div class="nav-legenda">CENTRAL DE INVESTIGAÇÃO</div>
-  <nav aria-label="Navegação principal">${link('#/', 'Início', 'inicio', r === 'inicio','00')}${link('#/agentes', 'Agentes', 'agentes', ['agentes', 'ficha', 'novo'].includes(r),'01')}${link('#/mestre', 'Mestre', 'mestre', r === 'mestre','02')}${link('#/acervo', 'Suplementos', 'acervo', r === 'acervo','03')}${link('#/sobre', 'Sobre', 'sobre', r === 'sobre','04')}</nav>
+  <nav aria-label="Navegação principal">${link('#/', 'Início', 'inicio', r === 'inicio','00')}${link('#/agentes', 'Agentes', 'agentes', ['agentes', 'ficha', 'novo'].includes(r),'01')}${link('#/mestre', 'Mestre', 'mestre', r === 'mestre','02')}${link('#/homebrews', 'Livro<i> de homebrews</i>', 'homebrews', r === 'homebrews','03')}${link('#/acervo', 'Suplementos', 'acervo', r === 'acervo','04')}${link('#/sobre', 'Sobre', 'sobre', r === 'sobre','05')}</nav>
   <div class="nav-base"><div class="nav-sigilo" aria-hidden="true"></div><p>O paranormal não vem<br>para a nossa realidade<br><em>por vontade própria.</em></p>${escolhaElemento()}${botaoAnimacoes()}<span class="nav-local">● ARQUIVO LOCAL · v${VERSAO}</span></div></header>`;
 }
 function inicio() {
@@ -134,16 +165,17 @@ function inicio() {
     <div class="hero-arte" aria-hidden="true"><div class="orbita-ritual"></div><div class="membrana"></div><div class="olho-vazio"><i></i></div>
     <div class="documento-hero"><div class="doc-linha"><span>DIVISÃO DE INVESTIGAÇÃO</span><b>OP / 001</b></div><div class="doc-corpo"><img src="assets/favicon.svg" alt=""><div><span>REGISTRO DE AGENTE</span><strong>IDENTIDADE<br>CONFIDENCIAL</strong></div></div><div class="doc-campos"><span>NOME / <b>████████████</b></span><span>STATUS / <b>EM INVESTIGAÇÃO</b></span><span>EXPOSIÇÃO / <b>DESCONHECIDA</b></span></div><div class="doc-base"><span class="selo">ACESSO RESTRITO</span><span class="codigo-barras"></span></div></div><span class="arte-legenda">FIG. 01 — A MEMBRANA É MAIS FINA AQUI.</span></div>
     </section>
-    <div class="separador-arquivo"><span>ESCOLHA SEU PRÓXIMO PASSO</span><span>ÍNDICE DE ARQUIVOS / 01—03</span></div>
+    <div class="separador-arquivo"><span>ESCOLHA SEU PRÓXIMO PASSO</span><span>ÍNDICE DE ARQUIVOS / 01—04</span></div>
     <div class="portas"><a class="porta" href="#/agentes"><div class="porta-topo">${icone('agentes')}<span class="num">01 / AGENTES</span><span class="seta">↗</span></div><h2>Área do Jogador</h2><p>Seu agente, suas escolhas e as marcas de cada missão. Atributos, perícias, poderes, rituais e inventário.</p><span class="porta-rodape">ABRIR DOSSIÊS <b>→</b></span></a>
     <a class="porta" href="#/mestre"><div class="porta-topo">${icone('mestre')}<span class="num">02 / OPERAÇÕES</span><span class="seta">↗</span></div><h2>Área do Mestre</h2><p>Prepare as ameaças. Organize o combate, acompanhe a iniciativa e guarde suas anotações.</p><span class="porta-rodape">ASSUMIR A OPERAÇÃO <b>→</b></span></a>
-    <a class="porta" href="#/acervo"><div class="porta-topo">${icone('acervo')}<span class="num">03 / CONHECIMENTO</span><span class="seta">↗</span></div><h2>Acervo de suplementos</h2><p>Consulte as transcrições, referências e materiais dos seus livros em um só arquivo.</p><span class="porta-rodape">CONSULTAR O ACERVO <b>→</b></span></a></div>
+    <a class="porta" href="#/homebrews"><div class="porta-topo">${icone('homebrews')}<span class="num">03 / CRIAÇÕES</span><span class="seta">↗</span></div><h2>Livro de homebrews</h2><p>Classes, poderes, rituais, itens e regras que a sua mesa inventou, prontos para jogadores e mestre usarem.</p><span class="porta-rodape">ABRIR O LIVRO <b>→</b></span></a>
+    <a class="porta" href="#/acervo"><div class="porta-topo">${icone('acervo')}<span class="num">04 / CONHECIMENTO</span><span class="seta">↗</span></div><h2>Acervo de suplementos</h2><p>Consulte as transcrições, referências e materiais dos seus livros em um só arquivo.</p><span class="porta-rodape">CONSULTAR O ACERVO <b>→</b></span></a></div>
     <section class="faixa-operacao"><div><span class="sobretitulo">DOIS CAMINHOS. O MESMO MEDO.</span><h2>Como você vai enfrentar o horror?</h2><p>Regras Padrão e Sobrevivendo ao Horror disponíveis na criação do agente.</p></div><a class="btn" href="#/novo" data-acao="novo-agente">Escolher minhas regras →</a></section>
     <div class="nota-tabuleiro"><span>EM DESENVOLVIMENTO</span><b>Tabuleiro e Mesa</b><p>Mapa ao vivo e mesa online, previstos para as próximas versões.</p></div></div>`;
 }
 function barraContexto() {
   const r = estado.rota.tela;
-  const nomes = {inicio:'Visão geral',agentes:'Dossiês de agentes',novo:'Recrutamento',ficha:'Arquivo de agente',mestre:'Controle de operações',acervo:'Acervo de suplementos',sobre:'Sobre o projeto'};
+  const nomes = {inicio:'Visão geral',agentes:'Dossiês de agentes',novo:'Recrutamento',ficha:'Arquivo de agente',mestre:'Controle de operações',homebrews:'Livro de homebrews',acervo:'Acervo de suplementos',sobre:'Sobre o projeto'};
   return `<div class="barra-contexto"><span>ARQUIVO OCULTO <b>/</b> ${nomes[r] || 'Visão geral'}</span><span class="contexto-status"><i></i>${ELEMENTOS_VISUAIS.find(e => e.id === estado.elemento).nome.toUpperCase()} · MEMBRANA INSTÁVEL</span></div>`;
 }
 // ---------- Mesa online: entrar com o código, painel do jogador ----------
@@ -173,8 +205,8 @@ function painelMesa() {
     ${ini?.ordem?.length ? `<ol class="ini-mesa">${ini.ordem.map((p, i) => `<li class="${ini.ativo && i === ini.vez ? 'vez' : ''}">${esc(p.nome)}${p.tipo === 'ameaca' ? ' <small class="apagado">ameaça</small>' : ''}${p.pvMax != null ? ` <small class="ini-vida">PV ${esc(p.pv)}/${esc(p.pvMax)}</small>` : ''}</li>`).join('')}</ol>` : '<p class="apagado">Sem combate agora.</p>'}
     ${mesa.papel === 'jogador' && mesa.grupo.length ? `<h4 class="titulo-vermelho" style="margin:6px 0 2px">Grupo</h4><ul class="ini-mesa grupo-mesa">${mesa.grupo.map(g => `<li><b>${esc(g.nome)}</b> <small>PV ${esc(g.pv)}/${esc(g.pvMax)} · ${g.pd != null ? `PD ${esc(g.pd)}/${esc(g.pdMax)}` : `PE ${esc(g.pe)}/${esc(g.peMax)} · SAN ${esc(g.san)}/${esc(g.sanMax)}`}</small>${g.condicoes.length ? `<br><small class="apagado">${g.condicoes.map(id => esc(CONDICOES.find(c => c.id === id)?.nome || id)).join(' · ')}</small>` : ''}</li>`).join('')}</ul>` : ''}
     ${mesa.mostrados?.length ? `<h4 class="titulo-vermelho" style="margin:6px 0 2px">O mestre mostrou</h4>${mesa.mostrados.map((x, i) => i === 0
-      ? `<div class="mostrado">${x.imagem ? `<img src="${esc(x.imagem)}" alt="${esc(x.nome)}">` : ''}<b>${esc(x.nome)}</b>${x.descricao ? `<p>${esc(x.descricao)}</p>` : ''}${x.homebrew && mesa.papel === 'jogador' ? `<button class="btn pequeno" data-acao="hb-do-mestre" data-i="${i}">Adicionar à minha coleção</button>` : ''}</div>`
-      : `<details class="mostrado-antigo"><summary>${esc(x.nome)}</summary>${x.imagem ? `<img src="${esc(x.imagem)}" alt="${esc(x.nome)}">` : ''}${x.descricao ? `<p>${esc(x.descricao)}</p>` : ''}${x.homebrew && mesa.papel === 'jogador' ? `<button class="btn pequeno" data-acao="hb-do-mestre" data-i="${i}">Adicionar à minha coleção</button>` : ''}</details>`).join('')}` : ''}
+      ? `<div class="mostrado">${x.imagem ? `<img src="${esc(x.imagem)}" alt="${esc(x.nome)}">` : ''}<b>${esc(x.nome)}</b>${x.descricao ? `<p>${esc(x.descricao)}</p>` : ''}${x.homebrew && mesa.papel === 'jogador' ? `<button class="btn pequeno" data-acao="hb-do-mestre" data-i="${i}">Pôr no meu livro</button>` : ''}</div>`
+      : `<details class="mostrado-antigo"><summary>${esc(x.nome)}</summary>${x.imagem ? `<img src="${esc(x.imagem)}" alt="${esc(x.nome)}">` : ''}${x.descricao ? `<p>${esc(x.descricao)}</p>` : ''}${x.homebrew && mesa.papel === 'jogador' ? `<button class="btn pequeno" data-acao="hb-do-mestre" data-i="${i}">Pôr no meu livro</button>` : ''}</details>`).join('')}` : ''}
     <h4 class="titulo-vermelho" style="margin:6px 0 2px">Feed da mesa</h4>${htmlFeed(mesa.feed, { mestre: mesa.papel === 'mestre' })}
     <div class="linha fim" style="margin-top:8px">${mesa.papel === 'jogador' ? '<button class="btn pequeno perigo" data-acao="mesa-sair">Sair da mesa</button>' : '<a class="btn pequeno" href="#/mestre">Abrir a Área do Mestre</a>'}</div></aside>`;
 }
@@ -202,7 +234,7 @@ function aplicarComandoDoMestre(cmd) {
 function listaAgentes() {
   const fs = estado.fichas;
   return `<div class="pagina"><section class="painel entrar-mesa"><div class="linha"><b>Mesa online</b><input id="mesa-codigo" placeholder="Código do mestre (OCULTA-XXXX)" aria-label="Código da mesa" style="max-width:260px"><button class="btn pequeno sangue" data-acao="mesa-ir">Entrar na mesa</button>${mesa.papel === 'jogador' ? `<span class="etiqueta">na mesa ${esc(mesa.codigo)}</span>` : ''}</div></section>
-  <div class="titulo-secao"><h1 class="faixa">Agentes</h1>
+  ${avisoBackup(fs)}<div class="titulo-secao"><h1 class="faixa">Agentes</h1>
     <div class="linha"><a class="btn sangue" href="#/novo" data-acao="novo-agente">+ Novo agente</a><button class="btn" data-acao="importar">Importar</button><button class="btn" data-acao="cris-abrir">Importar do C.R.I.S.</button>${fs.length ? '<button class="btn fantasma" data-acao="exportar-todos">Exportar todos</button>' : ''}</div></div>
     ${fs.length ? `<div class="lista-fichas">${fs.map(f => {
       const d = derivar(f), foto = fotoDoEstado(f, d);
@@ -212,7 +244,7 @@ function listaAgentes() {
         <span class="etiqueta ${f.modo === 'sah' ? 'sah' : 'lr'}" style="margin-top:4px">${esc(MODOS[f.modo].nome)}</span>
         ${d.pendencias.length ? `<span class="pend-mini"><b>A fazer:</b> ${d.pendencias.map(p => esc(p.texto)).join(' · ')}</span>` : '<span class="pend-mini ok">Ficha em dia.</span>'}</span></a>`;
     }).join('')}</div>` : `<div class="vazio"><p>Nenhum agente ainda. O Outro Lado está esperando.</p><a class="btn sangue" href="#/novo" data-acao="novo-agente">Criar o primeiro agente</a></div>`}
-    <p class="apagado" style="margin-top:20px;font-size:.88rem">As fichas ficam só neste navegador (${Math.round(espacoUsado() / 1024)} KB usados). Se limpar os dados do navegador, elas somem: use Exportar para guardar uma cópia.</p></div>`;
+    ${painelBackup()}</div>`;
 }
 
 function acervo() {
@@ -291,7 +323,8 @@ function render() {
   if (r.tela === 'agentes') corpo = listaAgentes();
   else if (r.tela === 'novo') corpo = telaCriador(estado.criador || (estado.criador = novoRascunho()));
   else if (r.tela === 'ficha') { const f = ctx.fichaAtual(); corpo = f ? telaFicha(f, estado.ui, botoesBandeja(true)) : `<div class="pagina"><p class="vazio">Agente não encontrado neste navegador. <a href="#/agentes">Voltar</a></p></div>`; }
-  else if (r.tela === 'mestre') corpo = telaMestre(estado.fichas);
+  else if (r.tela === 'mestre') corpo = telaMestre(estado.fichas, avisoBackup(estado.fichas));
+  else if (r.tela === 'homebrews') corpo = telaLivro();
   else if (r.tela === 'mesa') corpo = telaEntrarMesa(r.codigo);
   else if (r.tela === 'acervo') corpo = acervo();
   else if (r.tela === 'sobre') corpo = sobre();
@@ -334,7 +367,7 @@ const acoes = {
     render();
     avisar(estado.animacoes === 'sempre' ? 'Animações sempre ligadas.' : sistemaReduzMovimento() ? 'Animações seguindo o sistema: ele pede menos movimento, então ficam paradas.' : 'Animações seguindo o sistema.');
   },
-  ...acoesCriador(ctx), ...acoesFicha(ctx), ...acoesMestre(ctx), ...acoesCris(ctx),
+  ...acoesBackup(ctx), ...acoesCriador(ctx), ...acoesFicha(ctx), ...acoesMestre(ctx), ...acoesCris(ctx),
   'fechar-modal': () => fecharModal(),
   'fechar-modal-fundo': (el, ev) => { if (ev.target === el) fecharModal(); },
   'novo-agente': (el, ev) => { ev.preventDefault(); estado.criador = novoRascunho(); if (location.hash === '#/novo') render(); else location.hash = '#/novo'; },
@@ -351,13 +384,13 @@ const acoes = {
     if (arq.size > 20_000_000) return avisar('Arquivo grande demais.', true);
     try {
       const j = JSON.parse(await arq.text());
+      if (ctx.abrirBackup(j)) return;
       if (j.tipo === TIPO_COPIA) return abrirCopia(j);
       if (j.tipo === TIPO_PACOTE) return abrirPacote(j);
       if (j.tipo === TIPO_COPIA_HB) return abrirCopiaHomebrews(j);
       const lista = j.tipo === 'fichaoculta-fichas' ? j.fichas : j.tipo === 'fichaoculta-ficha' ? [j.ficha] : Array.isArray(j) ? j : [j.ficha || j];
-      let n = 0;
-      for (const x of lista.slice(0, 100)) { const f = normalizar(x); if (estado.fichas.some(y => y.id === f.id)) f.id = crypto.randomUUID?.() || String(Date.now() + n); estado.fichas.unshift(f); n++; }
-      salvarFichas(estado.fichas); render(); avisar(`${n} agente(s) importado(s).`);
+      if (!ctx.adicionarFichas(lista.map(normalizar))) return;
+      render(); avisar(`${lista.length} agente(s) importado(s).`);
     } catch { avisar('Não consegui ler esse arquivo. Ele precisa ser uma ficha exportada por este site.', true); }
   },
   'exportar-todos': () => baixarArquivo(`agentes-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ tipo: 'fichaoculta-fichas', versao: 1, fichas: estado.fichas }, null, 2)),
@@ -453,6 +486,20 @@ document.addEventListener('input', ev => { if(ev.target.matches('[data-acervo-bu
 document.addEventListener('change', ev => aoEditar(ev, true));
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('#modal-raiz').firstChild) fecharModal(); });
 
+// ---------- Outras abas deste navegador ----------
+function sincronizar() {
+  const fichas = sincronizarFichas(), mestre = sincronizarMestre(); // as duas sempre
+  if (fichas) mandarResumo();
+  if (fichas || mestre) render();
+}
+addEventListener('storage', ev => {
+  if (ev.key === 'fichaoculta-recebidos') { lerRecebidos(); render(); }
+  else if (ev.key === 'fichaoculta-lixeira') render();
+  else if (['fichaoculta-fichas', 'fichaoculta-mestre'].includes(ev.key)) sincronizar();
+});
+// O celular congela a aba escondida e ela perde os avisos acima: confere ao voltar
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sincronizar(); });
+
 // ---------- Início ----------
 aplicarCorResultado();
 estado.rota = lerRota();
@@ -461,11 +508,13 @@ if (estado.rota.tela === 'acervo' && estado.rota.livro) abrirLivroDigital(estado
 // ---------- Mesa online ----------
 ouvintesRolagem.push(rolagemNaMesa);
 quandoMesaMudar(() => render());
-quandoPedirFicha(() => { const f = estado.fichas.find(x => x.id === mesa.fichaId); if (f) enviarFicha(resumoFicha(f, derivar(f))); });
+quandoPedirFicha(mandarResumo);
 quandoComando(aplicarComandoDoMestre);
+quandoReceberHomebrew(r => avisar(`${r.quem} enviou um homebrew: ${r.homebrew.nome}. Está no Livro de homebrews.`));
 quandoMostrar(item => { estado.mesaAberta = true; render(); avisar(`O mestre mostrou: ${item.nome}`); });
+lerRecebidos();
 voltarSeEstavaNaMesa();                        // jogador que recarregou volta para a mesa
-if (codigoGuardadoDoMestre()) abrirMesa();     // mestre que recarregou reabre a mesa com o mesmo código
+if (codigoGuardadoDoMestre()) abrirMesa({ quieto: true }); // mestre que recarregou reabre a mesa com o mesmo código
 render();
 Promise.all([carregarTextos(),carregarSuplementos(),carregarReferenciasSAH()]).then(render);
 try { navigator.storage?.persist?.(); } catch {}

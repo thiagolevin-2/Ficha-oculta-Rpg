@@ -1,4 +1,5 @@
-import { MODIFICACAO, PODER_PARANORMAL, RITUAIS } from './catalogo.js?v=0.58';
+import { modsDe } from './modificacao.js?v=0.61';
+import { PODER_PARANORMAL, RITUAIS } from './catalogo.js?v=0.61';
 export const ELEMENTOS_MALDICAO = ['conhecimento', 'energia', 'morte', 'sangue', 'medo'];
 export const PROTECAO_ELEMENTAL = 'Acessório amaldiçoado: Proteção Elemental';
 // ═══════════ amaldicoados ═══════════
@@ -311,10 +312,10 @@ export function registrarMaldições(ficha, itemUsado) {
       : el);
   }
   for (const p of ficha.protecoes.filter(p => p.vestida)) {
-    registrarCopias('protecao:' + p.uid + ':', p.mods.map(m => [m, MODIFICACAO[m]?.maldicao]));
+    registrarCopias('protecao:' + p.uid + ':', modsDe(p).map(m => [m.id, m.maldicao]));
   }
   if (itemUsado && ficha.armas.some(a => a.uid === itemUsado.uid)) {
-    registrarCopias('arma:' + itemUsado.uid + ':', (itemUsado.mods || []).map(m => [m, MODIFICACAO[m]?.maldicao]));
+    registrarCopias('arma:' + itemUsado.uid + ':', modsDe(itemUsado).map(m => [m.id, m.maldicao]));
     if (itemUsado.maldicao?.tipo === 'propria') registrar('arma:' + itemUsado.uid + ':propria', itemUsado.maldicao.elemento);
   }
 }

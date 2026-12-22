@@ -3,14 +3,15 @@
 // navegadores; depois disso os dados vão direto entre eles.
 //
 // Mensagens (campo t):
-//   jogador → mestre:  ficha {resumo} · rolagem {item}
+//   jogador → mestre:  ficha {resumo} · rolagem {item} · homebrew {homebrew} (o mestre decide se entra no livro dele)
 //   mestre → jogador:  boasvindas {iniciativa, feed, mostrados} · iniciativa {iniciativa} · rolagem {item} · cmd {acao, valor, tipo, condicao}
 //                      mostrar {item: nome, descricao, imagem, homebrew (se o mestre marcar)} (o botão "Mostrar aos jogadores": sem números da ficha)
+//                      livro {homebrews} (o Livro de homebrews, só se o mestre compartilhar)
 //                      grupo {grupo: resumo dos outros agentes, só se o mestre ligar}
 //   comandos (cmd):    dano (tipo 'pv' | 'mental') · cura (recurso 'pv' | 'pe' | 'san' | 'pd') · condicao (+ ou −)
 
-import { normalizarHomebrew } from './homebrew.js?v=0.58';
-import { inteiro } from './util.js?v=0.58';
+import { normalizarHomebrew } from './homebrew.js?v=0.61';
+import { avisar, inteiro, uid } from './util.js?v=0.61';
 
 const PEERJS = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const PREFIXO = 'fichaoculta-mesa-';
@@ -28,14 +29,18 @@ export const mesa = {
   exibir: { vida: false, grupo: false }, // mestre: o que os jogadores veem além dos nomes
   grupo: [],            // jogador: resumo dos outros agentes, se o mestre liberar
   mostrados: [],        // o que o mestre mostrou aos jogadores (mais novo primeiro)
+  livro: [],            // jogador: os homebrews que o mestre compartilhou
+  recebidos: [],        // mestre: homebrews enviados pelos jogadores, à espera da decisão { id, quem, homebrew }
 };
 let peer = null, conn = null, tentativa = null;
 const conns = new Map();
-let aoMudar = () => {}, aoComando = () => {}, aoMostrar = () => {};
+let aoMudar = () => {}, aoComando = () => {}, aoMostrar = () => {}, aoReceber = () => {};
+export const quandoReceberHomebrew = fn => { aoReceber = fn; };
 export const quandoMostrar = fn => { aoMostrar = fn; };
 export const quandoMesaMudar = fn => { aoMudar = fn; };
 export const quandoComando = fn => { aoComando = fn; };
 const mudou = () => { try { aoMudar(); } catch (e) { console.error(e); } };
+const CHAVE_RECEBIDOS = 'fichaoculta-recebidos';   // homebrews dos jogadores à espera: continuam ao recarregar
 const ler = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
 const gravar = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
@@ -114,7 +119,31 @@ export function exibirAosJogadores({ vida, grupo }) {
   mesa.exibir = { vida, grupo };
   if (mudouGrupo) enviarGrupo();
 }
+// O livro que os jogadores veem ([] = não compartilhado). Imagens ficam de fora se o pacote passar de 6 MB.
+let livroAberto = [], livroEscrito = '[]';
+export function publicarLivro(l) {
+  let t = JSON.stringify(l); if (t.length > 6_000_000) { l = l.map(h => ({ ...h, imagem: '' })); t = JSON.stringify(l); }
+  if (t === livroEscrito) return; livroEscrito = t; livroAberto = l;
+  if (mesa.papel === 'mestre') paraTodos({ t: 'livro', homebrews: l });
+}
 const noFeed = item => { mesa.feed = [item, ...mesa.feed].slice(0, 60); };
+
+// Homebrews enviados: guardados até o mestre decidir. Acima de 1 milhão de letras, as imagens e depois os mais antigos não são guardados.
+export function guardarRecebidos(l) {
+  mesa.recebidos = l; let g = l;
+  if (JSON.stringify(g).length > 1_000_000) g = g.map(r => ({ ...r, homebrew: { ...r.homebrew, imagem: '' } }));
+  while (g.length && JSON.stringify(g).length > 1_000_000) g = g.slice(0, -1);
+  gravar(CHAVE_RECEBIDOS, g.length ? g : null);
+}
+export function lerRecebidos() {
+  const l = ler(CHAVE_RECEBIDOS);
+  mesa.recebidos = (Array.isArray(l) ? l : []).filter(r => r?.homebrew).slice(0, 50).map(r => ({ id: texto(r.id, 60) || uid(), quem: texto(r.quem, 80) || 'Jogador', homebrew: { ...normalizarHomebrew(r.homebrew), secreto: false } }));
+}
+// Uma mesa por navegador: outra aba não reabre a mesma mesa (o código mudaria) nem conecta a mesma ficha duas vezes
+let soltarMesa = null;
+const reservar = nome => !navigator.locks || !AbortSignal.timeout ? Promise.resolve(true) : new Promise(ok => {
+  navigator.locks.request('fichaoculta-' + nome, { signal: AbortSignal.timeout(1500) }, () => { ok(true); return new Promise(solta => { soltarMesa = solta; }); }).catch(() => ok(false));
+});
 
 // ---------- PeerJS ----------
 function carregarPeer() {
@@ -132,9 +161,10 @@ function enviar(c, msg) { try { if (c?.open) c.send(msg); } catch (e) { console.
 function paraTodos(msg) { for (const c of conns.values()) enviar(c, msg); }
 
 // ---------- Mestre ----------
-export async function abrirMesa({ novoCodigo = false } = {}) {
+export async function abrirMesa({ novoCodigo = false, quieto = false } = {}) {
   let Peer; try { Peer = await carregarPeer(); } catch (e) { return falhar(e.message); }
   sairDaMesa({ manterCodigo: true });
+  if (!await reservar('mestre')) { if (!quieto) avisar('A mesa já está aberta em outra aba deste navegador.', true); return; }
   mesa.papel = 'mestre'; mesa.status = 'abrindo'; mesa.erro = '';
   mesa.codigo = (!novoCodigo && normalizarCodigo(ler(CHAVE_MESTRE))) || gerarCodigo();
   gravar(CHAVE_MESTRE, mesa.codigo); mudou();
@@ -147,7 +177,7 @@ export async function abrirMesa({ novoCodigo = false } = {}) {
   });
   peer.on('disconnected', () => { if (mesa.papel === 'mestre' && peer && !peer.destroyed) peer.reconnect(); });
   peer.on('connection', c => {
-    c.on('open', () => { conns.set(c.peer, c); enviar(c, { t: 'boasvindas', codigo: mesa.codigo, iniciativa: mesa.iniciativa, feed: mesa.feed.slice(0, 30), mostrados: mesa.mostrados.slice(0, 3) }); if (mesa.exibir.grupo) enviarGrupo(); mudou(); });
+    c.on('open', () => { conns.set(c.peer, c); enviar(c, { t: 'boasvindas', codigo: mesa.codigo, iniciativa: mesa.iniciativa, feed: mesa.feed.slice(0, 30), mostrados: mesa.mostrados.slice(0, 3) }); if (livroAberto.length) enviar(c, { t: 'livro', homebrews: livroAberto }); if (mesa.exibir.grupo) enviarGrupo(); mudou(); });
     c.on('data', m => receberDoJogador(c, m));
     c.on('close', () => { conns.delete(c.peer); if (mesa.jogadores[c.peer]) mesa.jogadores[c.peer].online = false; if (mesa.exibir.grupo) enviarGrupo(); mudou(); });
   });
@@ -156,6 +186,11 @@ export function receberDoJogador(c, m) {
   if (!m || typeof m !== 'object') return;
   if (m.t === 'ficha' && m.resumo) { mesa.jogadores[c.peer] = { ...resumoRecebido(m.resumo), peer: c.peer, online: true }; if (mesa.exibir.grupo) enviarGrupo(); }
   else if (m.t === 'rolagem' && m.item) { const item = { ...rolagemRecebida(m.item), quando: Date.now() }; noFeed(item); paraTodos({ t: 'rolagem', item }); }
+  else if (m.t === 'homebrew' && m.homebrew && typeof m.homebrew === 'object') {
+    const r = { id: uid(), quem: mesa.jogadores[c.peer]?.nome || 'Jogador', homebrew: { ...normalizarHomebrew(m.homebrew), secreto: false } };
+    // o mesmo homebrew reenviado troca o anterior; no máximo 50 à espera
+    guardarRecebidos([r, ...mesa.recebidos.filter(x => x.quem !== r.quem || x.homebrew.nome !== r.homebrew.nome)].slice(0, 50)); try { aoReceber(r); } catch (e) { console.error(e); }
+  }
   mudou();
 }
 export function publicarIniciativa(combate) {
@@ -179,12 +214,13 @@ export function comandoParaJogador(peerId, cmd) {
 }
 
 // ---------- Jogador ----------
-export async function entrarMesa(codigo, fichaId) {
+export async function entrarMesa(codigo, fichaId, { quieto = false } = {}) {
   const cod = normalizarCodigo(codigo);
   if (!cod) return falhar('Código inválido. Use o formato OCULTA-XXXX.');
   let Peer; try { Peer = await carregarPeer(); } catch (e) { return falhar(e.message); }
   sairDaMesa();
-  Object.assign(mesa, { papel: 'jogador', codigo: cod, fichaId, status: 'conectando', erro: '', feed: [], iniciativa: null, grupo: [], mostrados: [] });
+  if (!await reservar(`jogador-${fichaId}`)) { if (!quieto) avisar('Este agente já está na mesa em outra aba deste navegador.', true); return; }
+  Object.assign(mesa, { papel: 'jogador', codigo: cod, fichaId, status: 'conectando', erro: '', feed: [], iniciativa: null, grupo: [], mostrados: [], livro: [] });
   gravar(CHAVE_JOGADOR, { codigo: cod, fichaId }); mudou();
   peer = new Peer();
   const conectar = () => {
@@ -210,12 +246,14 @@ export function receberDoMestre(m) {
   if (!m || typeof m !== 'object') return;
   if (m.t === 'boasvindas') { mesa.iniciativa = iniciativaRecebida(m.iniciativa); mesa.feed = (Array.isArray(m.feed) ? m.feed : []).slice(0, 60).map(rolagemRecebida); mesa.mostrados = (Array.isArray(m.mostrados) ? m.mostrados : []).slice(0, 8).map(itemMostrado); }
   else if (m.t === 'mostrar' && m.item) { const item = itemMostrado(m.item); mesa.mostrados = [item, ...mesa.mostrados].slice(0, 8); try { aoMostrar(item); } catch (e) { console.error(e); } }
+  else if (m.t === 'livro') mesa.livro = (Array.isArray(m.homebrews) ? m.homebrews : []).slice(0, 500).map(normalizarHomebrew);
   else if (m.t === 'grupo') mesa.grupo = (Array.isArray(m.grupo) ? m.grupo : []).slice(0, 30).map(x => resumoDoGrupo(resumoRecebido(x)));
   else if (m.t === 'iniciativa') mesa.iniciativa = iniciativaRecebida(m.iniciativa);
   else if (m.t === 'rolagem' && m.item) noFeed(rolagemRecebida(m.item));
   else if (m.t === 'cmd') { try { aoComando(m); } catch (e) { console.error(e); } }
   mudou();
 }
+export function enviarHomebrew(homebrew) { if (mesa.papel !== 'jogador' || mesa.status !== 'conectada') return false; enviar(conn, { t: 'homebrew', homebrew }); return true; }
 export function enviarFicha(resumo) { if (mesa.papel === 'jogador') enviar(conn, { t: 'ficha', resumo }); }
 // Uma rolagem feita neste navegador entra no feed da mesa (a do mestre só se não estiver escondida)
 export function rolagemNaMesa(item) {
@@ -235,8 +273,9 @@ export function sairDaMesa({ manterCodigo = false } = {}) {
   try { conexao?.close(); } catch {}
   try { peer?.destroy(); } catch {}
   peer = null; conn = null;
+  soltarMesa?.(); soltarMesa = null;
   const eraJogador = mesa.papel === 'jogador';
-  Object.assign(mesa, { papel: null, status: 'desligada', erro: '', jogadores: {}, feed: [], iniciativa: null, grupo: [], mostrados: [] });
+  Object.assign(mesa, { papel: null, status: 'desligada', erro: '', jogadores: {}, feed: [], iniciativa: null, grupo: [], mostrados: [], livro: [] });
   if (!manterCodigo) { mesa.codigo = ''; if (eraJogador) gravar(CHAVE_JOGADOR, null); }
   mudou();
 }
@@ -244,6 +283,6 @@ export function fecharMesa() { sairDaMesa(); gravar(CHAVE_MESTRE, null); }
 // Ao recarregar a página, o jogador volta sozinho para a mesa em que estava
 export function voltarSeEstavaNaMesa() {
   const j = ler(CHAVE_JOGADOR);
-  if (j?.codigo && j?.fichaId) entrarMesa(j.codigo, j.fichaId);
+  if (j?.codigo && j?.fichaId) entrarMesa(j.codigo, j.fichaId, { quieto: true });
 }
 export const codigoGuardadoDoMestre = () => normalizarCodigo(ler(CHAVE_MESTRE));

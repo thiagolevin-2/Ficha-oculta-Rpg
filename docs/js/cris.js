@@ -1,11 +1,10 @@
 // cris.js — traz agentes do C.R.I.S. (crisordemparanormal.com, encerra em 23/12/2026).
 // Dois caminhos: o link público (enquanto o C.R.I.S. estiver no ar) ou a cópia .json baixada por este site.
-import { ARMAS, ATRIBUTOS, CLASSES, ELEMENTOS, ITENS_CATALOGO, NEX, nivelDoNex, ORIGENS, PATENTES, patenteDosPP, PERICIAS, PODERES, PODERES_PARANORMAIS, PROTECOES, RITUAIS, TIPOS_DANO, TRILHAS } from './catalogo.js?v=0.58';
-import { normalizar, derivar } from './regras.js?v=0.58';
-import { baixarArquivo, esc, escolherArquivo, reduzirImagem, semAcento } from './util.js?v=0.58';
-import { salvarFichas } from './armazenamento.js?v=0.58';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.58';
-import { homebrewsDaFicha } from './cris-homebrew.js?v=0.58';
+import { ARMAS, ATRIBUTOS, CLASSES, ELEMENTOS, ITENS_CATALOGO, NEX, nivelDoNex, ORIGENS, PATENTES, patenteDosPP, PERICIAS, PODERES, PODERES_PARANORMAIS, PROTECOES, RITUAIS, TIPOS_DANO, TRILHAS } from './catalogo.js?v=0.61';
+import { normalizar, derivar } from './regras.js?v=0.61';
+import { baixarArquivo, esc, escolherArquivo, reduzirImagem, semAcento } from './util.js?v=0.61';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.61';
+import { homebrewsDaFicha } from './cris-homebrew.js?v=0.61';
 
 const API = 'https://firestore.googleapis.com/v1/projects/cris-ordem-paranormal/databases/(default)/documents/';
 const FOTOS = { sheetPictureURL: 'retrato', sheetPictureHurtURL: 'machucado', sheetPictureDyingURL: 'morrendo', sheetPictureDisturbedURL: 'perturbado', sheetPictureCrazyURL: 'enlouquecendo' };
@@ -263,12 +262,7 @@ export const acoesCris = ctx => ({
   'cris-baixar': () => baixarArquivo(`copia-cris-${new Date().toISOString().slice(0, 10)}.json`, textoDaCopia(achados)),
   'cris-importar': () => {
     const n = achados.length; if (!n) return;
-    const antes = [...ctx.fichas()];
-    ctx.fichas().unshift(...achados.map(a => a.ficha));
-    if (!salvarFichas(ctx.fichas())) {
-      ctx.fichas().splice(0, Infinity, ...antes);
-      return ctx.avisar('Não coube: o armazenamento do navegador está cheio. Baixe a cópia, exporte e apague fichas antigas e tente de novo.', true);
-    }
+    if (!ctx.adicionarFichas(achados.map(a => a.ficha))) return;
     const faltam = achados.map(a => a.ficha).filter(f => f.homebrewsResolver?.length);
     achados = []; fecharModal(); ctx.render(); ctx.avisar(`${n} agente(s) importado(s) do C.R.I.S.`);
     if (faltam.length) abrirModal('Homebrews para resolver', `<p style="margin-top:0">Estes agentes trouxeram coisas que não são dos livros. Escolha, uma por uma, se quer <b>automatizar</b> ou <b>manter como texto</b>.</p><div class="cartoes">${faltam.map(f => `<button class="cartao" data-acao="hbf-abrir" data-id="${esc(f.id)}"><b>${esc(f.nome || 'Sem nome')}</b><small>${f.homebrewsResolver.length} para resolver</small></button>`).join('')}</div>`, '<button class="btn fantasma" data-acao="fechar-modal">Resolver depois</button>');

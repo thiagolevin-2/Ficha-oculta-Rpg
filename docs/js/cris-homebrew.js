@@ -1,12 +1,12 @@
 // cris-homebrew.js — traz homebrews do C.R.I.S. (encerra em 23/12/2026) pelo link ou pela cópia .json, e de uma ficha daqui.
-import { ARMAS, ELEMENTOS, ITEM_INFO, ITENS_CATALOGO, PROTECOES, TIPOS_DANO } from './catalogo.js?v=0.58';
-import { AMALDICOADOS } from './amaldicoados.js?v=0.58';
-import { achar, buscarDocumento, categoria, chave, imagemCopiada, linhas, lista, modsEmTexto, num, semHtml, urlFoto } from './cris.js?v=0.58';
-import { CLASSES } from './catalogo.js?v=0.58';
-import { faltaDizer } from './natureza.js?v=0.58';
-import { abrirForm, fichaDestino, formulaCerta, irPara, linhasDados, normalizarHomebrew, perguntarEspecie, receber } from './homebrew.js?v=0.58';
-import { abrirModal } from './rolagem.js?v=0.58';
-import { baixarArquivo, comSinal, esc, escolherArquivo, reduzirImagem } from './util.js?v=0.58';
+import { ARMAS, ELEMENTOS, ITEM_INFO, ITENS_CATALOGO, PROTECOES, TIPOS_DANO } from './catalogo.js?v=0.61';
+import { AMALDICOADOS } from './amaldicoados.js?v=0.61';
+import { achar, buscarDocumento, categoria, chave, imagemCopiada, linhas, lista, modsEmTexto, num, semHtml, urlFoto } from './cris.js?v=0.61';
+import { CLASSES } from './catalogo.js?v=0.61';
+import { faltaDizer } from './natureza.js?v=0.61';
+import { abrirForm, fichaDestino, formulaCerta, irPara, linhasDados, modificacoesDosItens, normalizarHomebrew, perguntarEspecie, receber } from './homebrew.js?v=0.61';
+import { abrirModal } from './rolagem.js?v=0.61';
+import { baixarArquivo, comSinal, esc, escolherArquivo, reduzirImagem } from './util.js?v=0.61';
 
 const GRUPOS = { habilidade: 'homebrewPowers', ritual: 'homebrewRituals', item: 'homebrewItems', ameacas: 'homebrewCreatures' };
 export const TIPO_COPIA_HB = 'cris-homebrews';
@@ -119,7 +119,7 @@ export function converterAmeaca({ dados: c, foto = '', fotoInteira = '' }, norma
 }
 
 // ---------- o que é próprio numa ficha daqui → homebrews ----------
-const LUGAR = { Ritual: 'rituais', Arma: 'armas', Proteção: 'protecoes', Habilidade: 'habilidadesProprias', Poder: 'poderes', Classe: 'classePropria', Trilha: 'trilhaPropria', Origem: 'origemPropria' };
+const LUGAR = { Ritual: 'rituais', Arma: 'armas', Proteção: 'protecoes', Habilidade: 'habilidadesProprias', Poder: 'poderes', Classe: 'classePropria', Trilha: 'trilhaPropria', Origem: 'origemPropria', Condição: 'marcadores' };
 // As linhas que o próprio site escreve na anotação ao pôr na ficha: saem do texto (e voltam para o campo) para não repetir
 const semGeradas = t => String(t || '').replace(/^(Dano secundário: .*\.|Munição( para: .*)?\.|Item amaldiçoado de .*\.)(\n|$)/gm, '');
 export function homebrewsDaFicha(f) {
@@ -127,13 +127,14 @@ export function homebrewsDaFicha(f) {
   const r = [], por = (tipo, x, texto, dados, mecanica = x.mecanica, lista = LUGAR[tipo] || 'itens', mais = {}) => r.push({ x, lista, uid: x.uid, homebrew: normalizarHomebrew({ nome: x.nome, tipo, imagem: x.imagem, texto, dados, mecanica, ...mais }), conferir: [] });
   const oficial = n => ['Utensílio', 'Vestimenta'].includes(n) || Object.hasOwn(ITEM_INFO, n) || Object.hasOwn(AMALDICOADOS, n) || achar(ITENS_CATALOGO, n);
   for (const x of f.rituais) if (x.proprio) por('Ritual', x, x.efeito, { ...x, alvo: x.alvo.split(' · ')[0], area: x.alvo.split(' · ').slice(1).join(' · '), formulaDiscente: x.formulasAvancadas.discente, formulaVerdadeiro: x.formulasAvancadas.verdadeiro, custoDiscente: x.custosAvancados.discente, custoVerdadeiro: x.custosAvancados.verdadeiro, efeitoDiscente: x.discente, efeitoVerdadeiro: x.verdadeiro });
-  for (const x of f.armas) if (!achar(ARMAS, x.nome)) { const [, dano, danoSec = ''] = /^([^+]*)(?:\+(.*d.*))?$/i.exec(x.dano) || [0, x.dano]; por('Arma', x, semGeradas(x.nota), { ...x, dano, danoSec, tipoSec: tipoSec(x.nota) }); }
+  for (const x of f.armas) if (!achar(ARMAS, x.nome)) { const [, dano, danoSec = ''] = /^([^+]*)(?:\+(.*d.*))?$/i.exec(x.dano) || [0, x.dano]; por('Arma', x, semGeradas(x.nota), { ...x, extraMultiplica: x.extraMultiplica ? 'sim' : 'nao', dano, danoSec, tipoSec: tipoSec(x.nota) }); }
   for (const x of f.protecoes) if (!achar(PROTECOES, x.nome)) por('Proteção', x, x.nota, x);
   for (const x of f.itens) if (!oficial(x.nome)) por(x.elementoMaldicao ? 'Item amaldiçoado' : /^Munição\b/.test(x.nota) ? 'Munição' : 'Item', x, semGeradas(x.nota), { ...x, elemento: x.elementoMaldicao, para: /^Munição para: (.*)\.$/m.exec(x.nota)?.[1] || '' }, x.efeitos.length ? { ...x.mecanica, efeitos: [...(x.mecanica?.efeitos || []), ...x.efeitos.map(e => ({ faz: 'bonus', quando: 'sempre', alvo: `${e.tipo}:${e.tipo === 'pericia' || e.tipo === 'atributo' ? e.alvo : ''}`, valor: e.valor }))] } : x.mecanica);
   for (const x of f.poderes) if (x.id === 'proprio') por('Poder', { ...x, imagem: f.imagensHabilidade[`poder-${x.uid}`] }, x.resumo, { ...x });
-  if (f.classePropria && CLASSES[f.classePropria.base]) { const x = f.classePropria; por('Classe', x, x.resumo, { ...x, herda: x.herda ? 'sim' : 'nao', pvIni: x.pv[0], pvNivel: x.pv[1], peIni: x.pe[0], peNivel: x.pe[1], sanIni: x.san[0], sanNivel: x.san[1], pdIni: x.pd[0], pdNivel: x.pd[1], ...Object.fromEntries(x.habilidades.flatMap((h, i) => [[`nome${i + 1}`, h.nome], [`nivel${i + 1}`, h.nivel], [`texto${i + 1}`, h.resumo]])) }, null, 'classePropria', { mecanicas: x.habilidades.map(h => h.mecanica) }); }
+  if (f.classePropria && CLASSES[f.classePropria.base]) { const x = f.classePropria; por('Classe', x, x.resumo, { ...x, herda: x.herda ? 'sim' : 'nao', pvIni: x.pv[0], pvNivel: x.pv[1], peIni: x.pe[0], peNivel: x.pe[1], sanIni: x.san[0], sanNivel: x.san[1], pdIni: x.pd[0], pdNivel: x.pd[1], livres: x.pericias.livres, ...Object.fromEntries(x.pericias.fixas.map((p, i) => [`fixa${i + 1}`, p])), ...Object.fromEntries(x.habilidades.flatMap((h, i) => [[`nome${i + 1}`, h.nome], [`nivel${i + 1}`, h.nivel], [`texto${i + 1}`, h.resumo]])) }, null, 'classePropria', { mecanicas: x.habilidades.map(h => h.mecanica) }); }
   if (f.trilhaPropria) { const x = f.trilhaPropria; por('Trilha', x, x.resumo, { classe: x.classe, ...Object.fromEntries(x.habilidades.flatMap((h, i) => [[`nome${i + 1}`, h.nome], [`texto${i + 1}`, h.resumo]])) }, null, 'trilhaPropria', { mecanicas: x.habilidades.map(h => h.mecanica) }); }
   if (f.origem === 'propria') { const x = f.origemPropria; por('Origem', { ...x, nome: x.nome || 'Origem própria', imagem: f.imagensHabilidade.origem }, x.resumo, { poder: x.poder, pericia1: x.pericias?.[0], pericia2: x.pericias?.[1] }); }
+  for (const x of f.marcadores) if (x.homebrew) por('Condição', x, x.texto, { efeito: x.tipo, dura: x.dura, turnos: x.turnos || 1 });
   for (const x of f.habilidadesProprias) por('Habilidade', x, x.resumo, { ...x });
   return r;
 }
@@ -143,7 +144,7 @@ export function classificar(h, { titulo, texto, naFicha, voltar, pronto }) {
   if (!faltaDizer(h)) return pronto(h);
   perguntarEspecie({ titulo: titulo || `O que é "${h.nome}"?`, texto: texto ?? h.texto, naFicha, detalhes: true, dados: h.dados, voltar, escolher: (tipo, dados) => pronto(responderHomebrew(h, tipo, dados)) });
 }
-export const responderHomebrew = (h, tipo, dados) => normalizarHomebrew({ ...h, tipo, dados: { custo: h.dados?.custo, ...dados } });
+export const responderHomebrew = (h, tipo, dados) => normalizarHomebrew({ ...h, tipo, dados: { custo: h.dados?.custo, requisito: h.dados?.requisito, ...dados } });
 
 // ---------- tela ----------
 let achados = [], erros = [], busca = 0, dep = null;
@@ -161,7 +162,7 @@ function cartao(a, i) {
 function mostrar(html) {
   const alvo = document.getElementById('hb-cris-resultado'); if (!alvo) return; const n = achados.filter(falta).length, ficha = fichaDestino();
   alvo.innerHTML = html ?? `${erros.map(e => `<p class="aviso-ocr">${esc(e)}</p>`).join('')}${achados.length ? `${achados.some(a => a.dados && FOTOS(a).length) ? '<p class="apagado">O C.R.I.S. não deixa o site baixar as imagens: copie cada uma (botão direito ou toque longo) e use Colar, ou salve e escolha o arquivo.</p>' : ''}${achados.some(deLa) ? `<p><b>Automatizar:</b> você confere os campos e diz o que o homebrew faz nas contas da ficha. <b>Manter como texto:</b> fica a descrição, e só valem os números que já vieram preenchidos.</p>` : ''}<div class="lista-hab">${achados.map(cartao).join('')}</div>${n ? `<p role="status" class="aviso-regra">Falta resolver ${n}: escolha automatizar ou manter como texto em cada um.</p>` : ''}
-    <div class="linha fim" style="margin-top:10px;flex-wrap:wrap">${achados[0].dados ? '<button class="btn" data-acao="hb-cris-baixar">Baixar cópia dos originais</button>' : ''}${n > 1 ? `<button class="btn" data-acao="hb-cris-textos">Manter os ${n} como texto</button>` : ''}<button class="btn sangue" data-acao="hb-cris-importar" ${n ? 'disabled' : ''}>${ficha ? `Pôr ${achados.length} na ficha de ${esc(ficha.nome || 'Agente')}` : `Adicionar ${achados.length} à minha coleção`}</button></div>` : ''}`;
+    <div class="linha fim" style="margin-top:10px;flex-wrap:wrap">${achados[0].dados ? '<button class="btn" data-acao="hb-cris-baixar">Baixar cópia dos originais</button>' : ''}${n > 1 ? `<button class="btn" data-acao="hb-cris-textos">Manter os ${n} como texto</button>` : ''}<button class="btn sangue" data-acao="hb-cris-importar" ${n ? 'disabled' : ''}>${ficha ? `Pôr ${achados.length} na ficha de ${esc(ficha.nome || 'Agente')}` : `Pôr ${achados.length} no livro`}</button></div>` : ''}`;
 }
 function juntarAchados(l) { for (const a of l) try { achados.push(converter(a)); } catch (e) { console.error(e); erros.push(`${texto(a.dados?.name) || 'Homebrew'}: não consegui converter.`); } }
 // Fechou no meio: o que falta resolver continua lá ao abrir de novo
@@ -206,8 +207,8 @@ export function acoesCrisHomebrew(d) {
     'hb-cris-importar': () => { if (!achados.some(falta) && receber(achados.filter(a => a.homebrew).map(a => a.homebrew), achados.filter(a => a.ameaca).map(a => a.ameaca))) achados = []; },
     // de uma ficha deste navegador
     'hb-da-ficha': () => { irPara(); const fs = ctx.fichas(); if (!fs.length) return ctx.avisar('Nenhuma ficha salva neste navegador.', true);
-      abrirModal('Trazer de qual ficha?', `<p class="apagado" style="margin-top:0">Copia para a coleção os rituais, armas, proteções, itens e habilidades que não são do catálogo. A ficha não muda.</p><div class="cartoes">${fs.map(f => `<button class="cartao" data-acao="hb-da-ficha-ver" data-id="${esc(f.id)}"><b>${esc(f.nome || 'Sem nome')}</b><small>NEX ${esc(f.nex)}%</small></button>`).join('')}</div>`); },
-    'hb-da-ficha-ver': el => { const f = ctx.fichas().find(x => x.id === el.dataset.id); if (!f) return; busca++; achados = homebrewsDaFicha(f); erros = achados.length ? [] : ['Esta ficha só usa coisas do catálogo.'];
+      abrirModal('Trazer de qual ficha?', `<p class="apagado" style="margin-top:0">Copia para o livro os rituais, armas, proteções, itens e habilidades que não são do catálogo. A ficha não muda.</p><div class="cartoes">${fs.map(f => `<button class="cartao" data-acao="hb-da-ficha-ver" data-id="${esc(f.id)}"><b>${esc(f.nome || 'Sem nome')}</b><small>NEX ${esc(f.nex)}%</small></button>`).join('')}</div>`); },
+    'hb-da-ficha-ver': el => { const f = ctx.fichas().find(x => x.id === el.dataset.id); if (!f) return; busca++; achados = [...homebrewsDaFicha(f), ...modificacoesDosItens([...f.armas, ...f.protecoes]).map(h => ({ homebrew: h, conferir: [] }))]; erros = achados.length ? [] : ['Esta ficha só usa coisas do catálogo.'];
       abrirModal(`Próprios de ${f.nome || 'Agente'}`, '<div id="hb-cris-resultado"></div>', '', true); mostrar(); },
   };
 }
