@@ -79,7 +79,7 @@ export function reduzirImagem(arquivo, lado = 360, qualidade = 0.82) {
     img.src = url;
   });
 }
-export const sigilo = (elemento, cor) => `<span class="sigilo" style="--img:url(assets/sigilo-${esc(elemento)}.svg);${cor ? `--cor:${cor}` : ''}" aria-hidden="true"></span>`;
+export const sigilo = (elemento, cor) => `<span class="sigilo" style="--img:var(--svg-sigilo-${esc(elemento)});${cor ? `--cor:${cor}` : ''}" aria-hidden="true"></span>`;
 // Imagem opcional (coloque o arquivo em docs/assets/imagens/): se não existir, some sem quebrar a tela
 export const imagemOpcional = (src, classe = '', alt = '') => `<img src="${esc(src)}" class="${esc(classe)}" alt="${esc(alt)}" loading="lazy" onerror="this.remove()">`;
 
@@ -105,3 +105,7 @@ export function aplicarAnimacoes(v) {
   else delete document.documentElement.dataset.animacoes;
 }
 export const sistemaReduzMovimento = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// dados/textos.json: rituais, habilidades, origens, suplementos e as páginas do SaH. Baixa uma vez só; se falhar, a próxima chamada tenta de novo.
+let textos;
+export const lerTextos = () => (textos ||= fetch('dados/textos.json?v=0.64', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(e => { console.warn('Textos não disponíveis', e); textos = undefined; return {}; }));

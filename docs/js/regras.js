@@ -1,11 +1,11 @@
-import { condicoesEfetivas } from './combate.js?v=0.63';
-import { comMecanica, doLivroHb, passivosMecanica, temQuando } from './mecanica.js?v=0.63';
-import { avisosNatureza, classeDaFicha, classeNova, herdaBase, limparClasse, limparHabilidade, limparPoder, nivelAlcancado, ocupaVaga, semNatureza } from './natureza.js?v=0.63';
-import { comModsProprias, modsDe } from './modificacao.js?v=0.63';
-import { OPCIONAIS_LIVRES } from './catalogo.js?v=0.63';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, nivelDoNex, CLASSES, ORIGEM, TRILHA, PODER, PODERES, VIRARAM_GERAIS, PATENTES, patenteDosPP, PROG_PATENTE, CIRCULOS, DESLOCAMENTO_BASE, EFEITO_CONDICAO, CRIACAO_ATRIBUTOS, PROTECOES, ALTERACOES_GERAIS, ALTERACOES_ELEMENTO, PODERES_PARANORMAIS, PODER_PARANORMAL, USAVEIS, TROCAS_PERICIA, MODIFICACAO, RITUAIS } from './catalogo.js?v=0.63';
-import { CAPACIDADE_ARMAS, MOD_ACESSORIOS, PASSIVOS_ITENS } from './equipamentos.js?v=0.63';
-import { passivosDeItens, passivoAmaldicoado, AMALDICOADOS, CONJURACAO, ELEMENTOS_MALDICAO } from './amaldicoados.js?v=0.63';
+import { condicoesEfetivas } from './combate.js?v=0.64';
+import { comMecanica, doLivroHb, passivosMecanica, temQuando } from './mecanica.js?v=0.64';
+import { avisosNatureza, classeDaFicha, classeNova, herdaBase, limparClasse, limparHabilidade, limparPoder, nivelAlcancado, ocupaVaga, semNatureza } from './natureza.js?v=0.64';
+import { comModsProprias, modsDe } from './modificacao.js?v=0.64';
+import { OPCIONAIS_LIVRES } from './catalogo.js?v=0.64';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, nivelDoNex, CLASSES, ORIGEM, TRILHA, PODER, PODERES, VIRARAM_GERAIS, PATENTES, patenteDosPP, PROG_PATENTE, CIRCULOS, DESLOCAMENTO_BASE, EFEITO_CONDICAO, CRIACAO_ATRIBUTOS, PROTECOES, ALTERACOES_GERAIS, ALTERACOES_ELEMENTO, PODERES_PARANORMAIS, PODER_PARANORMAL, USAVEIS, TROCAS_PERICIA, MODIFICACAO, RITUAIS } from './catalogo.js?v=0.64';
+import { CAPACIDADE_ARMAS, MOD_ACESSORIOS, PASSIVOS_ITENS } from './catalogo.js?v=0.64';
+import { passivosDeItens, passivoAmaldicoado, AMALDICOADOS, CONJURACAO, ELEMENTOS_MALDICAO } from './amaldicoados.js?v=0.64';
 // ═══════════ aprendizado ═══════════
 export const RITUAIS_DE_TRILHA = {
   'canalizar-o-medo': 'conduite',
@@ -415,7 +415,7 @@ function efeitosAtivos(f, passivosItens) {
   for (const p of poderesParanormais) { const d = PODER_PARANORMAL[p.id]; if (!d) continue; if (p.afinidade) { if (d.efAfinidade) efs.push({ fonte: d.nome + ' (afinidade)', ...d.efAfinidade }); } else if (d.ef) efs.push({ fonte: d.nome, ...d.ef }); }
   return efs.concat(passivosItens);
 }
-// Efeitos de itens comuns EQUIPADOS (campo "ativo"): os fixos da tabela PASSIVOS_ITENS (equipamentos.js, cada nome
+// Efeitos de itens comuns EQUIPADOS (campo "ativo"): os fixos da tabela PASSIVOS_ITENS (catalogo.js, cada nome
 // conta uma vez) e os que o jogador escolheu no próprio item (perícia, atributo, Defesa… para somar ou diminuir).
 export const TIPOS_EFEITO_ITEM = ['pericia', 'atributo', 'defesa', 'desl', 'rd', 'carga', 'pv', 'pe', 'resistencia'];
 export function passivosComuns(f) {

@@ -1,15 +1,15 @@
-import { sofrerDano, resolverCondicoesDoTurno, iniciarTurno, encerrarTurno, fimDeCena, lembreteSustentados, media, d as dado, rolarTeste, textoTeste, registrarVirada, desfazerVirada } from './combate.js?v=0.63';
-import { ELEMENTOS, ATRIBUTOS, CONDICOES, EVENTOS_INVESTIGACAO, CLASSES, LIVROS_DIGITALIZADOS } from './catalogo.js?v=0.63';
-import { temPeso, derivar, normalizar, fotoDoEstado } from './regras.js?v=0.63';
-import { classeDaFicha } from './natureza.js?v=0.63';
-import { carregarMestre, mestreDeFora, salvarMestre } from './armazenamento.js?v=0.63';
-import { avisar, esc, uid, inteiro, semAcento, sigilo, baixarArquivo, escolherArquivo, comSinal, reduzirImagem, abertos, botaoAbrir, recolhida } from './util.js?v=0.63';
-import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.63';
-import { SUB_MISSAO, normalizarCaso, normalizarRelatorio, telaCasos, telaRelatorios, janelaMissao, acoesMissao } from './missao.js?v=0.63';
-import { comandoEntrega, janelaEntregar } from './entrega.js?v=0.63';
-import { condicaoPropria, noLivro, opcoesDoLivro, normalizarHomebrew, abaHomebrew, campoHomebrew, acoesHomebrew, exportarPacote } from './homebrew.js?v=0.63';
-import { acoesCrisHomebrew, abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.63';
-import { mesa, quandoJogadorVoltar, exibirAosJogadores, abrirMesa, fecharMesa, publicarIniciativa, comandoParaJogador, linkConvite, mostrarAosJogadores, imagemValida, enviarHomebrew, guardarRecebidos, publicarLivro } from './mesa.js?v=0.63';
+import { sofrerDano, resolverCondicoesDoTurno, iniciarTurno, encerrarTurno, fimDeCena, lembreteSustentados, media, d as dado, rolarTeste, textoTeste, registrarVirada, desfazerVirada } from './combate.js?v=0.64';
+import { ELEMENTOS, ATRIBUTOS, CONDICOES, EVENTOS_INVESTIGACAO, CLASSES, LIVROS_DIGITALIZADOS } from './catalogo.js?v=0.64';
+import { temPeso, derivar, normalizar, fotoDoEstado } from './regras.js?v=0.64';
+import { classeDaFicha } from './natureza.js?v=0.64';
+import { carregarMestre, mestreDeFora, salvarMestre } from './armazenamento.js?v=0.64';
+import { avisar, esc, uid, inteiro, semAcento, sigilo, baixarArquivo, escolherArquivo, comSinal, reduzirImagem, abertos, botaoAbrir, recolhida } from './util.js?v=0.64';
+import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.64';
+import { SUB_MISSAO, normalizarCaso, normalizarRelatorio, telaCasos, telaRelatorios, janelaMissao, acoesMissao } from './missao.js?v=0.64';
+import { comandoEntrega, janelaEntregar } from './entrega.js?v=0.64';
+import { condicaoPropria, noLivro, opcoesDoLivro, normalizarHomebrew, abaHomebrew, campoHomebrew, acoesHomebrew, exportarPacote } from './homebrew.js?v=0.64';
+import { acoesCrisHomebrew, abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.64';
+import { mesa, quandoJogadorVoltar, exibirAosJogadores, abrirMesa, fecharMesa, publicarIniciativa, comandoParaJogador, linkConvite, mostrarAosJogadores, imagemValida, enviarHomebrew, guardarRecebidos, publicarLivro } from './mesa.js?v=0.64';
 // ═══════════ bestiario ═══════════
 // Fichas de referência. As habilidades de texto são resolvidas pelo mestre.
 export const AMEACAS_BASE = [
@@ -55,11 +55,10 @@ AMEACAS_BASE.push({
   notas: 'Arquivos Secretos nº 01, p. 53.',
 });
 
-// Bestiário completo: um arquivo por livro (dados/bestiario*.json), com os números da ficha e o texto integral do verbete.
+// Bestiário completo (dados/bestiario.json, todos os livros juntos), com os números da ficha e o texto integral do verbete.
 // Fichas com "conferir" vieram de OCR ruim: os campos listados precisam ser conferidos no livro.
 // (descrição, habilidades, ações, enigma). Carrega na primeira vez que a janela abre.
 export const LIVROS_BESTIARIO = { base: 'Livro de Regras', sah: 'Sobrevivendo ao Horror', ...Object.fromEntries(['01', '02', '03', '04', '05', '06', '07', '09'].map(n => [`as${n}`, `Arquivos Secretos nº ${n}`])) };
-const ARQUIVOS_BESTIARIO = ['bestiario', 'bestiario-sah', 'bestiario-as'];
 let BESTIARIO = null;
 const preparar = b => ({ ...b, elementos: Array.isArray(b.elementos) ? b.elementos : [], conferir: Array.isArray(b.conferir) ? b.conferir : [], _busca: semAcento(`${b.nome} ${b.tipo || ''} ${b.texto || ''}`) });
 const vdTexto = b => (!b.vd && (b.conferir || []).includes('VD') ? '?' : b.vd);
@@ -68,8 +67,7 @@ export function definirBestiario(lista) { BESTIARIO = lista.map(preparar); retur
 export async function carregarBestiario() {
   if (BESTIARIO) return BESTIARIO;
   let lista = [];
-  const partes = await Promise.all(ARQUIVOS_BESTIARIO.map(async n => { try { const r = await fetch(`dados/${n}.json?v=0.63`); return r.ok ? await r.json() : []; } catch (e) { console.warn('Bestiário indisponível', n, e); return []; } }));
-  lista = partes.flat();
+  try { const r = await fetch('dados/bestiario.json?v=0.64'); if (r.ok) lista = await r.json(); } catch (e) { console.warn('Bestiário indisponível', e); }
   return definirBestiario(lista);
 }
 const CULTISTAS = /^(iniciado|investido|líder de culto)$/i;

@@ -1,20 +1,12 @@
-import { OPCIONAIS_LIVRES, ORIGEM, PERICIA, MODOS, OPCIONAIS, ATRIBUTOS, CRIACAO_ATRIBUTOS, CLASSES, ORIGENS, PERICIAS, NEX, TREINAMENTO_ESPECIAL } from './catalogo.js?v=0.63';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.63';
-import { esc, semAcento, sigilo, imagemOpcional, inteiro } from './util.js?v=0.63';
-import { classeDaFicha, classeNova, limparClasse } from './natureza.js?v=0.63';
-import { noLivro, paraFicha } from './homebrew.js?v=0.63';
-import { simboloDaRoda } from './simbolos.js?v=0.63';
-import { novaFicha, normalizar, derivar, faixaEtaria, PESOS_IDADE, tetoEtario } from './regras.js?v=0.63';
+import { OPCIONAIS_LIVRES, ORIGEM, PERICIA, MODOS, OPCIONAIS, ATRIBUTOS, CRIACAO_ATRIBUTOS, CLASSES, ORIGENS, PERICIAS, NEX, TREINAMENTO_ESPECIAL } from './catalogo.js?v=0.64';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.64';
+import { esc, semAcento, sigilo, imagemOpcional, inteiro, lerTextos } from './util.js?v=0.64';
+import { classeDaFicha, classeNova, limparClasse } from './natureza.js?v=0.64';
+import { noLivro, paraFicha } from './homebrew.js?v=0.64';
+import { simboloDaRoda } from './simbolos.js?v=0.64';
+import { novaFicha, normalizar, derivar, faixaEtaria, PESOS_IDADE, tetoEtario } from './regras.js?v=0.64';
 // ═══════════ origens-ui ═══════════
-let consulta;
-function carregarOrigens() {
-  consulta ||= fetch(new URL('../dados/origens-texto.json?v=0.63', import.meta.url))
-    .then(resposta => {
-      if (!resposta.ok) throw new Error('Descrições indisponíveis.');
-      return resposta.json();
-    }).catch(() => { consulta = undefined; return {}; });
-  return consulta;
-}
+const carregarOrigens = async () => (await lerTextos()).origens || {};
 
 export function corpoOrigem(origem, fonte) {
   const pericias = origem.pericias.map(id => PERICIA[id]?.nome || 'À escolha').join(' · ');
@@ -156,12 +148,12 @@ function passoModo(r) {
   return `<p class="apagado">Antes de abrir a ficha, escolha com quais regras este agente vai existir. Dá para ter agentes dos dois tipos salvos ao mesmo tempo.</p>
   <div class="modos">
     <button class="modo" data-acao="cri-modo" data-modo="padrao" aria-pressed="${r.modo === 'padrao'}">
-      <span class="sigilo sigilo-grande" style="--img:url(assets/sigilo-conhecimento.svg);--cor:var(--vela)"></span>
+      <span class="sigilo sigilo-grande" style="--img:var(--svg-sigilo-conhecimento);--cor:var(--vela)"></span>
       <span class="selo">Livro de Regras</span><h2>Regras Padrão</h2>
       <ul><li>Agente da Ordem desde o início (NEX 5%).</li><li>Combatente, Especialista, Ocultista ou Sobrevivente.</li><li>26 origens, 15 trilhas, PV, PE e Sanidade.</li><li>Evolução por NEX até 99%.</li></ul>
     </button>
     <button class="modo sah" data-acao="cri-modo" data-modo="sah" aria-pressed="${r.modo === 'sah'}">
-      <span class="sigilo sigilo-grande" style="--img:url(assets/sigilo-medo.svg);--cor:#c9a6f0"></span>
+      <span class="sigilo sigilo-grande" style="--img:var(--svg-sigilo-medo);--cor:#c9a6f0"></span>
       <span class="selo" style="color:#c9a6f0">Sobrevivendo ao Horror</span><h2>Sobrevivendo ao Horror</h2>
       <ul><li>Tudo das regras padrão, mais:</li><li>Classe <b>Sobrevivente</b> (também disponível nas Regras Padrão).</li><li>20 novas origens e 9 novas trilhas.</li><li>Poderes gerais e regras opcionais de horror.</li></ul>
     </button>

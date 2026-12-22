@@ -1,22 +1,32 @@
 // Peças comuns da ficha: textos dos livros, cartões de habilidade, janelas de escolha, gasto de PE e as ferramentas das ações.
 
-import { registrarMaldições, cobrarMaldição } from './amaldicoados.js?v=0.63';
-import { perfilRitual, temPeso, derivar, temOpcional } from './regras.js?v=0.63';
-import { sofrerDano, recuperar, rolar } from './combate.js?v=0.63';
-import { PERICIA, ELEMENTOS, USAVEIS } from './catalogo.js?v=0.63';
-import { esc, romano, semAcento } from './util.js?v=0.63';
-import { estado } from './ficha-estado.js?v=0.63';
-import { rolarTesteUI, abrirModal } from './rolagem.js?v=0.63';
-import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.63';
+import { registrarMaldições, cobrarMaldição } from './amaldicoados.js?v=0.64';
+import { perfilRitual, temPeso, derivar, temOpcional } from './regras.js?v=0.64';
+import { sofrerDano, recuperar, rolar } from './combate.js?v=0.64';
+import { PERICIA, ELEMENTOS, USAVEIS } from './catalogo.js?v=0.64';
+import { esc, romano, semAcento, lerTextos } from './util.js?v=0.64';
+import { rolarTesteUI, abrirModal } from './rolagem.js?v=0.64';
+import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.64';
 
+// ═══════════ ficha-estado ═══════════
+// Estado da tela da ficha que precisa ser lido e alterado por mais de um arquivo (abas, janelas e ações).
+// Fica num objeto só, para ninguém ter uma cópia velha: quem muda, muda aqui.
+export const estado = {
+  dAtual: null,              // derivação da ficha que está sendo desenhada (para os botões "Usar")
+  pelaVersatilidade: false,  // o próximo poder escolhido vem da Versatilidade
+  conjAtual: null,           // ritual da janela de conjurar aberta ({ r, cat }), para a atualização ao vivo
+  escolhaPendente: null,     // janela de escolha genérica aberta: { aoEscolher(valor) }
+  macroExecutando: false,    // trava para não rodar duas macros ao mesmo tempo
+};
+
+// ═══════════ ficha-base ═══════════
 // fichaUI.js — as telas da ficha do agente e as ações delas.
 
 // Textos transcritos dos livros fornecidos pelo usuário, para consulta pessoal. Os não localizados permanecem pendentes.
 export let TEXTOS = {};
 export let FONTES_SAH = {rituais:{},habilidades:{}};
 export async function carregarTextos() {
-  try { const r = await fetch('dados/textos.json?v=0.63', { cache: 'no-cache' }); if (r.ok) TEXTOS = await r.json(); } catch {}
-  try { const r = await fetch('dados/sah_referencias_verificadas.json?v=0.63', {cache:'no-cache'}); if (r.ok) FONTES_SAH = await r.json(); } catch {}
+  TEXTOS = await lerTextos(); FONTES_SAH = TEXTOS.sahVerificadas || FONTES_SAH;
   // Os textos do Sobrevivendo ao Horror foram conferidos com o PDF e estão em dados/textos.json (v0.23).
 }
 // Textos do Sobrevivendo ao Horror tirados do OCR (não revisados): aparecem com aviso, separados dos textos conferidos.
