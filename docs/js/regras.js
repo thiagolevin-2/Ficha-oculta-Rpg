@@ -1,9 +1,9 @@
-import { condicoesEfetivas } from './combate.js?v=0.56';
-import { comMecanica, passivosMecanica, temMachucado } from './mecanica.js?v=0.56';
-import { OPCIONAIS_LIVRES } from './catalogo.js?v=0.56';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, nivelDoNex, CLASSES, ORIGEM, TRILHA, PODER, PODERES, VIRARAM_GERAIS, PATENTES, patenteDosPP, PROG_PATENTE, CIRCULOS, DESLOCAMENTO_BASE, EFEITO_CONDICAO, CRIACAO_ATRIBUTOS, PROTECOES, ALTERACOES_GERAIS, ALTERACOES_ELEMENTO, PODERES_PARANORMAIS, PODER_PARANORMAL, USAVEIS, TROCAS_PERICIA, MODIFICACAO, RITUAIS } from './catalogo.js?v=0.56';
-import { CAPACIDADE_ARMAS, MOD_ACESSORIOS, PASSIVOS_ITENS } from './equipamentos.js?v=0.56';
-import { passivosDeItens, passivoAmaldicoado, AMALDICOADOS, CONJURACAO, ELEMENTOS_MALDICAO } from './amaldicoados.js?v=0.56';
+import { condicoesEfetivas } from './combate.js?v=0.57';
+import { comMecanica, passivosMecanica, temMachucado } from './mecanica.js?v=0.57';
+import { OPCIONAIS_LIVRES } from './catalogo.js?v=0.57';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, nivelDoNex, CLASSES, ORIGEM, TRILHA, PODER, PODERES, VIRARAM_GERAIS, PATENTES, patenteDosPP, PROG_PATENTE, CIRCULOS, DESLOCAMENTO_BASE, EFEITO_CONDICAO, CRIACAO_ATRIBUTOS, PROTECOES, ALTERACOES_GERAIS, ALTERACOES_ELEMENTO, PODERES_PARANORMAIS, PODER_PARANORMAL, USAVEIS, TROCAS_PERICIA, MODIFICACAO, RITUAIS } from './catalogo.js?v=0.57';
+import { CAPACIDADE_ARMAS, MOD_ACESSORIOS, PASSIVOS_ITENS } from './equipamentos.js?v=0.57';
+import { passivosDeItens, passivoAmaldicoado, AMALDICOADOS, CONJURACAO, ELEMENTOS_MALDICAO } from './amaldicoados.js?v=0.57';
 // ═══════════ aprendizado ═══════════
 export const RITUAIS_DE_TRILHA = {
   'canalizar-o-medo': 'conduite',
@@ -205,7 +205,8 @@ export function normalizar(f) {
   const bonusPericia = {};
   for (const p of PERICIAS) { const b = int(f.bonusPericia?.[p.id], -50, 50, 0); if (b) bonusPericia[p.id] = b; }
   const origem = ORIGEM[f.origem] && (ORIGEM[f.origem].fonte !== 'SaH' || modo === 'sah') ? f.origem : (f.origem === 'propria' ? 'propria' : '');
-  const trilhaOk = TRILHA[f.trilha] && TRILHA[f.trilha].classe === classe && (TRILHA[f.trilha].fonte !== 'SaH' || modo === 'sah' || classe === 'sobrevivente');
+  const daTrilha = trilhaPropria(f.trilhaPropria), naPropria = f.trilha === 'propria' && !!daTrilha && classe !== 'mundano';
+  const trilhaOk = naPropria || TRILHA[f.trilha] && TRILHA[f.trilha].classe === classe && (TRILHA[f.trilha].fonte !== 'SaH' || modo === 'sah' || classe === 'sobrevivente');
   const r = f.recursos || {};
   const ficha = {
     id: txt(f.id, 60) || uid(), versao: VERSAO_FICHA, modo, opcionais,
@@ -218,7 +219,8 @@ export function normalizar(f) {
     retrato: typeof f.retrato === 'string' && f.retrato.startsWith('data:image/') && f.retrato.length < 400000 ? f.retrato : '',
     fotos: Object.fromEntries(ESTADOS_FOTO.map(([id]) => [id, imagem(f.fotos?.[id])]).filter(([, v]) => v)),
     atributos, classe, trilha: trilhaOk ? f.trilha : '', origem,
-    origemPropria: { nome: txt(f.origemPropria?.nome, 60), poder: txt(f.origemPropria?.poder, 60), resumo: txt(f.origemPropria?.resumo, 600) },
+    origemPropria: { nome: txt(f.origemPropria?.nome, 60), poder: txt(f.origemPropria?.poder, 60), resumo: txt(f.origemPropria?.resumo, 6000), ...(Array.isArray(f.origemPropria?.pericias) ? { pericias: f.origemPropria.pericias.filter(p => PERICIAS.some(x => x.id === p)).slice(0, 2) } : {}), uid: 'origem', ...comMecanica(f.origemPropria) },
+    ...(daTrilha ? { trilhaPropria: daTrilha } : {}),
     nex: classe === 'mundano' ? 0 : NEX.includes(Number(f.nex)) ? Number(f.nex) : 5,
     nivel: int(f.nivel, 1, 20, 1), nexExposicao: int(f.nexExposicao, 0, 99, 0),
     estagio: int(f.estagio, 1, 5, 1), pp: int(f.pp, 0, 9999, 0),
@@ -230,11 +232,12 @@ export function normalizar(f) {
     permissoesMesa: Object.fromEntries(Object.entries(f.permissoesMesa || {}).filter(([codigo, acesso]) => /^OCULTA-[A-Z0-9]{4}$/.test(codigo) && ['consulta', 'editar'].includes(acesso)).slice(-100)),
     turnoManualIniciado: !!f.turnoManualIniciado,
     profissao: txt(f.profissao, 40),
-    poderes: lista(f.poderes, 60).map(p => ({ id: PODER[p?.id] ? p.id : 'proprio', nome: txt(p?.nome, 80), resumo: txt(p?.resumo, 1000), escolha: txt(p?.escolha, 60), via: txt(p?.via, 60), deVersatilidade: !!p?.deVersatilidade && !TRILHA[f.escolhas?.versatilidade], uid: txt(p?.uid, 60) || uid() }))
+    poderes: lista(f.poderes, 60).map(p => ({ id: PODER[p?.id] ? p.id : 'proprio', nome: txt(p?.nome, 80), resumo: txt(p?.resumo, 6000), ...(!PODER[p?.id] ? { ...comMecanica(p), ...(p?.custo ? { custo: txt(p.custo, 30) } : {}), ...(p?.requisito ? { requisito: txt(p.requisito, 120) } : {}) } : {}), escolha: txt(p?.escolha, 60), via: txt(p?.via, 60), deVersatilidade: !!p?.deVersatilidade && !TRILHA[f.escolhas?.versatilidade], uid: txt(p?.uid, 60) || uid() }))
       .filter(p => p.id !== 'proprio' || p.nome),
     habilidadesProprias: lista(f.habilidadesProprias, 60).map(h => ({ ...comMecanica(h), nome: txt(h?.nome, 80), resumo: txt(h?.resumo, 6000), custo: txt(h?.custo, 30), imagem: imagem(h?.imagem), uid: txt(h?.uid, 60) || uid() })).filter(h => h.nome),
     notasHabilidade: Object.fromEntries(Object.entries(f.notasHabilidade || {}).slice(0, 120).map(([k, v]) => [txt(k, 80), txt(v, 1500)])),
     imagensHabilidade: Object.fromEntries(Object.entries(f.imagensHabilidade || {}).slice(0, 120).map(([k, v]) => [txt(k, 80), imagem(v)]).filter(([, v]) => v)),
+    ...(lista(f.homebrewsResolver, 300).length ? { homebrewsResolver: [...new Set(lista(f.homebrewsResolver, 300))].filter(u => u === 'origem' ? f.origem === 'propria' : ['habilidadesProprias', 'poderes', 'rituais', 'armas', 'protecoes', 'itens'].some(k => lista(f[k], 200).some(x => x?.uid === u))) } : {}),
     // Campos vazios (ritual aprendido em versão antiga, por exemplo) são completados com os dados do catálogo.
     rituais: lista(f.rituais, 80).map(x => { const c = ritualDoCatalogo(x?.nome) || {}; const vazio = (v, max, alt) => txt(v, max) || txt(alt, max); return ({
       formulasAvancadas: Object.fromEntries(['discente', 'verdadeiro'].map(id => [id, txt(x?.formulasAvancadas?.[id], 40).trim()])),
@@ -439,6 +442,13 @@ export function passivosComuns(f) {
   return out;
 }
 // a habilidade de trilha "nivel" (2, 8, 13, 20 — ou 2/4 do Sobrevivente) já foi alcançada?
+export const niveisTrilha = f => (ehSobrevivente(f) ? [2, 4] : [2, 8, 13, 20]);
+// trilha homebrew: sempre 4 habilidades (NEX 10, 40, 65 e 99%); vazia = não tem
+function trilhaPropria(t) {
+  if (!t || typeof t !== 'object' || !txt(t.nome, 60).trim()) return null;
+  return { uid: 'trilha', nome: txt(t.nome, 60), resumo: txt(t.resumo, 6000), classe: CLASSES[t.classe] ? t.classe : '', habilidades: [0, 1, 2, 3].map(i => { const h = t.habilidades?.[i]; return { uid: `trilha-${i + 1}`, nome: txt(h?.nome, 80), resumo: txt(h?.resumo, 6000), ...comMecanica(h) }; }) };
+}
+export const trilhaDaFicha = f => (f.trilha === 'propria' && f.trilhaPropria ? { id: 'propria', nome: f.trilhaPropria.nome, aviso: f.trilhaPropria.resumo, habilidades: niveisTrilha(f).map((nivel, i) => ({ ...f.trilhaPropria.habilidades[i], nivel })).filter(h => h.nome) } : TRILHA[f.trilha]);
 export function trilhaLiberada(f, nivelHab) {
   if (ehSobrevivente(f)) return f.estagio >= nivelHab;
   if (temOpcional(f, 'patentes')) { const p = patenteDaFicha(f).n; return (nivelHab === 2 && p >= 3) || (nivelHab === 8 && p >= 4) || (nivelHab >= 13 && p >= 5); }
@@ -725,7 +735,7 @@ export function derivar(f, { armaUid, periciaAtaque, atributoDano, ritualExtra, 
   if (ehSobrevivente(f)) for (const h of cls.habilidades) { if (f.estagio >= h.nivel && !h.nome.startsWith('Trilha')) habilidades.push({ ...h, fonte: 'Classe' }); }
   else if (patentes) { for (const h of cls.habilidades) if (h.nivel === 1) habilidades.push({ ...h, fonte: 'Classe' }); }
   else for (const h of cls.habilidades) if (n >= h.nivel) habilidades.push({ ...h, fonte: 'Classe' });
-  const trilha = TRILHA[f.trilha];
+  const trilha = trilhaDaFicha(f);
   const trilhaHabs = trilha ? trilha.habilidades.map(h => ({ ...h, liberada: trilhaLiberada(f, h.nivel) })) : [];
 
   // --- quantos poderes/aumentos/graus a ficha já tem direito ---
@@ -863,6 +873,7 @@ export function derivar(f, { armaUid, periciaAtaque, atributoDano, ritualExtra, 
   if (nexAtual >= 50 && !f.elementoAfinidade) pend.push({ id: 'conexao', texto: 'NEX 50%: escolher o elemento de conexão (vira afinidade no próximo Transcender)', acao: 'escolher-conexao' });
   if (f.paranormais.length < limiteParanormais) pend.push({ id: 'paranormal', texto: `${limiteParanormais - f.paranormais.length} poder(es) paranormal(is) para escolher`, acao: 'janela-paranormal' });
   if (limiteRituais && f.rituais.length < limiteRituais) pend.push({ id: 'rituais', texto: `${limiteRituais - f.rituais.length} ritual(is) para aprender (até o ${circuloMax}º círculo)`, aba: 'rituais' });
+  if (f.homebrewsResolver?.length) pend.push({ id: 'homebrews', texto: `${f.homebrewsResolver.length} homebrew(s) do C.R.I.S.: automatizar ou manter como texto`, aba: 'homebrews' });
   if (!f.trilha && trilhaLiberada(f, 2)) pend.push({ id: 'trilha', texto: 'Escolher a trilha', aba: 'habilidades' });
   if (versatilidade && !f.escolhas.versatilidade && poderesEscolhidos <= slotsPoder) pend.push({ id: 'versatilidade', texto: 'Escolher a Versatilidade (NEX 50%)', acao: 'versatilidade' });
 

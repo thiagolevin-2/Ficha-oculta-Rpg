@@ -1,12 +1,12 @@
 // homebrew.js — a coleção de homebrews: formulários por tipo, uso na ficha, exportar e importar.
 // h.dados = null: texto livre (é o caso de tudo que foi escrito antes da 0.54). Com dados, entra pronto na ficha.
-import { ELEMENTOS, TIPOS_DANO, MODIFICACOES, ITEM_INFO, RITUAIS } from './catalogo.js?v=0.56';
-import { editorMecanica, lerEditor, problemaMecanica } from './ficha-mecanica.js?v=0.56';
-import { formulaCerta, normalizarMecanica, temPassivo, textoMecanica } from './mecanica.js?v=0.56';
-import { AMALDICOADOS, ELEMENTOS_MALDICAO } from './amaldicoados.js?v=0.56';
-import { normalizar, imagem } from './regras.js?v=0.56';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.56';
-import { esc, uid, inteiro, numero, semAcento, baixarArquivo, escolherArquivo, reduzirImagem } from './util.js?v=0.56';
+import { CLASSES, ELEMENTOS, PERICIAS, TIPOS_DANO, MODIFICACOES, ITEM_INFO, RITUAIS } from './catalogo.js?v=0.57';
+import { editorMecanica, lerEditor, problemaMecanica } from './ficha-mecanica.js?v=0.57';
+import { formulaCerta, normalizarMecanica, temPassivo, textoMecanica } from './mecanica.js?v=0.57';
+import { AMALDICOADOS, ELEMENTOS_MALDICAO } from './amaldicoados.js?v=0.57';
+import { normalizar, imagem, faixaEtaria } from './regras.js?v=0.57';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.57';
+import { esc, uid, inteiro, numero, semAcento, baixarArquivo, escolherArquivo, reduzirImagem } from './util.js?v=0.57';
 
 const txt = (v, m = 200) => (typeof v === 'string' ? v : '').slice(0, m);
 const NOME_EL = Object.fromEntries(ELEMENTOS.map(e => [e.id, e.nome]));
@@ -36,8 +36,13 @@ const CAMPOS = {
   Item: [CATEGORIA, espacos(1)],
   'Item amaldiçoado': [['elemento', 'Elemento', 'sel', ELEMENTOS_MALDICAO.map(e => [e, NOME_EL[e]])], CATEGORIA, espacos(1), ['maldicoes', 'Maldições de acessório', 'maldicoes']],
   Habilidade: [['custo', 'Custo', 'txt', 30, '2 PE']],
+  Poder: [['custo', 'Custo', 'txt', 30, '2 PE'], ['requisito', 'Pré-requisito', 'txt', 120, 'For 2, NEX 30%']],
+  Trilha: [['classe', 'Classe', 'sel', [['', 'Qualquer'], ...Object.entries(CLASSES).filter(([k]) => k !== 'mundano').map(([k, c]) => [k, c.nome])]],
+    ...['NEX 10%', 'NEX 40%', 'NEX 65%', 'NEX 99%'].flatMap((n, i) => [[`nome${i + 1}`, `Habilidade de ${n}`, 'txt', 80], [`texto${i + 1}`, `O que ela faz (${n})`, 'longo', 6000]])],
+  Origem: [...[1, 2].map(i => [`pericia${i}`, `Perícia treinada ${i}`, 'sel', [['', '—'], ...PERICIAS.map(p => [p.id, p.nome])]]), ['poder', 'Nome do poder', 'txt', 60]],
 };
-export const TIPOS_HOMEBREW = ['Regra da casa', ...Object.keys(CAMPOS), 'Poder', 'Origem', 'Criatura', 'Outro'];
+export const TIPOS_HOMEBREW = ['Regra da casa', ...Object.keys(CAMPOS), 'Criatura', 'Outro'];
+export const TIPOS_FICHA = ['Trilha', 'Origem', 'Poder', 'Habilidade', 'Ritual', 'Arma', 'Proteção', 'Munição', 'Item', 'Item amaldiçoado'];
 const PREFIXO = 'Acessório amaldiçoado: ', MALDICOES = Object.keys(AMALDICOADOS).filter(n => n.startsWith(PREFIXO));
 const comMec = tipo => !!CAMPOS[tipo] && tipo !== 'Ritual';
 // A mesma regra da ficha: a modificação depende do tipo de ataque ou do peso; a maldição de arma vale para qualquer arma
@@ -62,13 +67,15 @@ export function normalizarHomebrew(h) {
   h = h && typeof h === 'object' ? h : {};
   const tipo = TIPOS_HOMEBREW.includes(h.tipo) ? h.tipo : 'Outro', comDados = CAMPOS[tipo] && h.dados && typeof h.dados === 'object';
   const antigos = Array.isArray(h.dados?.efeitos) ? { efeitos: h.dados.efeitos.map(e => ({ ...e, faz: 'bonus', quando: 'sempre' })) } : null; // efeitos de item da 0.54
-  const m = comDados && comMec(tipo) ? normalizarMecanica(h.mecanica || antigos) : null;
+  const novo = m => { const n = normalizarMecanica(m); return n && { ...n, gastos: 0, ligado: false }; };
+  const partes = comDados && tipo === 'Trilha' && Array.isArray(h.mecanicas) ? [0, 1, 2, 3].map(i => novo(h.mecanicas[i])) : null; // trilha: um efeito para cada habilidade
+  const m = comDados && comMec(tipo) && tipo !== 'Trilha' ? normalizarMecanica(h.mecanica || antigos) : null;
   return { id: txt(h.id, 60) || uid(), nome: txt(h.nome, 120) || 'Homebrew', tipo, resumo: txt(h.resumo, 300), texto: txt(h.texto, 20000), tags: txt(h.tags, 200),
-    imagem: imagem(h.imagem), dados: comDados ? normalizarDados(tipo, h.dados) : null, ...(m ? { mecanica: { ...m, gastos: 0, ligado: false } } : {}) };
+    imagem: imagem(h.imagem), dados: comDados ? normalizarDados(tipo, h.dados) : null, ...(m ? { mecanica: { ...m, gastos: 0, ligado: false } } : {}), ...(partes?.some(Boolean) ? { mecanicas: partes } : {}) };
 }
 
 // ---------- Homebrew → ficha ----------
-const LIMITES = { armas: 40, protecoes: 10, itens: 120, rituais: 80, habilidadesProprias: 60 };
+const LIMITES = { armas: 40, protecoes: 10, itens: 120, rituais: 80, habilidadesProprias: 60, poderes: 60 };
 // { lista, item } no formato da ficha; quem valida é o normalizar() de lá
 export function paraFicha(h) {
   const d = h.dados; if (!d) return null;
@@ -81,16 +88,45 @@ export function paraFicha(h) {
   }
   if (h.tipo === 'Arma') return { lista: 'armas', item: { ...base, ...d, dano: d.dano + (d.danoSec ? `+${d.danoSec}` : ''), nota: nota(d.danoSec && `Dano secundário: ${d.danoSec} ${TIPOS_DANO[d.tipoSec] || NOME_EL[d.tipoSec] || ''}`.trim() + '.') } };
   if (h.tipo === 'Proteção') return { lista: 'protecoes', item: { ...base, ...d, vestida: true, nota: nota() } };
+  if (h.tipo === 'Poder') return { lista: 'poderes', item: { ...base, id: 'proprio', custo: d.custo, requisito: d.requisito, resumo: texto } };
+  if (h.tipo === 'Trilha') return { lista: 'trilhaPropria', item: { nome: h.nome, resumo: texto, classe: d.classe, habilidades: [1, 2, 3, 4].map(i => ({ nome: d[`nome${i}`] || (d[`texto${i}`] || h.mecanicas?.[i - 1] ? `Habilidade ${i}` : ''), resumo: d[`texto${i}`], mecanica: h.mecanicas?.[i - 1] })) } };
+  if (h.tipo === 'Origem') return { lista: 'origemPropria', item: { nome: h.nome, poder: d.poder, resumo: texto, pericias: [d.pericia1, d.pericia2].filter(Boolean), mecanica: h.mecanica } };
   if (h.tipo === 'Habilidade') return { lista: 'habilidadesProprias', item: { ...base, custo: d.custo, resumo: texto } };
   return { lista: 'itens', item: { ...base, categoria: d.categoria, espacos: d.espacos, qtd: 1, ativo: temPassivo(h.mecanica), maldicoes: d.maldicoes || [],
     elementosMaldicoes: (d.maldicoes || []).map(n => ELEMENTOS_MALDICAO.includes(AMALDICOADOS[n].el) ? AMALDICOADOS[n].el : d.elemento), elementoMaldicao: d.elemento || '',
     nota: nota(h.tipo === 'Munição' && `Munição${d.para ? ` para: ${d.para}` : ''}.`, h.tipo === 'Item amaldiçoado' && `Item amaldiçoado de ${NOME_EL[d.elemento]}.`) } };
 }
+// Põe (ou, com `no` = o que já está lá, troca) um homebrew na ficha. Devolve o problema, ou '' se deu certo
+export function colocarNaFicha(ficha, h, no) {
+  // texto livre ou tipo só de texto: entra escrito, como habilidade própria
+  const r = paraFicha(h) || { lista: 'habilidadesProprias', item: { uid: uid(), nome: h.nome, imagem: h.imagem, custo: '', resumo: [CAMPOS[h.tipo] ? '' : `(${h.tipo})`, h.resumo, h.texto].filter(Boolean).join('\n') } }, item = r.item;
+  const i = no?.lista === r.lista && Array.isArray(ficha[r.lista]) ? ficha[r.lista].findIndex(x => x.uid === no.uid) : -1;
+  if (i < 0 && LIMITES[r.lista] && ficha[r.lista].length >= LIMITES[r.lista]) return `Esta ficha já tem o máximo de ${LIMITES[r.lista]} desse tipo.`;
+  if (r.lista === 'trilhaPropria') {
+    if (ficha.classe === 'mundano') return 'Mundano não tem trilha.';
+    const avisos = [no?.lista !== r.lista && item.classe && item.classe !== ficha.classe && `"${h.nome}" é uma trilha de ${CLASSES[item.classe].nome}, e o agente é ${CLASSES[ficha.classe].nome}.`, no?.lista !== r.lista && (ficha.trilha || ficha.trilhaPropria) && 'O agente já tem uma trilha: ela será trocada.'].filter(Boolean);
+    if (avisos.length && !confirm(`${avisos.join(' ')} Continuar?`)) return 'A trilha não mudou.';
+    if (no?.lista === r.lista) item.habilidades.forEach((x, k) => manterUsos(x, no.x.habilidades[k]));
+    ficha.trilhaPropria = item; if (no?.lista !== r.lista || ficha.trilha === 'propria') ficha.trilha = 'propria';
+  } else if (r.lista === 'origemPropria') {
+    if (no?.lista !== r.lista && ficha.origem && !confirm(`O agente já tem uma origem: "${h.nome}" entra no lugar dela. As perícias da origem antiga continuam treinadas. Continuar?`)) return 'A origem não mudou.';
+    if (no?.lista === r.lista) manterUsos(item, no.x);
+    ficha.origem = 'propria'; ficha.origemPropria = item;
+    item.pericias.forEach((p, k) => { if (!faixaEtaria(ficha)?.origem || ficha.beneficiosOrigem.includes(String(k))) ficha.pericias[p] = Math.max(1, ficha.pericias[p] || 0); });
+  } else if (i >= 0) {
+    const velho = ficha[r.lista][i]; manterUsos(item, velho);
+    ficha[r.lista][i] = { ...velho, ...item, uid: velho.uid, mecanica: item.mecanica, ...(r.lista === 'itens' ? { qtd: velho.qtd, efeitos: [], ativo: velho.mecanica || velho.efeitos?.length ? velho.ativo : velho.ativo || item.ativo } : {}), ...(r.lista === 'protecoes' ? { vestida: velho.vestida } : {}) };
+  } else ficha[r.lista].push(item);
+  if (h.imagem || no) { const k = r.lista === 'poderes' ? `poder-${i >= 0 ? no.uid : item.uid}` : r.lista === 'origemPropria' ? 'origem' : ''; if (k) { if (h.imagem) ficha.imagensHabilidade[k] = h.imagem; else delete ficha.imagensHabilidade[k]; } }
+  // mudou de tipo ao editar: sai do lugar antigo
+  if (no && no.lista !== r.lista) { if (no.lista === 'trilhaPropria') { ficha.trilhaPropria = undefined; if (ficha.trilha === 'propria') ficha.trilha = ''; } else if (no.lista === 'origemPropria') { ficha.origem = ''; ficha.origemPropria = {}; } else ficha[no.lista] = ficha[no.lista].filter(x => x.uid !== no.uid); }
+  return '';
+}
+const manterUsos = (novo, velho) => { if (novo.mecanica && velho?.mecanica) novo.mecanica = { ...novo.mecanica, gastos: velho.mecanica.gastos, ligado: velho.mecanica.ligado }; };
 function porNaFicha(ctx, h, ficha) {
-  const r = paraFicha(h); if (!r) return;
-  if (ficha[r.lista].length >= LIMITES[r.lista]) return ctx.avisar(`Esta ficha já tem o máximo de ${LIMITES[r.lista]} desse tipo.`, true);
-  ficha[r.lista].push(r.item); Object.assign(ficha, normalizar(ficha)); ctx.salvarFicha(ficha); fecharModal(); ctx.render();
-  ctx.avisar(`${r.item.nome} entrou na ficha de ${ficha.nome || 'Agente'}.${(h.texto || '').length > 6000 ? ' O texto é longo: na ficha ficaram os primeiros 6 mil caracteres.' : ''}`);
+  const erro = colocarNaFicha(ficha, h); if (erro) return ctx.avisar(erro, true);
+  Object.assign(ficha, normalizar(ficha)); ctx.salvarFicha(ficha); fecharModal(); ctx.render();
+  ctx.avisar(`${h.nome} entrou na ficha de ${ficha.nome || 'Agente'}.${(h.texto || '').length > 6000 ? ' O texto é longo: na ficha ficaram os primeiros 6 mil caracteres.' : ''}`);
 }
 
 // ---------- Telas ----------
@@ -98,7 +134,7 @@ const nomeMod = id => { const m = MODIFICACOES.find(x => x.id === id); return m 
 const valorEscrito = ([k, , t, x], v) => t === 'sel' ? x.find(([id]) => id === v)?.[1] : t === 'mods' ? v.map(nomeMod).join(', ') : t === 'maldicoes' ? v.map(n => n.replace(PREFIXO, '')).join(', ')
   : k === 'margem' && v === 20 ? '' : v;
 export const linhasDados = h => !h.dados ? [] : CAMPOS[h.tipo].filter(([k]) => !(k === 'tipoSec' && !h.dados.danoSec) && !(k === 'tipoDados' && !h.dados.formula) && !(k === 'custoDiscente' && !h.dados.formulaDiscente && !h.dados.efeitoDiscente) && !(k === 'custoVerdadeiro' && !h.dados.formulaVerdadeiro && !h.dados.efeitoVerdadeiro))
-  .map(c => [c[1], valorEscrito(c, h.dados[c[0]])]).concat(h.mecanica ? [['Efeito mecânico', textoMecanica(h.mecanica)]] : []).filter(([, v]) => v !== '' && v !== 0 && v !== '—' && v != null);
+  .map(c => [c[1], valorEscrito(c, h.dados[c[0]])]).concat(h.mecanica ? [['Efeito mecânico', textoMecanica(h.mecanica)]] : [], (h.mecanicas || []).flatMap((m, i) => (m ? [[`Efeito mecânico: ${h.dados[`nome${i + 1}`] || `habilidade ${i + 1}`}`, textoMecanica(m)]] : []))).filter(([, v]) => v !== '' && v !== 0 && v !== '—' && v != null);
 const blocoDados = h => { const l = linhasDados(h); return l.length ? `<dl class="hb-dados">${l.map(([r, v]) => `<div${String(v).length > 40 ? ' class="hb-inteiro"' : ''}><dt>${esc(r)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''; };
 let busca = '';
 export function abaHomebrew(lista) {
@@ -108,7 +144,7 @@ export function abaHomebrew(lista) {
     <div class="npc-topo">${h.imagem ? `<img class="retrato-mini" src="${esc(h.imagem)}" alt="Imagem de ${esc(h.nome)}">` : ''}<div style="flex:1;min-width:0"><div class="titulo-secao"><h3>${esc(h.nome)}</h3><span class="etiqueta">${esc(h.tipo)}</span></div>
     ${h.resumo ? `<p style="margin:6px 0">${esc(h.resumo)}</p>` : ''}</div></div>${blocoDados(h)}${h.texto ? `<p class="postit-texto">${esc(h.texto)}</p>` : ''}${h.tags ? `<p class="apagado" style="font-size:.8rem">#${esc(h.tags.split(/[,\s]+/).filter(Boolean).join(' #'))}</p>` : ''}
     <div class="linha fim" style="margin-top:8px;flex-wrap:wrap">${h.dados ? `<button class="btn pequeno sangue" data-acao="hb-por" data-id="${esc(h.id)}">Pôr numa ficha</button>` : ''}<button class="btn pequeno" data-acao="m-hb-ver" data-id="${esc(h.id)}">Ler</button><button class="btn pequeno" data-acao="m-mostrar" data-k="hb" data-id="${esc(h.id)}">📢 Mostrar aos jogadores</button><button class="btn pequeno" data-acao="hb-exportar" data-id="${esc(h.id)}">Exportar</button><button class="btn pequeno" data-acao="hb-editar" data-id="${esc(h.id)}">Editar</button><button class="btn pequeno perigo" data-acao="hb-apagar" data-id="${esc(h.id)}">Apagar</button></div>
-  </article>`).join('')}</div>` : '<p class="vazio">Nenhum homebrew. Crie rituais, armas, munições, proteções, itens e habilidades prontos para pôr na ficha, ou guarde regras da casa, poderes e origens em texto.</p>'}`;
+  </article>`).join('')}</div>` : '<p class="vazio">Nenhum homebrew. Crie trilhas, origens, poderes, habilidades, rituais, armas, proteções e itens prontos para pôr na ficha, ou guarde regras da casa em texto.</p>'}`;
 }
 const opcoes = (ops, v) => ops.map(([id, n]) => `<option value="${esc(id)}" ${id === v ? 'selected' : ''}>${esc(n)}</option>`).join('');
 const marcas = (k, ops, v) => `<div class="hb-marcas">${ops.map(o => `<label class="check"><input type="checkbox" data-hb-marca="${k}" value="${esc(o.id)}" ${v.includes(o.id) ? 'checked' : ''}><span><b>${esc(o.nome)}</b>${o.el ? ` <small class="apagado">maldição · ${esc(o.el)}</small>` : ''}<small>${esc(o.resumo)}</small></span></label>`).join('')}</div>`;
@@ -126,22 +162,36 @@ let aberto = null;
 const camposDoTipo = () => !CAMPOS[aberto.tipo] ? '' : aberto.livre ? `<p class="apagado">Este é um texto livre. <button type="button" class="btn pequeno" data-acao="hb-preencher">Preencher como ${esc(aberto.tipo)}</button></p>`
   : `<h3 class="titulo-vermelho">${esc(aberto.tipo)}</h3><div class="grade c3">${CAMPOS[aberto.tipo].map(c => campoForm(c, aberto.dados)).join('')}</div>`;
 const campoFoto = () => `${aberto.imagem ? `<img src="${esc(aberto.imagem)}" alt="Imagem do homebrew">` : ''}<button type="button" class="btn pequeno fantasma" data-acao="hb-imagem">${aberto.imagem ? 'Trocar imagem' : 'Pôr imagem'}</button>${aberto.imagem ? '<button type="button" class="btn pequeno fantasma" data-acao="hb-imagem-tirar">Tirar imagem</button>' : ''}`;
-const abaMecanica = () => comMec(aberto.tipo) && !aberto.livre ? editorMecanica(aberto.mecanica, /^(Item|Munição)/.test(aberto.tipo))
-  : `<p class="apagado">${aberto.tipo === 'Ritual' ? 'O ritual já rola sozinho pelos dados das três formas, na aba Descrição.' : aberto.livre ? `Este é um texto livre. Na aba Descrição, use "Preencher como ${esc(aberto.tipo)}" para liberar o efeito mecânico.` : 'Este tipo é só texto. Para ter efeito na ficha, use Habilidade, Item, Item amaldiçoado, Munição, Proteção ou Arma.'}</p>`;
+const leitura = '<details class="hb-leitura" open><summary>Texto do homebrew</summary><div class="texto-livro postit-leitura" id="hb-leitura"></div></details>';
+const nomesHabs = () => [1, 2, 3, 4].map(i => document.querySelector(`#hb-campos [data-hb="nome${i}"]`)?.value || aberto.dados?.[`nome${i}`] || `Habilidade ${i}`);
+const abaMecanica = () => comMec(aberto.tipo) && !aberto.livre ? `${leitura}${aberto.tipo === 'Trilha' ? `<label class="campo"><span>Efeito de qual habilidade</span><select data-hb-hab>${opcoes(nomesHabs().map((n, i) => [String(i), n]), String(aberto.hab))}</select></label>` : ''}${editorMecanica(aberto.tipo === 'Trilha' ? aberto.mecanicas[aberto.hab] : aberto.mecanica, /^(Item|Munição)/.test(aberto.tipo))}`
+  : `<p class="apagado">${aberto.tipo === 'Ritual' ? 'O ritual já rola sozinho pelos dados das três formas, na aba Descrição.' : aberto.livre ? `Este é um texto livre. Na aba Descrição, use "Preencher como ${esc(aberto.tipo)}" para liberar o efeito mecânico.` : 'Este tipo é só texto. Para ter efeito na ficha, use Trilha, Origem, Poder, Habilidade, Item, Munição, Proteção ou Arma.'}</p>`;
+// O que está no editor agora vai para o homebrew aberto (na trilha, para a habilidade escolhida)
+function guardarEditor() { const m = lerEditor(); if (!m || !aberto) return; if (aberto.tipo === 'Trilha') aberto.mecanicas[aberto.hab] = m; else aberto.mecanica = m; }
+// Quem automatiza precisa ler a descrição enquanto preenche
+function atualizarLeitura() {
+  const alvo = document.getElementById('hb-leitura'); if (!alvo) return;
+  const t = (aberto.tipo === 'Trilha' && document.querySelector(`#hb-campos [data-hb="texto${aberto.hab + 1}"]`)?.value) || document.getElementById('hb-texto').value || document.getElementById('hb-resumo')?.value || '';
+  alvo.textContent = t; alvo.parentElement.hidden = !t.trim();
+  if (aberto.tipo === 'Trilha') nomesHabs().forEach((n, i) => { document.querySelector('[data-hb-hab]').options[i].text = n; });
+}
 function trocarAba(aba) {
   for (const a of ['descricao', 'mecanica']) { document.getElementById(`hb-aba-${a}`).hidden = a !== aba; const b = document.querySelector(`[data-acao="hb-aba"][data-aba="${a}"]`); b.setAttribute('aria-selected', a === aba); b.setAttribute('aria-pressed', a === aba); }
+  if (aba === 'mecanica') atualizarLeitura();
 }
-function abrirForm(h, novo) {
-  aberto = { id: h.id, tipo: h.tipo, imagem: h.imagem, livre: !novo && !h.dados && !!CAMPOS[h.tipo], mecanica: h.mecanica || null, dados: h.dados || (CAMPOS[h.tipo] ? normalizarDados(h.tipo) : null) };
-  abrirModal(novo ? 'Novo homebrew' : `Editar · ${h.nome}`, `<div class="condicoes" role="tablist" aria-label="Partes do homebrew" style="margin-bottom:14px">${[['descricao', 'Descrição'], ['mecanica', 'Efeito mecânico']].map(([a, n], i) => `<button type="button" role="tab" data-acao="hb-aba" data-aba="${a}" aria-controls="hb-aba-${a}" aria-selected="${!i}" aria-pressed="${!i}">${n}</button>`).join('')}</div>
+// em: { naFicha, resolver, aba, salvar(h) → false se não deu, cancelar() }. Sem isso, o homebrew é da coleção
+export function abrirForm(h, novo, em = {}) {
+  aberto = { id: h.id, tipo: h.tipo, imagem: h.imagem, livre: !novo && !h.dados && !!CAMPOS[h.tipo], mecanica: h.mecanica || null, mecanicas: [0, 1, 2, 3].map(i => h.mecanicas?.[i] || null), hab: 0, em, dados: h.dados || (CAMPOS[h.tipo] ? normalizarDados(h.tipo) : null) };
+  abrirModal(novo ? 'Novo homebrew' : `${em.resolver ? 'Automatizar' : 'Editar'} · ${h.nome}`, `${em.resolver ? '<p style="margin-top:0">Confira os campos em <b>Descrição</b> e diga em <b>Efeito mecânico</b> o que ele faz nas contas. Se for outra coisa (um poder, uma parte de trilha), troque o tipo.</p>' : ''}<div class="condicoes" role="tablist" aria-label="Partes do homebrew" style="margin-bottom:14px">${[['descricao', 'Descrição'], ['mecanica', 'Efeito mecânico']].map(([a, n], i) => `<button type="button" role="tab" data-acao="hb-aba" data-aba="${a}" aria-controls="hb-aba-${a}" aria-selected="${!i}" aria-pressed="${!i}">${n}</button>`).join('')}</div>
     <div id="hb-aba-descricao" role="tabpanel"><div class="grade c2"><label class="campo"><span>Nome</span><input id="hb-nome" maxlength="60" value="${esc(novo ? '' : h.nome)}" autofocus></label>
-    <label class="campo"><span>Tipo</span><select id="hb-tipo" data-hb-tipo>${TIPOS_HOMEBREW.map(t => `<option ${h.tipo === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
+    <label class="campo"><span>Tipo</span><select id="hb-tipo" data-hb-tipo>${(em.naFicha ? TIPOS_FICHA : TIPOS_HOMEBREW).map(t => `<option ${h.tipo === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
     <div class="campo-imagem" id="hb-foto">${campoFoto()}</div><div id="hb-campos">${camposDoTipo()}</div>
-    <label class="campo"><span>Resumo (uma linha)</span><input id="hb-resumo" maxlength="300" value="${esc(h.resumo)}"></label>
+    ${em.naFicha ? '' : `<label class="campo"><span>Resumo (uma linha)</span><input id="hb-resumo" maxlength="300" value="${esc(h.resumo)}"></label>`}
     <label class="campo"><span>Descrição completa</span><textarea id="hb-texto" style="min-height:24vh">${esc(h.texto)}</textarea></label>
-    <label class="campo"><span>Tags (separadas por vírgula)</span><input id="hb-tags" value="${esc(h.tags)}" placeholder="sangue, cura, campanha 2"></label></div>
+    ${em.naFicha ? '' : `<label class="campo"><span>Tags (separadas por vírgula)</span><input id="hb-tags" value="${esc(h.tags)}" placeholder="sangue, cura, campanha 2"></label>`}</div>
     <div id="hb-aba-mecanica" role="tabpanel" hidden>${abaMecanica()}</div>`,
-  '<button class="btn fantasma" data-acao="fechar-modal">Cancelar</button><button class="btn sangue" data-acao="hb-salvar">Salvar</button>', true);
+  `<button class="btn fantasma" data-acao="hb-cancelar">${em.cancelar ? 'Voltar' : 'Cancelar'}</button><button class="btn sangue" data-acao="hb-salvar">Salvar</button>`, true);
+  if (em.aba) trocarAba(em.aba);
 }
 function lerCampos() {
   const d = {}, ler = (sel, raiz = document) => [...raiz.querySelectorAll(sel)];
@@ -149,13 +199,14 @@ function lerCampos() {
   for (const l of ler('#hb-campos [data-hb-lista]')) d[l.dataset.hbLista] = ler('input:checked', l).map(e => e.value);
   return d;
 }
-const redesenhar = () => { aberto.mecanica = lerEditor() || aberto.mecanica; document.getElementById('hb-campos').innerHTML = camposDoTipo(); document.getElementById('hb-aba-mecanica').innerHTML = abaMecanica(); };
+const redesenhar = () => { document.getElementById('hb-campos').innerHTML = camposDoTipo(); document.getElementById('hb-aba-mecanica').innerHTML = abaMecanica(); atualizarLeitura(); };
 // Chamado pelo campoMestre: busca da aba, troca de tipo e troca de arma/proteção (muda a lista de modificações)
 export function campoHomebrew(el, final) {
   if ('mHbBusca' in el.dataset) { busca = el.value; const q = semAcento(busca).trim().split(/\s+/).filter(Boolean); document.querySelectorAll('[data-busca-hb]').forEach(p => { p.hidden = !q.every(w => p.dataset.buscaHb.includes(w)); }); return true; }
+  if ('hbHab' in el.dataset) { if (final && aberto) { guardarEditor(); aberto.hab = Number(el.value) || 0; document.getElementById('hb-aba-mecanica').innerHTML = abaMecanica(); atualizarLeitura(); document.querySelector('[data-hb-hab]').focus(); } return true; }
   if (!('hbTipo' in el.dataset) && !['uso', 'peso'].includes(el.dataset.hb)) return 'hb' in el.dataset;
   if (final && aberto) {
-    const d = { ...aberto.dados, ...lerCampos() }; if ('hbTipo' in el.dataset) aberto.tipo = el.value;
+    guardarEditor(); const d = { ...aberto.dados, ...lerCampos() }; if ('hbTipo' in el.dataset) aberto.tipo = el.value;
     aberto.dados = CAMPOS[aberto.tipo] ? normalizarDados(aberto.tipo, d) : null; redesenhar();
     if (!('hbTipo' in el.dataset)) document.querySelector(`#hb-campos [data-hb="${el.dataset.hb}"]`)?.focus();
   }
@@ -175,6 +226,21 @@ export function juntar(lista, novos, max) {
   return n;
 }
 let dep = null, recebido = null;
+// De onde a janela foi aberta: o id do agente (aba Homebrews da ficha) ou '' (coleção)
+let destino = '';
+export const irPara = el => { destino = el?.dataset?.ficha || ''; };
+export const fichaDestino = () => (destino && dep.ctx.fichas().find(f => f.id === destino)) || null;
+// Homebrews para o destino; ameaças vão sempre para a coleção do mestre
+export function receber(hs, as = []) {
+  const ficha = fichaDestino(); if (!ficha) return guardarNaColecao(hs, as);
+  if (as.length && !guardarNaColecao([], as)) return false;
+  const erros = [], antes = structuredClone(ficha); let n = 0;
+  for (const h of hs) { const e = colocarNaFicha(ficha, h); if (e) erros.push(`${h.nome}: ${e}`); else n++; }
+  Object.assign(ficha, normalizar(ficha));
+  if (!dep.ctx.salvarFicha(ficha)) { for (const k of Object.keys(ficha)) delete ficha[k]; Object.assign(ficha, antes); return false; }
+  fecharModal(); dep.ctx.render(); dep.ctx.avisar([n && `${n} homebrew(s) na ficha de ${ficha.nome || 'Agente'}.`, as.length && `${as.length} ameaça(s) na coleção do mestre.`, ...erros].filter(Boolean).join(' '), !!erros.length);
+  return true;
+}
 // Se não couber no navegador, desfaz: a janela fica aberta para baixar a cópia
 export function guardarNaColecao(hs, as = []) {
   const m = dep.pegar(), antes = [m.homebrews.length, m.ameacas.length], n = juntar(m.homebrews, hs, 500) + juntar(m.ameacas, as, 300), total = hs.length + as.length;
@@ -186,8 +252,8 @@ export function abrirPacote(j) {
   recebido = { homebrews: (Array.isArray(j.homebrews) ? j.homebrews : []).slice(0, 500).map(normalizarHomebrew), ameacas: (Array.isArray(j.ameacas) ? j.ameacas : []).slice(0, 300).map(dep.normalizarAmeaca) };
   const l = [...recebido.homebrews.map(h => [h.nome, h.tipo]), ...recebido.ameacas.map(a => [a.nome, `Ameaça · VD ${a.vd}`])];
   if (!l.length) return dep.ctx.avisar('Esse arquivo não tem nenhum homebrew.', true);
-  abrirModal('Adicionar à minha coleção', `<p>${l.length} no arquivo:</p><ul class="jf-lista">${l.map(([n, t]) => `<li><b>${esc(n)}</b> <small class="apagado">${esc(t)}</small></li>`).join('')}</ul>`,
-    '<button class="btn fantasma" data-acao="fechar-modal">Cancelar</button><button class="btn sangue" data-acao="hb-receber">Adicionar à minha coleção</button>');
+  abrirModal(fichaDestino() ? `Pôr na ficha de ${fichaDestino().nome || 'Agente'}` : 'Adicionar à minha coleção', `<p>${l.length} no arquivo:</p><ul class="jf-lista">${l.map(([n, t]) => `<li><b>${esc(n)}</b> <small class="apagado">${esc(t)}</small></li>`).join('')}</ul>`,
+    `<button class="btn fantasma" data-acao="fechar-modal">Cancelar</button><button class="btn sangue" data-acao="hb-receber">${fichaDestino() ? 'Pôr na ficha' : 'Adicionar à minha coleção'}</button>`);
 }
 const resumoCurto = h => linhasDados(h).slice(0, 3).map(([r, v]) => `${r}: ${v}`).join(' · ');
 
@@ -195,10 +261,11 @@ export function acoesHomebrew(d) {
   dep = d; const { ctx, pegar, att } = d;
   const achar = id => pegar().homebrews.find(h => h.id === id);
   return {
-    'hb-novo': () => abrirForm(normalizarHomebrew({ tipo: 'Ritual' }), true),
+    'hb-novo': el => { irPara(el); const f = fichaDestino(), tipo = TIPOS_FICHA.includes(el.dataset.tipo) ? el.dataset.tipo : f ? 'Habilidade' : 'Ritual'; abrirForm(normalizarHomebrew({ tipo }), true, f ? { naFicha: true, salvar: h => receber([h]) } : {}); },
+    'hb-cancelar': () => { const c = aberto?.em.cancelar; if (c) c(); else fecharModal(); },
     'hb-editar': el => { const h = achar(el.dataset.id); if (h) abrirForm(h); },
     'hb-aba': el => trocarAba(el.dataset.aba),
-    'hb-preencher': () => { aberto.livre = false; redesenhar(); },
+    'hb-preencher': () => { guardarEditor(); aberto.livre = false; redesenhar(); },
     'hb-imagem': async () => {
       const arq = await escolherArquivo('image/*'); if (!arq || !aberto) return;
       let url = ''; try { url = imagem(await reduzirImagem(arq)); } catch (e) { return ctx.avisar(e.message, true); } if (!url) return ctx.avisar('Não consegui ler essa imagem.', true);
@@ -211,8 +278,10 @@ export function acoesHomebrew(d) {
       if (!v('hb-nome').trim()) return ctx.avisar('Dê um nome ao homebrew.', true);
       const ruim = [...document.querySelectorAll('#hb-campos [data-hb-dados]')].find(e => e.value.trim() && !formulaCerta(e.value.trim()));
       if (ruim) { trocarAba('descricao'); ruim.focus(); return ctx.avisar(`Não entendi "${ruim.value}". Use dados como 2d6+3.`, true); }
-      const mecanica = lerEditor(), problema = problemaMecanica(mecanica); if (problema) { trocarAba('mecanica'); return ctx.avisar(problema, true); }
-      const h = normalizarHomebrew({ id: aberto.id, mecanica, nome: v('hb-nome').trim(), tipo: aberto.tipo, resumo: v('hb-resumo').trim(), texto: v('hb-texto'), tags: v('hb-tags').trim(), imagem: aberto.imagem, dados: aberto.livre || !aberto.dados ? null : lerCampos() });
+      guardarEditor(); const { mecanica, mecanicas, em } = aberto, partes = aberto.livre || !comMec(aberto.tipo) ? [] : aberto.tipo === 'Trilha' ? mecanicas : [mecanica], ruimMec = partes.findIndex(m => problemaMecanica(m));
+      if (ruimMec >= 0) { if (aberto.tipo === 'Trilha' && ruimMec !== aberto.hab) { aberto.hab = ruimMec; document.getElementById('hb-aba-mecanica').innerHTML = abaMecanica(); } trocarAba('mecanica'); return ctx.avisar(problemaMecanica(partes[ruimMec]), true); }
+      const h = normalizarHomebrew({ id: aberto.id, mecanica, mecanicas, nome: v('hb-nome').trim(), tipo: aberto.tipo, resumo: v('hb-resumo').trim(), texto: v('hb-texto'), tags: v('hb-tags').trim(), imagem: aberto.imagem, dados: aberto.livre || !aberto.dados ? null : lerCampos() });
+      if (em.salvar) { if (em.salvar(h) !== false && !em.cancelar) fecharModal(); return; }
       const l = pegar().homebrews, i = l.findIndex(x => x.id === h.id); if (i < 0 && l.length >= 500) return ctx.avisar('A coleção já tem 500 homebrews.', true);
       if (i >= 0) l[i] = h; else l.push(h); fecharModal(); att();
     },
@@ -221,7 +290,8 @@ export function acoesHomebrew(d) {
         `<button class="btn" data-acao="hb-editar" data-id="${esc(h.id)}">Editar</button><button class="btn sangue" data-acao="fechar-modal">Fechar</button>`, true); },
     'hb-apagar': el => { const h = achar(el.dataset.id), m = pegar(); if (!h || !confirm(`Apagar "${h.nome}"? As fichas que já usam continuam com ele.`)) return; m.homebrews = m.homebrews.filter(x => x !== h); att(); },
     'hb-exportar': el => { const h = achar(el.dataset.id); exportarPacote(h ? h.nome : 'colecao', h ? [h] : pegar().homebrews); },
-    'hb-importar': async () => {
+    'hb-importar': async el => {
+      irPara(el);
       const arq = await escolherArquivo('.json,application/json'); if (!arq) return;
       if (arq.size > 20_000_000) return ctx.avisar('Arquivo grande demais.', true);
       let j = null; try { j = JSON.parse(await arq.text()); } catch { /* o aviso abaixo serve */ }
@@ -229,7 +299,7 @@ export function acoesHomebrew(d) {
       if (j?.tipo !== TIPO_PACOTE) return ctx.avisar('Esse arquivo não é de homebrews exportados por este site.', true);
       abrirPacote(j);
     },
-    'hb-receber': () => { if (recebido) guardarNaColecao(recebido.homebrews, recebido.ameacas); recebido = null; },
+    'hb-receber': () => { if (recebido && receber(recebido.homebrews, recebido.ameacas)) recebido = null; },
     'hb-do-mestre': el => { const h = d.mostrados()[Number(el.dataset.i)]?.homebrew; if (h) guardarNaColecao([h]); },
     // da coleção para a ficha: pelo cartão (escolhe a ficha) ou pela ficha (escolhe o homebrew)
     'hb-por': el => { const h = achar(el.dataset.id), fs = ctx.fichas(); if (!h) return; if (!fs.length) return ctx.avisar('Nenhuma ficha salva neste navegador.', true);

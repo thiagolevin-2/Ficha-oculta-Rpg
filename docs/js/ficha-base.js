@@ -1,13 +1,13 @@
 // Peças comuns da ficha: textos dos livros, cartões de habilidade, janelas de escolha, gasto de PE e as ferramentas das ações.
 
-import { registrarMaldições, cobrarMaldição } from './amaldicoados.js?v=0.56';
-import { perfilRitual, temPeso, derivar, temOpcional } from './regras.js?v=0.56';
-import { sofrerDano, recuperar, rolar } from './combate.js?v=0.56';
-import { PERICIA, ELEMENTOS, USAVEIS } from './catalogo.js?v=0.56';
-import { esc, romano, semAcento } from './util.js?v=0.56';
-import { estado } from './ficha-estado.js?v=0.56';
-import { rolarTesteUI, abrirModal } from './rolagem.js?v=0.56';
-import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.56';
+import { registrarMaldições, cobrarMaldição } from './amaldicoados.js?v=0.57';
+import { perfilRitual, temPeso, derivar, temOpcional } from './regras.js?v=0.57';
+import { sofrerDano, recuperar, rolar } from './combate.js?v=0.57';
+import { PERICIA, ELEMENTOS, USAVEIS } from './catalogo.js?v=0.57';
+import { esc, romano, semAcento } from './util.js?v=0.57';
+import { estado } from './ficha-estado.js?v=0.57';
+import { rolarTesteUI, abrirModal } from './rolagem.js?v=0.57';
+import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.57';
 
 // fichaUI.js — as telas da ficha do agente e as ações delas.
 
@@ -15,8 +15,8 @@ import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.56';
 export let TEXTOS = {};
 export let FONTES_SAH = {rituais:{},habilidades:{}};
 export async function carregarTextos() {
-  try { const r = await fetch('dados/textos.json?v=0.56', { cache: 'no-cache' }); if (r.ok) TEXTOS = await r.json(); } catch {}
-  try { const r = await fetch('dados/sah_referencias_verificadas.json?v=0.56', {cache:'no-cache'}); if (r.ok) FONTES_SAH = await r.json(); } catch {}
+  try { const r = await fetch('dados/textos.json?v=0.57', { cache: 'no-cache' }); if (r.ok) TEXTOS = await r.json(); } catch {}
+  try { const r = await fetch('dados/sah_referencias_verificadas.json?v=0.57', {cache:'no-cache'}); if (r.ok) FONTES_SAH = await r.json(); } catch {}
   // Os textos do Sobrevivendo ao Horror foram conferidos com o PDF e estão em dados/textos.json (v0.23).
 }
 // Textos do Sobrevivendo ao Horror tirados do OCR (não revisados): aparecem com aviso, separados dos textos conferidos.
@@ -34,7 +34,7 @@ export function abrirPaginaSah(tipo,nome) {
 export const textoCompleto = (tipo, nome) => { const t = TEXTOS?.[tipo]?.[nome]; return typeof t === 'string' ? t.slice(0, 20000) : ''; };
 // Ícone de d20 (desenho simples, original)
 export const ICONE_D20 = '<svg class="icone-d20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8 21.6 7.2v9.6L12 22.2 2.4 16.8V7.2Z" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 6.3 17.6 15.8H6.4Z M12 1.8V6.3 M2.4 7.2l4 8.6 M21.6 7.2l-4 8.6 M6.4 15.8 12 22.2l5.6-6.4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
-export const ABAS = [['agente', 'Agente'], ['combate', 'Combate'], ['rolagens', 'Rolagens'], ['macros', 'Macros'], ['habilidades', 'Habilidades'], ['poderes', 'Poderes'], ['rituais', 'Rituais'], ['inventario', 'Inventário'], ['notas', 'Notas']];
+export const ABAS = [['agente', 'Agente'], ['combate', 'Combate'], ['rolagens', 'Rolagens'], ['macros', 'Macros'], ['habilidades', 'Habilidades'], ['poderes', 'Poderes'], ['rituais', 'Rituais'], ['inventario', 'Inventário'], ['homebrews', 'Homebrews'], ['notas', 'Notas']];
 export const nomesElementos = r => (r.elementos?.length ? r.elementos : [r.elemento]).map(id => ELEM[id]?.nome || id).join(' + ');
 export const alvoDeFicha = (ctx, id) => ctx.fichas().find(f => f.id === id);
 export const opcoesAlvos = (ctx, atual) => ctx.fichas().map(f =>

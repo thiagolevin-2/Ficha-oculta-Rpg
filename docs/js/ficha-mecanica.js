@@ -1,10 +1,10 @@
 // ficha-mecanica.js — efeito mecânico: o editor (aba do homebrew e janela na ficha) e o botão Usar.
-import { derivar, normalizar } from './regras.js?v=0.56';
-import { marcarCondicao, recuperar, sofrerDano } from './combate.js?v=0.56';
-import { ALVOS, CUSTOS, EM, FAZ, LISTAS, QUANDO, USOS, efeitoValido, fontes, normalizarMecanica, temUso, textoEfeito, textoMecanica, textoUsos, zerarUsos } from './mecanica.js?v=0.56';
-import { abrirModal, fecharModal, rolarDanoUI } from './rolagem.js?v=0.56';
-import { gastar } from './ficha-base.js?v=0.56';
-import { esc, uid } from './util.js?v=0.56';
+import { derivar, normalizar } from './regras.js?v=0.57';
+import { marcarCondicao, recuperar, sofrerDano } from './combate.js?v=0.57';
+import { ALVOS, CUSTOS, EM, FAZ, LISTAS, QUANDO, daLista, USOS, efeitoValido, fontes, normalizarMecanica, temUso, textoEfeito, textoMecanica, textoUsos, zerarUsos } from './mecanica.js?v=0.57';
+import { abrirModal, fecharModal, rolarDanoUI } from './rolagem.js?v=0.57';
+import { gastar } from './ficha-base.js?v=0.57';
+import { esc, uid } from './util.js?v=0.57';
 
 // ---------- editor ----------
 const ops = (l, v) => l.map(([k, n]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(n)}</option>`).join('');
@@ -61,7 +61,7 @@ export function painelMecanica(f) {
     ${l.map(({ lista, x }) => `<div class="hab"><b>${esc(x.nome)}</b>${botoesMecanica(lista, x)}</div>`).join('')}</section>`;
 }
 export function acoesMecanica(ctx, { f, salvar, quem }) {
-  const achar = el => (LISTAS.includes(el.dataset.lista) ? f()?.[el.dataset.lista].find(x => x.uid === el.dataset.uid) : null);
+  const achar = el => (LISTAS.includes(el.dataset.lista) ? daLista(f(), el.dataset.lista).find(x => x.uid === el.dataset.uid) : null);
   return {
     'mec-mais': () => { const m = lerEditor(); if (!m) return; if (m.efeitos.length >= 12) return ctx.avisar('São no máximo 12 efeitos.', true); m.efeitos.push({ faz: 'bonus' }); redesenhar(m); [...document.querySelectorAll('[data-mec-linha]')].pop()?.querySelector('select')?.focus(); },
     'mec-tirar': el => { const m = lerEditor(); if (!m) return; m.efeitos.splice(Number(el.dataset.i), 1); redesenhar(m); caixa().querySelector('[data-acao="mec-mais"]').focus(); },

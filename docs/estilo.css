@@ -1350,3 +1350,14 @@ details.hb-largo {margin-bottom:14px}
 .mec-par {display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .mec-texto {margin:6px 0 0;overflow-wrap:anywhere}
 .hb-dados .hb-inteiro {grid-column:1/-1}
+
+/* ---------- v0.57: aba Homebrews da ficha e resolver o que vem do C.R.I.S. ---------- */
+.hb-resolver {margin-top:8px;flex-wrap:wrap}
+.hb-resolver [aria-pressed="true"] {border-color:var(--ok);color:var(--ok)}
+.homebrew-ficha {min-width:0;align-self:start}
+.homebrew-ficha h3 {margin:0;overflow-wrap:anywhere}
+.homebrew-ficha .postit-texto, .hb-leitura .postit-leitura {max-height:220px;overflow:auto}
+.hb-leitura {margin-bottom:12px}
+.homebrew-ficha:has(.trancada, .hab) {grid-column:1/-1}
+.homebrew-ficha .hab {margin-top:8px}
+@media (max-width:820px) {.hb-leitura > summary {min-height:40px;align-content:center}}

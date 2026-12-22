@@ -9,8 +9,8 @@
 //                      grupo {grupo: resumo dos outros agentes, só se o mestre ligar}
 //   comandos (cmd):    dano (tipo 'pv' | 'mental') · cura (recurso 'pv' | 'pe' | 'san' | 'pd') · condicao (+ ou −)
 
-import { normalizarHomebrew } from './homebrew.js?v=0.56';
-import { inteiro } from './util.js?v=0.56';
+import { normalizarHomebrew } from './homebrew.js?v=0.57';
+import { inteiro } from './util.js?v=0.57';
 
 const PEERJS = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const PREFIXO = 'fichaoculta-mesa-';

@@ -1,10 +1,10 @@
 // cris-homebrew.js — traz homebrews do C.R.I.S. (encerra em 23/12/2026) pelo link ou pela cópia .json, e de uma ficha daqui.
-import { ARMAS, ELEMENTOS, ITEM_INFO, ITENS_CATALOGO, PROTECOES, TIPOS_DANO } from './catalogo.js?v=0.56';
-import { AMALDICOADOS } from './amaldicoados.js?v=0.56';
-import { achar, buscarDocumento, categoria, chave, imagemCopiada, linhas, lista, modsEmTexto, num, semHtml, urlFoto } from './cris.js?v=0.56';
-import { formulaCerta, guardarNaColecao, linhasDados, normalizarHomebrew } from './homebrew.js?v=0.56';
-import { abrirModal } from './rolagem.js?v=0.56';
-import { baixarArquivo, comSinal, esc, escolherArquivo, reduzirImagem } from './util.js?v=0.56';
+import { ARMAS, ELEMENTOS, ITEM_INFO, ITENS_CATALOGO, PROTECOES, TIPOS_DANO } from './catalogo.js?v=0.57';
+import { AMALDICOADOS } from './amaldicoados.js?v=0.57';
+import { achar, buscarDocumento, categoria, chave, imagemCopiada, linhas, lista, modsEmTexto, num, semHtml, urlFoto } from './cris.js?v=0.57';
+import { abrirForm, fichaDestino, formulaCerta, irPara, linhasDados, normalizarHomebrew, receber } from './homebrew.js?v=0.57';
+import { abrirModal } from './rolagem.js?v=0.57';
+import { baixarArquivo, comSinal, esc, escolherArquivo, reduzirImagem } from './util.js?v=0.57';
 
 const GRUPOS = { habilidade: 'homebrewPowers', ritual: 'homebrewRituals', item: 'homebrewItems', ameacas: 'homebrewCreatures' };
 export const TIPO_COPIA_HB = 'cris-homebrews';
@@ -117,13 +117,20 @@ export function converterAmeaca({ dados: c, foto = '', fotoInteira = '' }, norma
 }
 
 // ---------- o que é próprio numa ficha daqui → homebrews ----------
+const LUGAR = { Ritual: 'rituais', Arma: 'armas', Proteção: 'protecoes', Habilidade: 'habilidadesProprias', Poder: 'poderes', Trilha: 'trilhaPropria', Origem: 'origemPropria' };
+// As linhas que o próprio site escreve na anotação ao pôr na ficha: saem do texto (e voltam para o campo) para não repetir
+const semGeradas = t => String(t || '').replace(/^(Dano secundário: .*\.|Munição( para: .*)?\.|Item amaldiçoado de .*\.)(\n|$)/gm, '');
 export function homebrewsDaFicha(f) {
-  const r = [], por = (tipo, x, texto, dados, mecanica = x.mecanica) => r.push({ homebrew: normalizarHomebrew({ nome: x.nome, tipo, imagem: x.imagem, texto, dados, mecanica }), conferir: [] });
+  const tipoSec = t => { const n = /^Dano secundário: \S+ (.+)\.$/m.exec(t || '')?.[1] || ''; return tipoDano(n) || elemento(n); };
+  const r = [], por = (tipo, x, texto, dados, mecanica = x.mecanica, lista = LUGAR[tipo] || 'itens', mais = {}) => r.push({ x, lista, uid: x.uid, homebrew: normalizarHomebrew({ nome: x.nome, tipo, imagem: x.imagem, texto, dados, mecanica, ...mais }), conferir: [] });
   const oficial = n => ['Utensílio', 'Vestimenta'].includes(n) || Object.hasOwn(ITEM_INFO, n) || Object.hasOwn(AMALDICOADOS, n) || achar(ITENS_CATALOGO, n);
-  for (const x of f.rituais) if (x.proprio) por('Ritual', x, x.efeito, { ...x, formulaDiscente: x.formulasAvancadas.discente, formulaVerdadeiro: x.formulasAvancadas.verdadeiro, custoDiscente: x.custosAvancados.discente, custoVerdadeiro: x.custosAvancados.verdadeiro, efeitoDiscente: x.discente, efeitoVerdadeiro: x.verdadeiro });
-  for (const x of f.armas) if (!achar(ARMAS, x.nome)) { const [, dano, danoSec = ''] = /^([^+]*)(?:\+(.*d.*))?$/i.exec(x.dano) || [0, x.dano]; por('Arma', x, x.nota, { ...x, dano, danoSec }); }
+  for (const x of f.rituais) if (x.proprio) por('Ritual', x, x.efeito, { ...x, alvo: x.alvo.split(' · ')[0], area: x.alvo.split(' · ').slice(1).join(' · '), formulaDiscente: x.formulasAvancadas.discente, formulaVerdadeiro: x.formulasAvancadas.verdadeiro, custoDiscente: x.custosAvancados.discente, custoVerdadeiro: x.custosAvancados.verdadeiro, efeitoDiscente: x.discente, efeitoVerdadeiro: x.verdadeiro });
+  for (const x of f.armas) if (!achar(ARMAS, x.nome)) { const [, dano, danoSec = ''] = /^([^+]*)(?:\+(.*d.*))?$/i.exec(x.dano) || [0, x.dano]; por('Arma', x, semGeradas(x.nota), { ...x, dano, danoSec, tipoSec: tipoSec(x.nota) }); }
   for (const x of f.protecoes) if (!achar(PROTECOES, x.nome)) por('Proteção', x, x.nota, x);
-  for (const x of f.itens) if (!oficial(x.nome)) por(x.elementoMaldicao ? 'Item amaldiçoado' : /^Munição\b/.test(x.nota) ? 'Munição' : 'Item', x, x.nota, { ...x, elemento: x.elementoMaldicao }, x.efeitos.length ? { ...x.mecanica, efeitos: [...(x.mecanica?.efeitos || []), ...x.efeitos.map(e => ({ faz: 'bonus', quando: 'sempre', alvo: `${e.tipo}:${e.tipo === 'pericia' || e.tipo === 'atributo' ? e.alvo : ''}`, valor: e.valor }))] } : x.mecanica);
+  for (const x of f.itens) if (!oficial(x.nome)) por(x.elementoMaldicao ? 'Item amaldiçoado' : /^Munição\b/.test(x.nota) ? 'Munição' : 'Item', x, semGeradas(x.nota), { ...x, elemento: x.elementoMaldicao, para: /^Munição para: (.*)\.$/m.exec(x.nota)?.[1] || '' }, x.efeitos.length ? { ...x.mecanica, efeitos: [...(x.mecanica?.efeitos || []), ...x.efeitos.map(e => ({ faz: 'bonus', quando: 'sempre', alvo: `${e.tipo}:${e.tipo === 'pericia' || e.tipo === 'atributo' ? e.alvo : ''}`, valor: e.valor }))] } : x.mecanica);
+  for (const x of f.poderes) if (x.id === 'proprio') por('Poder', { ...x, imagem: f.imagensHabilidade[`poder-${x.uid}`] }, x.resumo, { custo: x.custo, requisito: x.requisito });
+  if (f.trilhaPropria) { const x = f.trilhaPropria; por('Trilha', x, x.resumo, { classe: x.classe, ...Object.fromEntries(x.habilidades.flatMap((h, i) => [[`nome${i + 1}`, h.nome], [`texto${i + 1}`, h.resumo]])) }, null, 'trilhaPropria', { mecanicas: x.habilidades.map(h => h.mecanica) }); }
+  if (f.origem === 'propria') { const x = f.origemPropria; por('Origem', { ...x, nome: x.nome || 'Origem própria', imagem: f.imagensHabilidade.origem }, x.resumo, { poder: x.poder, pericia1: x.pericias?.[0], pericia2: x.pericias?.[1] }); }
   for (const x of f.habilidadesProprias) por('Habilidade', x, x.resumo, { custo: x.custo });
   return r;
 }
@@ -131,26 +138,30 @@ export function homebrewsDaFicha(f) {
 // ---------- tela ----------
 let achados = [], erros = [], busca = 0, dep = null;
 const converter = a => ({ ...a, ...(a.grupo === 'ameacas' ? converterAmeaca(a, dep.normalizarAmeaca) : converterHomebrew(a)) });
+const deLa = a => !!a.dados && !!a.homebrew, falta = a => deLa(a) && !a.resolvido;
 const FOTOS = a => (a.grupo === 'ameacas' ? [['foto', a.dados.sheetPictureURL, 'Imagem de perfil'], ['fotoInteira', a.dados.fullPictureURL, 'Imagem inteira']] : [['foto', a.dados?.pictureURL, 'Imagem']]).map(([k, u, n]) => [k, urlFoto(u), n]).filter(([, u]) => u);
 function cartao(a, i) {
   const x = a.ameaca || a.homebrew, resumo = a.ameaca ? `VD ${x.vd} · PV ${x.pv} · Defesa ${x.defesa} · ${x.ataques.length} ataque(s)` : linhasDados(x).slice(0, 5).map(([r, v]) => `${r}: ${v}`).join(' · ');
   return `<div class="hab"><b>${esc(x.nome)}</b> <small class="apagado">${esc(a.ameaca ? 'Ameaça' : x.tipo)}</small>${resumo ? `<p style="margin:4px 0">${esc(resumo)}</p>` : ''}
     ${FOTOS(a).map(([k, u, n]) => `<div class="linha" style="flex-wrap:wrap;align-items:center;margin-top:6px"><a href="${esc(u)}" target="_blank" rel="noopener noreferrer"><img class="retrato-mini" src="${esc(u)}" alt="${n} no C.R.I.S."></a><div style="flex:1;min-width:200px"><b>${a[k] ? `✓ ${n} guardada` : `${n}: falta guardar`}</b>
       <div class="linha" style="margin-top:4px;flex-wrap:wrap"><button class="btn pequeno" data-acao="hb-cris-colar" data-i="${i}" data-k="${k}">Colar imagem copiada</button><button class="btn pequeno" data-acao="hb-cris-arquivo" data-i="${i}" data-k="${k}">Escolher arquivo</button></div></div></div>`).join('')}
-    ${a.conferir.length ? `<p class="aviso-ocr"><b>Confira depois:</b> ${[...new Set(a.conferir)].map(esc).join(' · ')}</p>` : ''}</div>`;
+    ${deLa(a) ? `<div class="linha hb-resolver" role="group" aria-label="Como ${esc(x.nome)} entra"><button class="btn pequeno${falta(a) ? ' sangue' : ''}" data-acao="hb-cris-automatizar" data-i="${i}" aria-pressed="${a.resolvido === 'auto'}">${a.resolvido === 'auto' ? '✓ Automatizado (editar)' : 'Automatizar'}</button><button class="btn pequeno" data-acao="hb-cris-texto" data-i="${i}" aria-pressed="${a.resolvido === 'texto'}">${a.resolvido === 'texto' ? '✓ Fica como texto' : 'Manter como texto'}</button></div>` : ''}
+    ${a.conferir.length ? `<p class="aviso-ocr"><b>Confira:</b> ${[...new Set(a.conferir)].map(esc).join(' · ')}</p>` : ''}</div>`;
 }
 function mostrar(html) {
-  const alvo = document.getElementById('hb-cris-resultado'); if (!alvo) return;
-  alvo.innerHTML = html ?? `${erros.map(e => `<p class="aviso-ocr">${esc(e)}</p>`).join('')}${achados.length ? `${achados.some(a => a.dados && FOTOS(a).length) ? '<p class="apagado">O C.R.I.S. não deixa o site baixar as imagens: copie cada uma (botão direito ou toque longo) e use Colar, ou salve e escolha o arquivo.</p>' : ''}<div class="lista-hab">${achados.map(cartao).join('')}</div>
-    <div class="linha fim" style="margin-top:10px;flex-wrap:wrap">${achados[0].dados ? '<button class="btn" data-acao="hb-cris-baixar">Baixar cópia dos originais</button>' : ''}<button class="btn sangue" data-acao="hb-cris-importar">Adicionar ${achados.length} à minha coleção</button></div>` : ''}`;
+  const alvo = document.getElementById('hb-cris-resultado'); if (!alvo) return; const n = achados.filter(falta).length, ficha = fichaDestino();
+  alvo.innerHTML = html ?? `${erros.map(e => `<p class="aviso-ocr">${esc(e)}</p>`).join('')}${achados.length ? `${achados.some(a => a.dados && FOTOS(a).length) ? '<p class="apagado">O C.R.I.S. não deixa o site baixar as imagens: copie cada uma (botão direito ou toque longo) e use Colar, ou salve e escolha o arquivo.</p>' : ''}${achados.some(deLa) ? `<p><b>Automatizar:</b> você confere os campos e diz o que o homebrew faz nas contas da ficha. <b>Manter como texto:</b> fica a descrição, e só valem os números que já vieram preenchidos.</p>` : ''}<div class="lista-hab">${achados.map(cartao).join('')}</div>${n ? `<p role="status" class="aviso-regra">Falta resolver ${n}: escolha automatizar ou manter como texto em cada um.</p>` : ''}
+    <div class="linha fim" style="margin-top:10px;flex-wrap:wrap">${achados[0].dados ? '<button class="btn" data-acao="hb-cris-baixar">Baixar cópia dos originais</button>' : ''}${n > 1 ? `<button class="btn" data-acao="hb-cris-textos">Manter os ${n} como texto</button>` : ''}<button class="btn sangue" data-acao="hb-cris-importar" ${n ? 'disabled' : ''}>${ficha ? `Pôr ${achados.length} na ficha de ${esc(ficha.nome || 'Agente')}` : `Adicionar ${achados.length} à minha coleção`}</button></div>` : ''}`;
 }
 function juntarAchados(l) { for (const a of l) try { achados.push(converter(a)); } catch (e) { console.error(e); erros.push(`${texto(a.dados?.name) || 'Homebrew'}: não consegui converter.`); } }
-function abrirJanela() {
-  achados = []; erros = []; busca++;
+// Fechou no meio: o que falta resolver continua lá ao abrir de novo
+function abrirJanela(manter) {
+  if (manter !== true) { achados = []; erros = []; busca++; }
   abrirModal('Homebrews do C.R.I.S.', `<p style="margin-top:0">O C.R.I.S. encerra em <b>23/12/2026</b>. Abra cada homebrew lá, copie o endereço e cole aqui. Depois dessa data, só a cópia baixada funciona.</p>
     <label class="campo"><span>Links dos homebrews, um por linha</span><textarea id="hb-cris-links" rows="4" placeholder="https://crisordemparanormal.com/homebrews/ritual/…" autofocus></textarea></label>
-    <div class="linha" style="margin:8px 0;flex-wrap:wrap"><button class="btn sangue" data-acao="hb-cris-buscar">Procurar homebrews</button><button class="btn" data-acao="hb-importar">Abrir uma cópia (.json)</button></div>
-    <div id="hb-cris-resultado" aria-live="polite"></div>`, '', true);
+    <div class="linha" style="margin:8px 0;flex-wrap:wrap"><button class="btn sangue" data-acao="hb-cris-buscar">Procurar homebrews</button><button class="btn" data-acao="hb-importar" data-ficha="${esc(fichaDestino()?.id || '')}">Abrir uma cópia (.json)</button></div>
+    <div id="hb-cris-resultado"></div>`, '', true);
+  if (manter === true) mostrar();
 }
 export function abrirCopiaHomebrews(j) {
   abrirJanela(); juntarAchados((Array.isArray(j.homebrews) ? j.homebrews : []).filter(a => a?.dados && typeof a.dados === 'object' && Object.hasOwn(GRUPOS, a.grupo)).slice(0, 500));
@@ -159,12 +170,16 @@ export function abrirCopiaHomebrews(j) {
 }
 async function anexar({ i, k }, arq) {
   const a = achados[i]; if (!a || !arq || !['foto', 'fotoInteira'].includes(k)) return;
-  try { a[k] = await reduzirImagem(arq, k === 'fotoInteira' ? 1000 : undefined); achados[i] = converter(a); mostrar(); } catch (e) { dep.ctx.avisar(e.message, true); }
+  try { a[k] = await reduzirImagem(arq, k === 'fotoInteira' ? 1000 : undefined); if (a.homebrew) a.homebrew = normalizarHomebrew({ ...a.homebrew, imagem: a[k] }); else achados[i] = converter(a); mostrar(); } catch (e) { dep.ctx.avisar(e.message, true); }
 }
 export function acoesCrisHomebrew(d) {
   dep = d; const { ctx } = d;
   return {
-    'hb-cris': abrirJanela,
+    'hb-cris': el => { irPara(el); abrirJanela(achados.some(falta)); },
+    'hb-cris-automatizar': el => { const a = achados[Number(el.dataset.i)]; if (!a?.homebrew) return; const voltar = () => abrirJanela(true);
+      abrirForm(a.homebrew, false, { naFicha: !!fichaDestino(), resolver: true, aba: a.homebrew.tipo === 'Ritual' ? 'descricao' : 'mecanica', cancelar: voltar, salvar: h => { a.homebrew = h; a.resolvido = 'auto'; voltar(); } }); },
+    'hb-cris-texto': el => { const a = achados[Number(el.dataset.i)]; if (!a) return; if (a.resolvido === 'auto') { const foto = a.homebrew.imagem; a.homebrew = normalizarHomebrew({ ...converter(a).homebrew, imagem: foto }); } a.resolvido = 'texto'; mostrar(); document.querySelector(`[data-acao="hb-cris-texto"][data-i="${Number(el.dataset.i)}"]`)?.focus(); },
+    'hb-cris-textos': () => { for (const a of achados.filter(falta)) a.resolvido = 'texto'; mostrar(); document.querySelector('[data-acao="hb-cris-importar"]')?.focus(); },
     'hb-cris-buscar': async () => {
       const links = linksDoTexto(document.getElementById('hb-cris-links')?.value), esta = ++busca; achados = []; erros = [];
       if (!links.length) { erros.push('Não achei nenhum link de homebrew. Ele é parecido com https://crisordemparanormal.com/homebrews/ritual/ seguido de 20 letras e números.'); return mostrar(); }
@@ -176,9 +191,9 @@ export function acoesCrisHomebrew(d) {
     'hb-cris-colar': async el => { const arq = await imagemCopiada(ctx); if (arq) anexar(el.dataset, arq); },
     'hb-cris-arquivo': async el => anexar(el.dataset, await escolherArquivo('image/png,image/jpeg,image/webp')),
     'hb-cris-baixar': () => baixarArquivo(`copia-cris-homebrews-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ tipo: TIPO_COPIA_HB, versao: 1, homebrews: achados.map(({ grupo, dados, foto, fotoInteira }) => ({ grupo, dados, foto, fotoInteira })) })),
-    'hb-cris-importar': () => { if (guardarNaColecao(achados.filter(a => a.homebrew).map(a => a.homebrew), achados.filter(a => a.ameaca).map(a => a.ameaca))) achados = []; },
+    'hb-cris-importar': () => { if (!achados.some(falta) && receber(achados.filter(a => a.homebrew).map(a => a.homebrew), achados.filter(a => a.ameaca).map(a => a.ameaca))) achados = []; },
     // de uma ficha deste navegador
-    'hb-da-ficha': () => { const fs = ctx.fichas(); if (!fs.length) return ctx.avisar('Nenhuma ficha salva neste navegador.', true);
+    'hb-da-ficha': () => { irPara(); const fs = ctx.fichas(); if (!fs.length) return ctx.avisar('Nenhuma ficha salva neste navegador.', true);
       abrirModal('Trazer de qual ficha?', `<p class="apagado" style="margin-top:0">Copia para a coleção os rituais, armas, proteções, itens e habilidades que não são do catálogo. A ficha não muda.</p><div class="cartoes">${fs.map(f => `<button class="cartao" data-acao="hb-da-ficha-ver" data-id="${esc(f.id)}"><b>${esc(f.nome || 'Sem nome')}</b><small>NEX ${esc(f.nex)}%</small></button>`).join('')}</div>`); },
     'hb-da-ficha-ver': el => { const f = ctx.fichas().find(x => x.id === el.dataset.id); if (!f) return; busca++; achados = homebrewsDaFicha(f); erros = achados.length ? [] : ['Esta ficha só usa coisas do catálogo.'];
       abrirModal(`Próprios de ${f.nome || 'Agente'}`, '<div id="hb-cris-resultado"></div>', '', true); mostrar(); },

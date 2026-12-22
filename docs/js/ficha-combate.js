@@ -1,19 +1,19 @@
 // Aba COMBATE: armas, ataques e dano (normal, crítico, médio), itens amaldiçoados, PE gastos por habilidade.
 
-import { registrarMaldições, AMALDICOADOS, NOMES_AMALDICOADOS, PROTECAO_ELEMENTAL, passivoAmaldicoado } from './amaldicoados.js?v=0.56';
-import { origemAtiva, derivar, normalizar, temOpcional, usaPD, opcoesGasto } from './regras.js?v=0.56';
-import { sofrerDano, recuperar, marcarCondicao, textoTeste, media } from './combate.js?v=0.56';
-import { ATRIBUTOS, PERICIA, CLASSES, ORIGEM, PODER, ARMAS, PROTECOES, ITENS_CATALOGO, ITEM_INFO, CONDICOES, TIPOS_DANO, PODER_PARANORMAL, USAVEIS, MALDICOES_ARMA, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.56';
-import { esc, comSinal, sigilo, semAcento, inteiro, uid } from './util.js?v=0.56';
+import { registrarMaldições, AMALDICOADOS, NOMES_AMALDICOADOS, PROTECAO_ELEMENTAL, passivoAmaldicoado } from './amaldicoados.js?v=0.57';
+import { origemAtiva, derivar, normalizar, temOpcional, usaPD, opcoesGasto } from './regras.js?v=0.57';
+import { sofrerDano, recuperar, marcarCondicao, textoTeste, media } from './combate.js?v=0.57';
+import { ATRIBUTOS, PERICIA, CLASSES, ORIGEM, PODER, ARMAS, PROTECOES, ITENS_CATALOGO, ITEM_INFO, CONDICOES, TIPOS_DANO, PODER_PARANORMAL, USAVEIS, MALDICOES_ARMA, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.57';
+import { esc, comSinal, sigilo, semAcento, inteiro, uid } from './util.js?v=0.57';
 
 
-import { rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.56';
-import { botaoDiasMaldicao, botaoElementoMaldicao, botoesConjuracao, botoesUsosMaldicoes, cartoesMod, efeitoDoItem, estaEquipado } from './ficha-inventario.js?v=0.56';
-import { painelMecanica } from './ficha-mecanica.js?v=0.56';
-import { painelAcoes, painelEfeitos } from './ficha-agente.js?v=0.56';
-import { abaMacros } from './ficha-macros.js?v=0.56';
-import { DURA, cat, miniatura, campoImagem, consumirProximas, gastar, janelaEscolha, janelaGasto } from './ficha-base.js?v=0.56';
-import { acoesFicha } from './fichaUI.js?v=0.56';
+import { rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.57';
+import { botaoDiasMaldicao, botaoElementoMaldicao, botoesConjuracao, botoesUsosMaldicoes, cartoesMod, efeitoDoItem, estaEquipado } from './ficha-inventario.js?v=0.57';
+import { painelMecanica } from './ficha-mecanica.js?v=0.57';
+import { painelAcoes, painelEfeitos } from './ficha-agente.js?v=0.57';
+import { abaMacros } from './ficha-macros.js?v=0.57';
+import { DURA, cat, miniatura, campoImagem, consumirProximas, gastar, janelaEscolha, janelaGasto } from './ficha-base.js?v=0.57';
+import { acoesFicha } from './fichaUI.js?v=0.57';
 
 // ---------- Aba COMBATE ----------
 export function abaCombate(f, d, ui = {}) {
