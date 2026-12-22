@@ -1,11 +1,11 @@
-import { condicoesEfetivas } from './combate.js?v=0.65';
-import { comMecanica, doLivroHb, passivosMecanica, temQuando } from './mecanica.js?v=0.65';
-import { avisosNatureza, classeDaFicha, classeNova, herdaBase, limparClasse, limparHabilidade, limparPoder, nivelAlcancado, ocupaVaga, semNatureza } from './natureza.js?v=0.65';
-import { comModsProprias, modsDe } from './modificacao.js?v=0.65';
-import { OPCIONAIS_LIVRES } from './catalogo.js?v=0.65';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, nivelDoNex, CLASSES, ORIGEM, TRILHA, PODER, PODERES, VIRARAM_GERAIS, PATENTES, patenteDosPP, PROG_PATENTE, CIRCULOS, DESLOCAMENTO_BASE, EFEITO_CONDICAO, CRIACAO_ATRIBUTOS, PROTECOES, ALTERACOES_GERAIS, ALTERACOES_ELEMENTO, PODERES_PARANORMAIS, PODER_PARANORMAL, USAVEIS, TROCAS_PERICIA, MODIFICACAO, RITUAIS } from './catalogo.js?v=0.65';
-import { CAPACIDADE_ARMAS, MOD_ACESSORIOS, PASSIVOS_ITENS } from './catalogo.js?v=0.65';
-import { passivosDeItens, passivoAmaldicoado, AMALDICOADOS, CONJURACAO, ELEMENTOS_MALDICAO } from './amaldicoados.js?v=0.65';
+import { condicoesEfetivas } from './combate.js?v=0.67';
+import { comMecanica, doLivroHb, passivosMecanica, temQuando } from './mecanica.js?v=0.67';
+import { avisosNatureza, classeDaFicha, classeNova, herdaBase, limparClasse, limparHabilidade, limparPoder, nivelAlcancado, ocupaVaga, semNatureza } from './natureza.js?v=0.67';
+import { comModsProprias, modsDe } from './modificacao.js?v=0.67';
+import { OPCIONAIS_LIVRES } from './catalogo.js?v=0.67';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, nivelDoNex, CLASSES, ORIGEM, TRILHA, PODER, PODERES, VIRARAM_GERAIS, PATENTES, patenteDosPP, PROG_PATENTE, CIRCULOS, DESLOCAMENTO_BASE, EFEITO_CONDICAO, CRIACAO_ATRIBUTOS, PROTECOES, ALTERACOES_GERAIS, ALTERACOES_ELEMENTO, PODERES_PARANORMAIS, PODER_PARANORMAL, USAVEIS, TROCAS_PERICIA, MODIFICACAO, RITUAIS } from './catalogo.js?v=0.67';
+import { CAPACIDADE_ARMAS, MOD_ACESSORIOS, PASSIVOS_ITENS } from './catalogo.js?v=0.67';
+import { passivosDeItens, passivoAmaldicoado, AMALDICOADOS, CONJURACAO, ELEMENTOS_MALDICAO } from './amaldicoados.js?v=0.67';
 // ═══════════ aprendizado ═══════════
 export const RITUAIS_DE_TRILHA = {
   'canalizar-o-medo': 'conduite',
@@ -809,6 +809,7 @@ export function derivar(f, { armaUid, periciaAtaque, atributoDano, ritualExtra, 
   const elementosMestre = f.poderes.filter(p => p.id === 'mestre-em-elemento').map(p => semAcento(p.escolha));
   const prediletos = f.poderes.filter(p => p.id === 'ritual-predileto').map(p => semAcento(p.escolha));
   const eficientes = f.trilha === 'graduado' && trilhaLiberada(f, 13) ? 5 : 0;
+  const potente = temPoder('ritual-potente') ? at.int : 0, intenso = temPoder('ritual-intenso') ? at.pre : 0, bonusRituais = potente + intenso; // dano e cura: LR p. 107 e AS #01 p. 44
   const rituais = (ritualExtra ? [...f.rituais, ritualExtra] : f.rituais).map(r => {
     const elementos = r.elementos?.length ? r.elementos : [semAcento(r.elemento)], notas = [];
     let custo = CIRCULOS[r.circulo - 1].custo, dt = dtRitual + eficientes;
@@ -816,10 +817,9 @@ export function derivar(f, { armaUid, periciaAtaque, atributoDano, ritualExtra, 
     if (elementos.some(el => elementosEsp.includes(el))) { dt += 2; notas.push('Especialista em Elemento +2 DT'); }
     if (elementos.some(el => elementosMestre.includes(el))) { custo -= 1; notas.push('Mestre em Elemento −1'); }
     if (prediletos.includes(semAcento(r.nome))) { custo -= 1; notas.push('Ritual Predileto −1'); }
-    const bonusFormula = temPoder('ritual-potente') ? at.int : 0;
-    const formulaFinal = r.formula && bonusFormula ? r.formula + `+${bonusFormula}` : r.formula;
-    if (bonusFormula && (r.formula || Object.values(r.formulasAvancadas || {}).some(Boolean))) notas.push('Ritual Potente +Int');
-    return { ...r, custo: Math.max(1, custo), dt, formulaFinal, bonusFormula, notas };
+    const semDano = ['alterar-memoria', 'ouvir-os-sussurros', 'teletransporte'].includes(r.idCatalogo); // o dado é de dias, sim ou não e distância
+    if (!semDano && (r.formula || Object.values(r.formulasAvancadas || {}).some(Boolean))) { if (potente) notas.push('Ritual Potente +Int'); if (intenso) notas.push('Ritual Intenso +Pre'); }
+    return { ...r, custo: Math.max(1, custo), dt, bonusFormula: semDano ? 0 : bonusRituais, notas };
   });
 
   // --- quantos rituais pode conhecer ---
@@ -902,7 +902,7 @@ export function derivar(f, { armaUid, periciaAtaque, atributoDano, ritualExtra, 
     semAcoes: f.morto || ['inconsciente', 'atordoado', 'pasmo', 'fascinado', 'surpreendido', 'morrendo'].some(c => efeitosCondicao.has(c)),
     podeInvestir: !efeitosCondicao.has('imovel') && !efeitosCondicao.has('lento') && !efeitosCondicao.has('caido') && !temPeso(f, 'devagar'),
     custoCondicao: efeitosCondicao.has('alquebrado') ? 1 : 0, reflexosFalha: ['indefeso', 'inconsciente', 'paralisado'].some(c => efeitosCondicao.has(c)), manobraIdade: (pequeno ? -2 : 0) - (temPeso(f, 'definhamento') ? 5 : 0),
-    pendencias: pend, afinidade: f.afinidadeAtiva ? f.elementoAfinidade : '', transcenderLivres, limiteRituais, porGrau, nomesAtivos: f.efeitos.map(e => e.nome),
+    pendencias: pend, afinidade: f.afinidadeAtiva ? f.elementoAfinidade : '', transcenderLivres, limiteRituais, bonusRituais, porGrau, nomesAtivos: f.efeitos.map(e => e.nome),
     nivel: n, nivelEq: neq, textoNivel: textoNivel(f), nexAtual, alteracoesNex, nexSeparado: nexSeparado(f), progressaoNex: usaProgressaoNex(f), pd, pv, pe, san, pdMax, peRetido, atual, machucado, limitePE, limiteRitual,
     defesa, rd, desl, cargaMax, cargaUsada, sobrecarregado, itemMochila: itemMochila?.uid || '', temMochilaUtil, penalCarga, prof, pericias, PER, ataques, habilidades, trilha, trilhaHabs,
     poderesEscolhidos, expansao, forcaSaber, slotsPoder, slotsAtributo, slotsGrau, versatilidade, trilhaEm, transcenderes, limiteTranscender, transcenderSeparado, transcenderNexLivre, transcenderTrilhaLivre, pontosPossessao, possuido: tem('possuido'), limiteParanormais, paranormaisUsados, paranormalDaOrigem, porElemento, ativo, sangueFervente,

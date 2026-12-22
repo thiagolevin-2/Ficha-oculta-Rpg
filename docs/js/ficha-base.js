@@ -1,12 +1,12 @@
 // Peças comuns da ficha: textos dos livros, cartões de habilidade, janelas de escolha, gasto de PE e as ferramentas das ações.
 
-import { registrarMaldições, cobrarMaldição } from './amaldicoados.js?v=0.65';
-import { perfilRitual, temPeso, derivar, temOpcional } from './regras.js?v=0.65';
-import { sofrerDano, recuperar, rolar } from './combate.js?v=0.65';
-import { PERICIA, ELEMENTOS, USAVEIS } from './catalogo.js?v=0.65';
-import { esc, romano, semAcento, lerTextos } from './util.js?v=0.65';
-import { rolarTesteUI, abrirModal } from './rolagem.js?v=0.65';
-import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.65';
+import { registrarMaldições, cobrarMaldição } from './amaldicoados.js?v=0.67';
+import { perfilRitual, temPeso, derivar, temOpcional } from './regras.js?v=0.67';
+import { sofrerDano, recuperar, rolar } from './combate.js?v=0.67';
+import { PERICIA, ELEMENTOS, USAVEIS } from './catalogo.js?v=0.67';
+import { esc, romano, semAcento, lerTextos } from './util.js?v=0.67';
+import { rolarTesteUI, abrirModal } from './rolagem.js?v=0.67';
+import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.67';
 
 // ═══════════ ficha-estado ═══════════
 // Estado da tela da ficha que precisa ser lido e alterado por mais de um arquivo (abas, janelas e ações).
@@ -103,24 +103,23 @@ export function botoesDados(nome, texto) {
   }).join('');
 }
 // Dado de dano/cura de um ritual na forma escolhida (discente/verdadeira lidas do texto do ritual).
-export function formulaDaForma(r, cat, forma) {
-  const { nome, formula: base, formulaFinal: final } = r;
+// Ritual Potente (Int) e Ritual Intenso (Pre) somam no dano e na cura; os PV temporários do Consumir Manancial não são cura.
+export const comBonusRitual = (formula, r, cat, forma) => (formula && r?.bonusFormula && !(cat.id === 'consumir-manancial' && forma !== 'verdadeiro') ? `${formula}+${r.bonusFormula}` : formula);
+export const formulaDaForma = (r, cat, forma) => comBonusRitual(dadosDaForma(r, cat, forma), r, cat, forma);
+function dadosDaForma(r, cat, forma) {
+  const { nome, formula: base } = r;
   const escolhida = forma === 'basica' ? (base && (r.proprio || base !== (cat.dados || '')) ? base : '') : r.formulasAvancadas?.[forma];
-  if (escolhida) return escolhida + (r.bonusFormula ? `+${r.bonusFormula}` : '');
+  if (escolhida) return escolhida;
   if (nome === 'Capturar Momento' || (forma !== 'basica' && r.proprio && !cat[forma])) return '';
-  let f = final || base || '';
   const perfil = perfilRitual(cat.id, forma);
-  if (perfil?.formula) {
-    const extra = final && base && final.startsWith(base) ? final.slice(base.length) : '';
-    return perfil.formula + (perfil.cura ? '' : extra);
-  }
+  if (perfil?.formula) return perfil.formula;
   if (forma === 'discente' || forma === 'verdadeiro') {
     const txt = textoCompleto('rituais', nome) || textoOcr('rituais', nome)?.texto || '';
     const linha = (txt.match(new RegExp((forma === 'discente' ? 'Discente' : 'Verdadeiro') + '\\s*\\([^)]*\\):([^\\n]*)')) || [])[1] || '';
     const m = linha.match(/(?:dano|cura)[^.;]{0,40}?para\s+(\d+d\d+(?:\s*\+\s*\d+)?)/i);
-    if (m) { const extra = final && base && final.startsWith(base) ? final.slice(base.length) : ''; f = m[1].replace(/\s+/g, '') + extra; }
+    if (m) return m[1].replace(/\s+/g, '');
   }
-  return f;
+  return base || '';
 }
 // Maldições do Livro de Regras (p. 145–147), agrupadas por elemento, como caixinhas (contam como modificação: +1 categoria).
 // ---------- Imagem de arma, proteção, item, ritual e habilidade ----------

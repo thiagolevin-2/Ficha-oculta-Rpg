@@ -1,15 +1,15 @@
 // Abas HABILIDADES e PODERES: classe, trilha, origem, Versatilidade, afinidade, Transcender e poderes paranormais.
 
-import { classeDaFicha, daClasse, habilidadeVale, herdaBase, ocupaVaga, textoNatureza } from './natureza.js?v=0.65';
-import { botoesMecanica } from './ficha-mecanica.js?v=0.65';
-import { colocarNaFicha, noLivro, opcoesDoLivro } from './homebrew.js?v=0.65';
-import { viaPoder, circuloDeAprender, origemAtiva, aumentoPermitido, derivar, normalizar, poderesParaFicha, cumpreRequisito, ehSobrevivente, temOpcional, poderesDeOutrasClasses } from './regras.js?v=0.65';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, CLASSES, ORIGEM, TRILHAS, TRILHA, PODER, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, ORIGENS, TREINAMENTO_ESPECIAL } from './catalogo.js?v=0.65';
-import { esc, sigilo, semAcento, uid } from './util.js?v=0.65';
-import { estado } from './ficha-base.js?v=0.65';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.65';
-import { ELEM, campoImagem, ELEMENTOS_OPCOES, alfa, botaoUsar, botoesDados, fonteTag, hab, janelaEscolha, janelaMultipla, textoCompleto } from './ficha-base.js?v=0.65';
-import { acoesFicha } from './fichaUI.js?v=0.65';
+import { classeDaFicha, daClasse, habilidadeVale, herdaBase, ocupaVaga, textoNatureza } from './natureza.js?v=0.67';
+import { botoesMecanica } from './ficha-mecanica.js?v=0.67';
+import { colocarNaFicha, noLivro, opcoesDoLivro } from './homebrew.js?v=0.67';
+import { viaPoder, circuloDeAprender, origemAtiva, aumentoPermitido, derivar, normalizar, poderesParaFicha, cumpreRequisito, ehSobrevivente, temOpcional, poderesDeOutrasClasses } from './regras.js?v=0.67';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, CLASSES, ORIGEM, TRILHAS, TRILHA, PODER, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, ORIGENS, TREINAMENTO_ESPECIAL } from './catalogo.js?v=0.67';
+import { esc, sigilo, semAcento, uid } from './util.js?v=0.67';
+import { estado } from './ficha-base.js?v=0.67';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.67';
+import { ELEM, campoImagem, ELEMENTOS_OPCOES, alfa, botaoUsar, botoesDados, fonteTag, hab, janelaEscolha, janelaMultipla, textoCompleto } from './ficha-base.js?v=0.67';
+import { acoesFicha } from './fichaUI.js?v=0.67';
 
 // ---------- Versatilidade (NEX 50%): quadro com o que foi escolhido ----------
 export function versatilidadeEscolhida(f, d) {

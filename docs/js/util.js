@@ -65,7 +65,7 @@ export function escolherArquivo(aceita) {
   });
 }
 // Reduz uma imagem (retratos) para caber no localStorage
-export function reduzirImagem(arquivo, lado = 360, qualidade = 0.82) {
+export function reduzirImagem(arquivo, lado = 360, qualidade = 0.82, tipo = 'image/jpeg') { // webp guarda o fundo transparente
   return new Promise((ok, erro) => {
     if (!arquivo || !/^image\/(png|jpeg|webp)$/.test(arquivo.type)) return erro(new Error('Use uma imagem PNG, JPG ou WEBP.'));
     const img = new Image(); const url = URL.createObjectURL(arquivo);
@@ -73,7 +73,7 @@ export function reduzirImagem(arquivo, lado = 360, qualidade = 0.82) {
       const k = Math.min(1, lado / Math.max(img.width, img.height));
       const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
-      ok(c.toDataURL('image/jpeg', qualidade));
+      ok(c.toDataURL(tipo, qualidade));
     };
     img.onerror = () => { URL.revokeObjectURL(url); erro(new Error('Não consegui abrir a imagem.')); };
     img.src = url;
@@ -108,4 +108,4 @@ export const sistemaReduzMovimento = () => typeof matchMedia === 'function' && m
 
 // dados/textos.json: rituais, habilidades, origens, suplementos e as páginas do SaH. Baixa uma vez só; se falhar, a próxima chamada tenta de novo.
 let textos;
-export const lerTextos = () => (textos ||= fetch('dados/textos.json?v=0.65', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(e => { console.warn('Textos não disponíveis', e); textos = undefined; return {}; }));
+export const lerTextos = () => (textos ||= fetch('dados/textos.json?v=0.67', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(e => { console.warn('Textos não disponíveis', e); textos = undefined; return {}; }));

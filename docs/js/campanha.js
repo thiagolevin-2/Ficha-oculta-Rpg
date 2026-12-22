@@ -1,10 +1,11 @@
 // campanha.js — Minhas campanhas: cartões, trocar de campanha, jogadores, sessões, lixeira, exportar e importar.
 // A campanha ABERTA é a própria Área do Mestre (mestre.campanha diz qual é). As fechadas ficam guardadas à parte.
 // O Livro de homebrews é um só: não troca com a campanha.
-import { esc, uid, avisar, baixarArquivo, escolherArquivo, reduzirImagem } from './util.js?v=0.65';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.65';
-import { cartoesCru, lerCartoes, salvarCartoes, lerFechada, temFechada, trocarMestre, copiaDeAntes, lerCopiaDeAntes, apagarCopiaDeAntes, lerCopia, salvarCopia } from './armazenamento.js?v=0.65';
-import { codigoGuardadoDoMestre, fecharMesa, imagemValida, linkConvite, mesa, normalizarCodigo, resumoRecebido, rolagemRecebida } from './mesa.js?v=0.65';
+import { esc, uid, avisar, baixarArquivo, escolherArquivo, reduzirImagem } from './util.js?v=0.67';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.67';
+import { imagensDoMapa } from './cenario.js?v=0.67';
+import { cartoesCru, lerCartoes, salvarCartoes, lerFechada, temFechada, trocarMestre, copiaDeAntes, lerCopiaDeAntes, apagarCopiaDeAntes, lerCopia, salvarCopia, lerImagens, guardarImagens, novaImagemId } from './armazenamento.js?v=0.67';
+import { codigoGuardadoDoMestre, fecharMesa, imagemDeMapa, imagemValida, linkConvite, mesa, normalizarCodigo, resumoRecebido, rolagemRecebida } from './mesa.js?v=0.67';
 
 const DIA = 86_400_000, LIMITE = 50, TIPO = 'fichaoculta-campanha';
 const ROLAGENS_SESSAO = 150, SESSOES_COM_ROLAGENS = 20; // o navegador guarda cerca de 5 MB: sessão antiga fica com o resumo e os totais
@@ -28,7 +29,7 @@ export const camposDaCampanha = m => ({
 });
 
 // ---------- cartões ----------
-const contar = m => ({ sessoes: lista(m?.sessoes).length, jogadores: lista(m?.jogadores).length, ameacas: lista(m?.ameacas).length, npcs: lista(m?.npcs).length, encontros: lista(m?.encontros).length, casos: lista(m?.casos).length });
+const contar = m => ({ sessoes: lista(m?.sessoes).length, jogadores: lista(m?.jogadores).length, ameacas: lista(m?.ameacas).length, npcs: lista(m?.npcs).length, encontros: lista(m?.encontros).length, mapas: lista(m?.mapas).length, casos: lista(m?.casos).length });
 const cartao = c => ({ id: txt(c?.id, 60) || uid(), nome: txt(c?.nome, 80).trim() || 'Campanha sem nome', sinopse: txt(c?.sinopse, 600), capa: imagemValida(c?.capa), codigo: normalizarCodigo(c?.codigo),
   criada: n0(c?.criada) || Date.now(), ultima: n0(c?.ultima), arquivada: c?.arquivada === true, apagada: n0(c?.apagada), conta: Object.fromEntries(Object.entries(contar()).map(([k]) => [k, n0(c?.conta?.[k])])) });
 let lido = null, guardados = []; // a tela redesenha muito e a lista tem as capas: só relê quando o texto muda
@@ -81,7 +82,7 @@ export const botaoSessao = () => { const s = dep.pegar().sessao; return s ? `<bu
 
 // ---------- telas ----------
 const capa = c => (c.capa ? `<img class="campanha-capa" src="${esc(c.capa)}" alt="">` : `<div class="campanha-capa sem-capa" aria-hidden="true">${esc([...c.nome][0].toUpperCase())}</div>`);
-const resumoConta = k => [[k.sessoes, 'sessão', 'sessões'], [k.jogadores, 'jogador', 'jogadores'], [k.ameacas, 'ameaça', 'ameaças'], [k.npcs, 'NPC', 'NPCs'], [k.encontros, 'encontro', 'encontros'], [k.casos, 'caso', 'casos']].filter(([n]) => n).map(x => qtd(...x)).join(' · ') || 'Ainda vazia';
+const resumoConta = k => [[k.sessoes, 'sessão', 'sessões'], [k.jogadores, 'jogador', 'jogadores'], [k.ameacas, 'ameaça', 'ameaças'], [k.npcs, 'NPC', 'NPCs'], [k.encontros, 'encontro', 'encontros'], [k.mapas, 'mapa', 'mapas'], [k.casos, 'caso', 'casos']].filter(([n]) => n).map(x => qtd(...x)).join(' · ') || 'Ainda vazia';
 function cartaoCampanha(c) {
   const m = dep.pegar(), aberta = c.id === m.campanha, b = (acao, nome, classe = '') => `<button class="btn pequeno ${classe}" data-acao="${acao}" data-id="${esc(c.id)}">${nome}</button>`;
   return `<article class="painel campanha${aberta ? ' aberta' : ''}">${capa(c)}<div class="titulo-secao"><h2>${esc(c.nome)}</h2>${aberta ? '<span class="etiqueta">● aberta</span>' : ''}</div>
@@ -92,7 +93,7 @@ export function telaCampanhas() {
   garantirCampanha(); const l = cartoes(), ativa = dep.pegar().campanha, vivas = l.filter(c => !c.apagada).sort((a, b) => (b.id === ativa) - (a.id === ativa) || Math.max(b.ultima, b.criada) - Math.max(a.ultima, a.criada));
   const arquivadas = vivas.filter(c => c.arquivada && c.id !== ativa), lixo = l.filter(c => c.apagada), antes = lerCopiaDeAntes(), dobra = (k, nome, corpo) => `<details class="painel" data-guardar-aberto="${k}" style="margin-top:14px"><summary>${nome}</summary>${corpo}</details>`;
   return `<div class="pagina pagina-campanhas"><div class="titulo-secao"><h1 class="faixa sangue">Minhas campanhas</h1><div class="linha"><button class="btn sangue" data-acao="cp-nova">+ Nova campanha</button><button class="btn" data-acao="cp-importar">Importar</button><a class="btn fantasma" href="#/mestre">Voltar</a></div></div>
-    <p class="apagado">Cada campanha tem as próprias ameaças, NPCs, encontros, casos, notas, cenas, combate, jogadores e link. O Livro de homebrews é um só para todas. Tudo fica neste navegador: para levar a outro aparelho, exporte.</p>
+    <p class="apagado">Cada campanha tem as próprias ameaças, NPCs, encontros, mapas, casos, notas, cenas, combate, jogadores e link. O Livro de homebrews é um só para todas. Tudo fica neste navegador: para levar a outro aparelho, exporte.</p>
     <div class="campanhas">${vivas.filter(c => !arquivadas.includes(c)).map(cartaoCampanha).join('')}</div>
     ${arquivadas.length ? dobra('cp-arquivadas', `Arquivadas (${arquivadas.length})`, `<div class="campanhas">${arquivadas.map(cartaoCampanha).join('')}</div>`) : ''}
     ${lixo.length ? dobra('cp-lixeira', `Lixeira (${lixo.length})`, `<p class="apagado">Cada campanha excluída fica aqui por 30 dias.</p>${lixo.map(c => `<div class="hab linha"><span style="flex:1"><b>${esc(c.nome)}</b> <small class="apagado">excluída em ${data(c.apagada)} · ${resumoConta(c.conta)}</small></span><button class="btn pequeno" data-acao="cp-restaurar" data-id="${esc(c.id)}">Restaurar</button><button class="btn pequeno perigo" data-acao="cp-de-vez" data-id="${esc(c.id)}">Apagar de vez</button></div>`).join('')}`) : ''}
@@ -133,7 +134,7 @@ let chegou = null; // campanha lida de um arquivo, esperando o "Importar"
 export function abrirArquivoCampanha(j) {
   if (![TIPO, 'fichaoculta-mestre'].includes(j?.tipo) || !j.mestre || typeof j.mestre !== 'object') return false;
   const material = dep.normalizar(j.mestre), tem = new Set(dep.pegar().homebrews.map(h => h.id)), novos = material.homebrews.filter(h => !tem.has(h.id));
-  chegou = { material, novos, cartao: cartao({ nome: 'Campanha importada', ...j.campanha, id: '', apagada: 0, arquivada: false }) };
+  chegou = { material, novos, imagens: j.imagens && typeof j.imagens === 'object' ? j.imagens : {}, cartao: cartao({ nome: 'Campanha importada', ...j.campanha, id: '', apagada: 0, arquivada: false }) };
   abrirModal('Importar campanha', `<p style="margin-top:0"><b>${esc(chegou.cartao.nome)}</b><br>${resumoConta(contar(material))}</p>${novos.length ? `<label class="check"><input type="checkbox" id="cp-hbs" checked><span>Trazer também ${qtd(novos.length, 'homebrew que não está', 'homebrews que não estão')} no seu livro</span></label>` : ''}<p class="apagado">Ela entra como uma campanha nova. Nada do que está aqui é trocado.</p>`, rodape('cp-importar-ok', 'Importar'));
   return true;
 }
@@ -180,9 +181,9 @@ export function acoesCampanha(ctx, att) {
     },
     'cp-restaurar': el => { const c = achar(el); if (c) guardada(mudarCartao(c.id, { apagada: 0 }), `${c.nome} voltou para a lista.`); },
     'cp-de-vez': el => { const c = achar(el); if (c?.apagada && confirm(`Apagar "${c.nome}" de vez? Não dá para desfazer.`)) guardada(apagarDeVez([c.id]), 'Campanha apagada.'); },
-    'cp-exportar': el => {
-      const c = achar(el), m = c && materialDe(c.id); if (!m) return;
-      baixarArquivo(`campanha-${c.nome.normalize('NFD').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'sem-nome'}.json`, JSON.stringify({ tipo: TIPO, versao: 1, em: Date.now(), campanha: { nome: c.nome, sinopse: c.sinopse, capa: c.capa, codigo: c.codigo, criada: c.criada, ultima: c.ultima }, mestre: { ...m, homebrews: dep.pegar().homebrews } }));
+    'cp-exportar': async el => {
+      const c = achar(el), m = c && materialDe(c.id); if (!m) return; let imagens; try { imagens = await lerImagens(m.mapas.flatMap(imagensDoMapa)); } catch { imagens = {}; ctx.avisar('Não consegui ler as imagens dos mapas: o arquivo vai sem elas.', true); }
+      baixarArquivo(`campanha-${c.nome.normalize('NFD').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'sem-nome'}.json`, JSON.stringify({ tipo: TIPO, versao: 1, em: Date.now(), campanha: { nome: c.nome, sinopse: c.sinopse, capa: c.capa, codigo: c.codigo, criada: c.criada, ultima: c.ultima }, mestre: { ...m, homebrews: dep.pegar().homebrews }, imagens }));
       ctx.avisar('Campanha salva na pasta de downloads, com o seu Livro de homebrews.');
     },
     'cp-importar': async () => {
@@ -190,12 +191,15 @@ export function acoesCampanha(ctx, att) {
       try { j = JSON.parse(await arq.text()); } catch {}
       if (!ctx.abrirBackup(j) && !abrirArquivoCampanha(j)) ctx.avisar('Esse arquivo não é uma campanha exportada.', true);
     },
-    'cp-importar-ok': () => {
-      if (!chegou || !cabe()) return; if (!dep.emDia()) return ctx.render(); garantirCampanha(); const l = cartoes(), { novos, cartao: c } = chegou, { homebrews: _, ...material } = chegou.material, m = dep.pegar(), livro = document.getElementById('cp-hbs')?.checked ? [...m.homebrews, ...novos].slice(0, 500) : m.homebrews;
+    'cp-importar-ok': async () => {
+      if (!chegou || !cabe()) return; const lote = chegou, imgs = {}; chegou = null; // um clique só: as imagens dos mapas entram antes, com id novo
+      for (const x of lote.material.mapas.flatMap(m => [m, ...m.soltas])) { const v = Object.hasOwn(lote.imagens, x.img) && imagemDeMapa(lote.imagens[x.img]); if (v) { x.img = novaImagemId(); imgs[x.img] = v; } }
+      try { if (Object.keys(imgs).length) await guardarImagens(imgs); } catch { fecharModal(); return ctx.avisar('Não coube neste navegador. Nada foi importado.', true); }
+      if (!dep.emDia()) return ctx.render(); garantirCampanha(); const l = cartoes(), { novos, cartao: c } = lote, { homebrews: _, ...material } = lote.material, m = dep.pegar(), livro = document.getElementById('cp-hbs')?.checked ? [...m.homebrews, ...novos].slice(0, 500) : m.homebrews;
       if (l.some(x => x.codigo && x.codigo === c.codigo)) c.codigo = ''; // o link fixo continua com quem já o usa neste navegador
       c.conta = contar(material); const novo = { ...m, homebrews: livro };
-      if (!trocarMestre({ mestre: novo, cartoes: [...l, c], fechadas: { [c.id]: { ...material, campanha: c.id } } })) return ctx.avisar('Não coube neste navegador. Nada foi importado.', true);
-      chegou = null; dep.trocar(novo); fecharModal(); if (location.hash === '#/mestre/campanhas') ctx.render(); else location.hash = '#/mestre/campanhas'; ctx.avisar(`${c.nome} importada. Clique em Abrir para usar.`);
+      if (!trocarMestre({ mestre: novo, cartoes: [...l, c], fechadas: { [c.id]: { ...material, campanha: c.id } } })) return fecharModal(), ctx.avisar('Não coube neste navegador. Nada foi importado.', true);
+      dep.trocar(novo); fecharModal(); if (location.hash === '#/mestre/campanhas') ctx.render(); else location.hash = '#/mestre/campanhas'; ctx.avisar(`${c.nome} importada. Clique em Abrir para usar.`);
     },
     'cp-antes': () => { const a = lerCopiaDeAntes(); if (a) baixarArquivo('mestre-antes-das-campanhas.json', JSON.stringify({ tipo: 'fichaoculta-mestre', versao: 1, mestre: a.mestre })); },
     'cp-antes-apagar': () => { if (confirm('Apagar a cópia de antes das campanhas?')) { apagarCopiaDeAntes(); ctx.render(); } },

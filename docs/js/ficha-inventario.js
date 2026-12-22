@@ -1,21 +1,21 @@
 // Aba INVENTÁRIO: itens, proteções, modificações e maldições, componentes e acessórios.
-import { temPassivo, textoMecanica } from './mecanica.js?v=0.65';
-import { botoesMecanica } from './ficha-mecanica.js?v=0.65';
-import { carregarModelosItens, salvarModelosItens } from './armazenamento.js?v=0.65';
-import { registrarMaldições, AMALDICOADOS, CONJURACAO, PROTECAO_ELEMENTAL, ELEMENTOS_MALDICAO, passivoAmaldicoado } from './amaldicoados.js?v=0.65';
-import { derivar, normalizar, ehSobrevivente, temOpcional, TIPOS_EFEITO_ITEM, quantidadeMaldicoes, categoriaEquipamento } from './regras.js?v=0.65';
-import { sofrerDano } from './combate.js?v=0.65';
-import { ATRIBUTOS, PERICIAS, PERICIA, CIRCULOS, ITENS_CATALOGO, ITEM_INFO, PATENTES, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, MODIFICACOES, MODIFICACAO } from './catalogo.js?v=0.65';
-import { modificacoesDoLivro, textoModificacao, trocarModificacao } from './homebrew.js?v=0.65';
-import { modsDe, serveEm } from './modificacao.js?v=0.65';
-import { MOD_ACESSORIOS, moverPacoteParaReserva, PASSIVOS_ITENS } from './catalogo.js?v=0.65';
-import { esc, comSinal, romano, sigilo, semAcento, uid } from './util.js?v=0.65';
+import { temPassivo, textoMecanica } from './mecanica.js?v=0.67';
+import { botoesMecanica } from './ficha-mecanica.js?v=0.67';
+import { carregarModelosItens, salvarModelosItens } from './armazenamento.js?v=0.67';
+import { registrarMaldições, AMALDICOADOS, CONJURACAO, PROTECAO_ELEMENTAL, ELEMENTOS_MALDICAO, passivoAmaldicoado } from './amaldicoados.js?v=0.67';
+import { derivar, normalizar, ehSobrevivente, temOpcional, TIPOS_EFEITO_ITEM, quantidadeMaldicoes, categoriaEquipamento } from './regras.js?v=0.67';
+import { sofrerDano } from './combate.js?v=0.67';
+import { ATRIBUTOS, PERICIAS, PERICIA, CIRCULOS, ITENS_CATALOGO, ITEM_INFO, PATENTES, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, MODIFICACOES, MODIFICACAO } from './catalogo.js?v=0.67';
+import { modificacoesDoLivro, textoModificacao, trocarModificacao } from './homebrew.js?v=0.67';
+import { modsDe, serveEm } from './modificacao.js?v=0.67';
+import { MOD_ACESSORIOS, moverPacoteParaReserva, PASSIVOS_ITENS } from './catalogo.js?v=0.67';
+import { esc, comSinal, romano, sigilo, semAcento, uid } from './util.js?v=0.67';
 
 
-import { rolarTesteUI, abrirModal, fecharModal } from './rolagem.js?v=0.65';
-import { NOME_EL, descreverPassivo } from './ficha-combate.js?v=0.65';
-import { ELEM, alfa, cat, miniatura, campoImagem, fonteTag, janelaEscolha } from './ficha-base.js?v=0.65';
-import { acoesFicha } from './fichaUI.js?v=0.65';
+import { rolarTesteUI, abrirModal, fecharModal } from './rolagem.js?v=0.67';
+import { NOME_EL, descreverPassivo } from './ficha-combate.js?v=0.67';
+import { ELEM, alfa, cat, miniatura, campoImagem, fonteTag, janelaEscolha } from './ficha-base.js?v=0.67';
+import { acoesFicha } from './fichaUI.js?v=0.67';
 
 // ---------- Modificar e Amaldiçoar (cartões que abrem janelas; a ficha recalcula categoria, espaços e carga) ----------
 export const MALDICOES_ACESSORIO = Object.keys(AMALDICOADOS).filter(n => n.startsWith('Acessório amaldiçoado: '));

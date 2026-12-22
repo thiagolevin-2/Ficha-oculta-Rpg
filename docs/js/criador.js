@@ -1,10 +1,10 @@
-import { OPCIONAIS_LIVRES, ORIGEM, PERICIA, MODOS, OPCIONAIS, ATRIBUTOS, CRIACAO_ATRIBUTOS, CLASSES, ORIGENS, PERICIAS, NEX, TREINAMENTO_ESPECIAL } from './catalogo.js?v=0.65';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.65';
-import { esc, semAcento, sigilo, imagemOpcional, inteiro, lerTextos } from './util.js?v=0.65';
-import { classeDaFicha, classeNova, limparClasse } from './natureza.js?v=0.65';
-import { noLivro, paraFicha } from './homebrew.js?v=0.65';
-import { simboloDaRoda } from './simbolos.js?v=0.65';
-import { novaFicha, normalizar, derivar, faixaEtaria, PESOS_IDADE, tetoEtario } from './regras.js?v=0.65';
+import { OPCIONAIS_LIVRES, ORIGEM, PERICIA, MODOS, OPCIONAIS, ATRIBUTOS, CRIACAO_ATRIBUTOS, CLASSES, ORIGENS, PERICIAS, NEX, TREINAMENTO_ESPECIAL } from './catalogo.js?v=0.67';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.67';
+import { esc, semAcento, sigilo, imagemOpcional, inteiro, lerTextos } from './util.js?v=0.67';
+import { classeDaFicha, classeNova, limparClasse } from './natureza.js?v=0.67';
+import { noLivro, paraFicha } from './homebrew.js?v=0.67';
+import { simboloDaRoda } from './simbolos.js?v=0.67';
+import { novaFicha, normalizar, derivar, faixaEtaria, PESOS_IDADE, tetoEtario } from './regras.js?v=0.67';
 // ═══════════ origens-ui ═══════════
 const carregarOrigens = async () => (await lerTextos()).origens || {};
 

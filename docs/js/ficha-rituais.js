@@ -1,15 +1,15 @@
 // Aba RITUAIS: grimório, prévia, cartões e a janela de conjurar (conjuração complexa, reter, ritual desconhecido) em etapas.
 
-import { perfilRitual, podeResolverRitual, problemaAoAprender, derivar, normalizar, temOpcional, opcoesGasto } from './regras.js?v=0.65';
-import { sofrerDano, recuperar, manterSustentado, marcarCondicao, adicionarMarcador, pararSustentado, rolar, analisar } from './combate.js?v=0.65';
-import { ATRIBUTOS, ELEMENTOS, CIRCULOS, CONDICOES, RITUAIS } from './catalogo.js?v=0.65';
-import { esc, sigilo, semAcento, inteiro, uid, botaoAbrir, recolhida } from './util.js?v=0.65';
-import { botoesMecanica } from './ficha-mecanica.js?v=0.65';
-import { estado } from './ficha-base.js?v=0.65';
-import { rolarTesteUI, rolarDanoUI, oferecerEfeitoRitual, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.65';
-import { ELEM, miniatura, campoImagem, abrirPaginaSah, alvoDeFicha, blocoOcr, fonteTag, formulaDaForma, gastar, janelaEscolha, nomesElementos, opcoesAlvos, textoCompleto, textoOcr } from './ficha-base.js?v=0.65';
-import { estaEquipado, temConjuracao } from './ficha-inventario.js?v=0.65';
-import { acoesFicha } from './fichaUI.js?v=0.65';
+import { perfilRitual, podeResolverRitual, problemaAoAprender, derivar, normalizar, temOpcional, opcoesGasto } from './regras.js?v=0.67';
+import { sofrerDano, recuperar, manterSustentado, marcarCondicao, adicionarMarcador, pararSustentado, rolar, analisar } from './combate.js?v=0.67';
+import { ATRIBUTOS, ELEMENTOS, CIRCULOS, CONDICOES, RITUAIS } from './catalogo.js?v=0.67';
+import { esc, sigilo, semAcento, inteiro, uid, botaoAbrir, recolhida } from './util.js?v=0.67';
+import { botoesMecanica } from './ficha-mecanica.js?v=0.67';
+import { estado } from './ficha-base.js?v=0.67';
+import { rolarTesteUI, rolarDanoUI, oferecerEfeitoRitual, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.67';
+import { ELEM, miniatura, campoImagem, abrirPaginaSah, alvoDeFicha, blocoOcr, fonteTag, comBonusRitual, formulaDaForma, gastar, janelaEscolha, nomesElementos, opcoesAlvos, textoCompleto, textoOcr } from './ficha-base.js?v=0.67';
+import { estaEquipado, temConjuracao } from './ficha-inventario.js?v=0.67';
+import { acoesFicha } from './fichaUI.js?v=0.67';
 
 // ═══════════ rituais-regras ═══════════
 // Regras de RITUAIS que não dependem da tela: requisitos das formas, versões e modos (dano e resistência),
@@ -291,7 +291,7 @@ export function cartaoRitual(f, d, r, i) {
   const campo = (c, rot) => `<label class="campo"><span>${rot}</span><input data-campo="rituais.${i}.${c}" id="rit-${i}-${c}" value="${esc(r[c])}" placeholder="${exemplo[c] || ''}"></label>`;
   const forma = (fo, nome) => fo ? `<span class="etiqueta">${nome} +${fo.custo} ${k}${fo.circulo ? ` · ${fo.circulo}º` : ''}${fo.afinidade ? ' · afinidade' : ''}${!fo.circulo && !fo.afinidade ? ' · sem requisito' : ''}</span>` : '';
   const especial = cat.id === 'capturar-momento'
-    ? '<button class="btn pequeno" data-acao="capturar-explodir" data-forma="discente">Explodir símbolo discente · 4d8</button><button class="btn pequeno" data-acao="capturar-explodir" data-forma="verdadeiro">Explodir símbolo verdadeiro · 8d8</button>'
+    ? `<button class="btn pequeno" data-acao="capturar-explodir" data-forma="discente">Explodir símbolo discente · ${comBonusRitual('4d8', calc, cat)}</button><button class="btn pequeno" data-acao="capturar-explodir" data-forma="verdadeiro">Explodir símbolo verdadeiro · ${comBonusRitual('8d8', calc, cat)}</button>`
     : cat.id === 'presenca-do-medo' ? '<button class="btn pequeno" data-acao="presenca-dano">Rolar os dois danos da área</button>' : '';
   const formula = especial ? '' : formulaDaForma(calc, cat, 'basica');
   const texto = textoCompleto('rituais', r.nome);
@@ -576,8 +576,7 @@ export function lerConjuracao(ctx, el, h) {
   const modo = document.querySelector('[name="conj-modo"]:checked:not(:disabled)')?.value || '';
   const versao = versaoEscolhida(r0, catR, formaId, modo, fo => formulaDaForma(r0, catR, fo));
   const temTabela = !!VERSOES_RITUAL[catR.id];
-  const extraFormula = r.formulaFinal && r.formula && r.formulaFinal.startsWith(r.formula) ? r.formulaFinal.slice(r.formula.length) : '';
-  const formulaBase = temTabela && !r.proprio && versao.formula ? versao.formula + extraFormula : temTabela && modo && !versao.dano.length ? '' : formulaDaForma(r, catR, formaId);
+  const formulaBase = temTabela && !r.proprio && versao.formula ? comBonusRitual(versao.formula, r, catR, formaId) : temTabela && modo && !versao.dano.length ? '' : formulaDaForma(r, catR, formaId);
   // valida os efeitos elementais na combinação final, antes de gastar PE e rolar Ocultismo
   for (const [el, ef] of efs) {
     const motivo = motivoEfeito(el, ef, versao);
@@ -866,15 +865,16 @@ export function acoesRituais(ctx, h) {
     },
         'rolar-efeito': el => { rolarDanoUI({ titulo: `${el.dataset.nome} · ${el.dataset.formula}`, quem: quem(), formula: el.dataset.formula, rotulo: el.dataset.rotulo || 'DADOS' }); },
         'presenca-dano': async () => {
-      await rolarDanoUI({ titulo: 'Presença do Medo · dano mental', quem: quem(), formula: '5d8', rotulo: 'DANO' });
-      await rolarDanoUI({ titulo: 'Presença do Medo · dano de Medo', quem: quem(), formula: '5d8', rotulo: 'DANO' });
+      const formula = comBonusRitual('5d8', { bonusFormula: derivar(f()).bonusRituais }, {});
+      await rolarDanoUI({ titulo: 'Presença do Medo · dano mental', quem: quem(), formula, rotulo: 'DANO' });
+      await rolarDanoUI({ titulo: 'Presença do Medo · dano de Medo', quem: quem(), formula, rotulo: 'DANO' });
       ctx.avisar('Vontade reduz os dois danos à metade. Repita no início do turno dos alvos que estiverem na área.');
     },
         'rolar-ritual-previa': el => { const r = RITUAIS.find(x => x.id === el.dataset.id); if (r?.dados) rolarDanoUI({ titulo: `${r.nome} (prévia)`, quem: quem(), formula: r.dados, rotulo: r.tipoDados === 'cura' ? 'CURA' : 'DANO' }); },
         'capturar-explodir': el => {
       if (!f().rituais.some(r => r.idCatalogo === 'capturar-momento')) return;
       if (el.dataset.forma === 'verdadeiro' && derivar(f()).circuloMax < 3) return ctx.avisar('A forma verdadeira exige 3º círculo.', true);
-      const formula = el.dataset.forma === 'verdadeiro' ? '8d8' : '4d8';
+      const formula = comBonusRitual(el.dataset.forma === 'verdadeiro' ? '8d8' : '4d8', { bonusFormula: derivar(f()).bonusRituais }, {});
       return rolarDanoUI({ titulo: 'Capturar Momento · explosão de Morte (Fortitude reduz à metade)', quem: quem(), formula, rotulo: 'DANO' });
     },
         'rolar-ritual': el => {

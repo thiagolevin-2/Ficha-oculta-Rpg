@@ -1,7 +1,7 @@
 // armazenamento.js — salva tudo no navegador (localStorage). Sem servidor, sem login.
 // Chaves: fichaoculta-fichas (agentes), fichaoculta-mestre (Área do Mestre: a campanha aberta), fichaoculta-campanhas (cartões), fichaoculta-campanha-<id> (fechadas), fichaoculta-tema, fichaoculta-rolagens.
 // Várias abas: cada uma lembra o último texto que leu ou gravou; se o do navegador for outro, outra aba mexeu.
-import { normalizar } from './regras.js?v=0.65';
+import { normalizar } from './regras.js?v=0.67';
 const CHAVE_FICHAS = 'fichaoculta-fichas';
 const ler = (k, padrao) => { try { const v = localStorage.getItem(k); return v == null ? padrao : JSON.parse(v); } catch { return padrao; } };
 const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { console.warn('Não consegui salvar', e); return false; } };
@@ -89,4 +89,24 @@ export const carregarRolagens = () => { const r = ler('fichaoculta-rolagens', []
 export const salvarRolagens = r => gravar('fichaoculta-rolagens', r.slice(0, 60));
 export function espacoUsado() {
   try { let t = 0; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('fichaoculta-')) t += (localStorage.getItem(k) || '').length; } return t; } catch { return 0; }
+}
+
+// ---------- imagens dos mapas: espaço à parte (IndexedDB), bem maior que o das fichas ----------
+// O material da campanha guarda só o id da imagem. O id começa com a hora em que ela entrou (base 36).
+export const novaImagemId = () => `${Date.now().toString(36)}-${crypto.randomUUID?.() || Math.random().toString(36).slice(2)}`;
+let banco = null;
+const abrirBanco = () => (banco ||= new Promise((ok, erro) => {
+  const r = indexedDB.open('fichaoculta-mapas', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('imagens'); r.onsuccess = () => ok(r.result); r.onerror = () => { banco = null; erro(r.error); };
+}));
+const noBanco = async (modo, fn) => { const b = await abrirBanco(); return new Promise((ok, erro) => { const t = b.transaction('imagens', modo), r = fn(t.objectStore('imagens')); t.oncomplete = () => ok(r?.result); t.onerror = t.onabort = () => erro(t.error); }); };
+export const guardarImagens = imgs => noBanco('readwrite', l => { for (const id in imgs) l.put(imgs[id], id); }); // ou entram todas, ou nenhuma
+export const lerImagem = id => noBanco('readonly', l => l.get(id)).then(v => v || '');
+export async function lerImagens(ids) { const r = {}; for (const id of new Set(ids)) { const v = await lerImagem(id); if (v) r[id] = v; } return r; }
+// Apaga as que nenhuma campanha usa mais, um dia depois de entrarem (outra aba pode estar criando o mapa agora)
+export async function limparImagens() {
+  let uso = ''; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k === 'fichaoculta-mestre' || k.startsWith('fichaoculta-campanha-')) uso += localStorage.getItem(k); }
+  const sobras = (await noBanco('readonly', l => l.getAllKeys())).filter(id => !uso.includes(id) && !(Date.now() - parseInt(id, 36) < 86_400_000));
+  if (sobras.length) await noBanco('readwrite', l => { for (const id of sobras) l.delete(id); });
+  return sobras.length;
 }
