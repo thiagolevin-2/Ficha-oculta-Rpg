@@ -1,23 +1,24 @@
 // Tela da FICHA: monta a página do agente e junta as ações e caixinhas de todas as abas.
 // Cada aba fica no seu arquivo (ficha-agente.js, ficha-combate.js, ficha-rituais.js…); as peças comuns, em ficha-base.js.
 
-import { faixaEtaria, PESOS_IDADE, derivar, normalizar, ehSobrevivente, temOpcional, fotoDoEstado } from './regras.js?v=0.53';
-import { MODOS, CLASSES, ORIGEM, RITUAIS } from './catalogo.js?v=0.53';
-import { esc, botaoAbrir, recolhida } from './util.js?v=0.53';
-import { estado } from './ficha-estado.js?v=0.53';
-import { abaAgente, acoesAgente, painelPendencias } from './ficha-agente.js?v=0.53';
-import { abaCombate, acoesCombate } from './ficha-combate.js?v=0.53';
-import { abaMacros, abaRolagens, acoesMacros } from './ficha-macros.js?v=0.53';
-import { abaHabilidades, abaPoderes, acoesPoderes } from './ficha-poderes.js?v=0.53';
-import { abaRituais, acoesRituais, atualizarEtapaSimbolo, janelaPreviaRitual } from './ficha-rituais.js?v=0.53';
-import { abaInventario, acoesInventario } from './ficha-inventario.js?v=0.53';
-import { abaNotas, acoesNotas } from './ficha-notas.js?v=0.53';
-import { ABAS, avisosDeRegra, ferramentasFicha } from './ficha-base.js?v=0.53';
+import { faixaEtaria, PESOS_IDADE, derivar, normalizar, ehSobrevivente, temOpcional, fotoDoEstado } from './regras.js?v=0.56';
+import { MODOS, CLASSES, ORIGEM, RITUAIS } from './catalogo.js?v=0.56';
+import { esc, botaoAbrir, recolhida } from './util.js?v=0.56';
+import { estado } from './ficha-estado.js?v=0.56';
+import { abaAgente, acoesAgente, painelPendencias } from './ficha-agente.js?v=0.56';
+import { abaCombate, acoesCombate } from './ficha-combate.js?v=0.56';
+import { abaMacros, abaRolagens, acoesMacros } from './ficha-macros.js?v=0.56';
+import { abaHabilidades, abaPoderes, acoesPoderes } from './ficha-poderes.js?v=0.56';
+import { abaRituais, acoesRituais, atualizarEtapaSimbolo, janelaPreviaRitual } from './ficha-rituais.js?v=0.56';
+import { abaInventario, acoesInventario } from './ficha-inventario.js?v=0.56';
+import { abaNotas, acoesNotas } from './ficha-notas.js?v=0.56';
+import { acoesMecanica } from './ficha-mecanica.js?v=0.56';
+import { ABAS, avisosDeRegra, ferramentasFicha } from './ficha-base.js?v=0.56';
 
 // ---------- Tela ----------
 // O app.js importa daqui: estas vêm de outros arquivos da ficha
-export { carregarTextos } from './ficha-base.js?v=0.53';
-export { filtrarRitualDesconhecido } from './ficha-rituais.js?v=0.53';
+export { carregarTextos } from './ficha-base.js?v=0.56';
+export { filtrarRitualDesconhecido } from './ficha-rituais.js?v=0.56';
 
 export function telaFicha(f, ui, botoes = '') {
   const d = derivar(f);
@@ -65,7 +66,7 @@ function cabecalho(f, d) {
 // Junta as ações de todas as abas (cada aba guarda as suas no próprio arquivo)
 export function acoesFicha(ctx) {
   const h = ferramentasFicha(ctx);
-  return { ...acoesAgente(ctx, h), ...acoesMacros(ctx, h), ...acoesPoderes(ctx, h), ...acoesCombate(ctx, h), ...acoesNotas(ctx, h), ...acoesInventario(ctx, h), ...acoesRituais(ctx, h) };
+  return { ...acoesAgente(ctx, h), ...acoesMacros(ctx, h), ...acoesPoderes(ctx, h), ...acoesCombate(ctx, h), ...acoesNotas(ctx, h), ...acoesInventario(ctx, h), ...acoesRituais(ctx, h), ...acoesMecanica(ctx, h) };
 }
 // Caixinhas (checkbox) da ficha
 export function checksFicha(ctx) {

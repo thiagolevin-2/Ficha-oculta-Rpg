@@ -1,17 +1,17 @@
 // Aba AGENTE: sinais vitais, Status operacional (condições e efeitos), defesa, pendências e níveis. Ações gerais da ficha.
 
-import { registrarMaldições } from './amaldicoados.js?v=0.53';
-import { abrirOrigem, pentagramaAtributos } from './criador.js?v=0.53';
-import { ESTADOS_FOTO, faixaEtaria, temPeso, origemAtiva, aumentoPermitido, tetoEtario, derivar, normalizar, ehSobrevivente, temOpcional, nexSeparado, opcoesGasto, periciaComAtributo } from './regras.js?v=0.53';
-import { sofrerDano, recuperar, resolverCondicoesDoTurno, marcarCondicao, perderFoco, iniciarTurno, encerrarTurno, fimDeCena, textoTeste, d as dado, rolar } from './combate.js?v=0.53';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, ORIGEM, PODER, ITENS_CATALOGO, CONDICOES, PATENTES, FERIMENTOS, EXPOSICOES, PODER_PARANORMAL, USAVEIS, CRIACAO_ATRIBUTOS, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.53';
-import { esc, inteiro, uid, reduzirImagem, escolherArquivo, baixarArquivo, abertos, botaoAbrir, recolhida } from './util.js?v=0.53';
-import { estado } from './ficha-estado.js?v=0.53';
-import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.53';
-import { DURA, campoImagem, HABILIDADES_MANUAIS, ICONE_D20, botaoUsar, consumirProximas, descreverEf, gastar, janelaEscolha, janelaGasto, janelaMultipla } from './ficha-base.js?v=0.53';
-import { acoesFicha } from './fichaUI.js?v=0.53';
-import { janelaDano } from './ficha-combate.js?v=0.53';
-import { registrosTranscender } from './ficha-poderes.js?v=0.53';
+import { registrarMaldições } from './amaldicoados.js?v=0.56';
+import { abrirOrigem, pentagramaAtributos } from './criador.js?v=0.56';
+import { ESTADOS_FOTO, faixaEtaria, temPeso, origemAtiva, aumentoPermitido, tetoEtario, derivar, normalizar, ehSobrevivente, temOpcional, nexSeparado, opcoesGasto, periciaComAtributo } from './regras.js?v=0.56';
+import { sofrerDano, recuperar, resolverCondicoesDoTurno, marcarCondicao, perderFoco, iniciarTurno, encerrarTurno, fimDeCena, textoTeste, d as dado, rolar } from './combate.js?v=0.56';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, ORIGEM, PODER, ITENS_CATALOGO, CONDICOES, PATENTES, FERIMENTOS, EXPOSICOES, PODER_PARANORMAL, USAVEIS, CRIACAO_ATRIBUTOS, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.56';
+import { esc, inteiro, uid, reduzirImagem, escolherArquivo, baixarArquivo, abertos, botaoAbrir, recolhida } from './util.js?v=0.56';
+import { estado } from './ficha-estado.js?v=0.56';
+import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.56';
+import { DURA, campoImagem, HABILIDADES_MANUAIS, ICONE_D20, botaoUsar, consumirProximas, descreverEf, gastar, janelaEscolha, janelaGasto, janelaMultipla } from './ficha-base.js?v=0.56';
+import { acoesFicha } from './fichaUI.js?v=0.56';
+import { janelaDano } from './ficha-combate.js?v=0.56';
+import { registrosTranscender } from './ficha-poderes.js?v=0.56';
 
 // ---------- Aba AGENTE ----------
 export function recurso(sigla, nome, cor, atual, max, campo, extra = '') {
@@ -125,7 +125,7 @@ export function painelStatus(f, d) {
     ...f.marcadores.map(m => `<div class="status-item ${m.tipo}"><div><b>${esc(m.nome)}</b> <span class="etiqueta">${quando(m)}</span>${m.origem ? ` <small class="status-origem">${esc(m.origem)}</small>` : ''}
         ${m.texto ? `<small>${esc(m.texto)}</small>` : ''}${m.desfazer ? `<small>Ao tirar, você escolhe se devolve ${m.desfazer.valor > 0 ? '+' : ''}${m.desfazer.valor} de ${esc(nomeAtr(m.desfazer.atributo))}.</small>` : ''}</div><button class="btn pequeno" data-acao="status-tirar-marcador" data-uid="${esc(m.uid)}" aria-label="Tirar ${esc(m.nome)}">Tirar</button></div>`),
     ...f.efeitos.map((e, i) => `<div class="status-item positivo"><div><b>${esc(e.nome)}</b> <span class="etiqueta">${DURA[e.dura]}</span>
-        <small>${esc(descreverEf(e.ef, f) || 'sem bônus automático')}</small></div><button class="btn pequeno" data-acao="desligar-efeito" data-i="${i}" aria-label="Tirar ${esc(e.nome)}">Tirar</button></div>`),
+        <small>${esc(descreverEf(e.ef, f) || (e.mec && e.nota) || 'sem bônus automático')}</small></div><button class="btn pequeno" data-acao="desligar-efeito" data-i="${i}" aria-label="Tirar ${esc(e.nome)}">Tirar</button></div>`),
   ].filter(Boolean);
   return `<h3 class="titulo-vermelho" style="margin-top:14px">Condições e efeitos</h3>
     ${itens.length ? `<div class="status-lista">${itens.join('')}</div>` : '<p class="apagado" style="font-size:.9rem">Nenhuma condição ou efeito valendo agora. Condições de rituais, desastres e da aba Combate aparecem aqui.</p>'}`;
@@ -135,7 +135,7 @@ export function painelEfeitos(f, d) {
   const temp = f.recursos.peTemp;
   if (!lista.length && !temp && !d.rdMental && !d.sangueFervente && !f.cargasAntecipacao) return '';
   return `<section class="painel efeitos-ativos"><div class="titulo-secao"><h2 class="faixa sangue">Efeitos ativos</h2><button class="btn pequeno" data-acao="fim-cena" title="Desliga os efeitos de cena e zera os PE temporários">Fim da cena</button></div>
-    ${lista.map((e, i) => `<div class="linha efeito"><button class="btn pequeno sangue" data-acao="desligar-efeito" data-i="${i}" aria-label="Desligar ${esc(e.nome)}">Desligar</button><span><b>${esc(e.nome)}</b> <small class="apagado">${esc(descreverEf(e.ef, f) || 'sem bônus automático')} · ${DURA[e.dura]}${e.nota ? ' · ' + esc(e.nota) : ''}</small></span></div>`).join('')}
+    ${lista.map((e, i) => `<div class="linha efeito"><button class="btn pequeno sangue" data-acao="desligar-efeito" data-i="${i}" aria-label="Desligar ${esc(e.nome)}">Desligar</button><span><b>${esc(e.nome)}</b> <small class="apagado">${[descreverEf(e.ef, f) || (e.mec ? '' : 'sem bônus automático'), DURA[e.dura], e.nota].filter(Boolean).map(esc).join(' · ')}</small></span></div>`).join('')}
     ${temp ? `<p>${d.pd ? 'PD' : 'PE'} temporários: <b>${temp}</b></p>` : ''}
     ${d.sangueFervente ? `<p>Sangue Fervente (machucado): <b>+${d.sangueFervente}</b> em ${f.escolhas.sangueFervente === 'agi' ? 'Agilidade' : 'Força'} <select data-campo="escolhas.sangueFervente" style="width:auto;min-height:30px"><option value="for" ${f.escolhas.sangueFervente === 'for' ? 'selected' : ''}>Força</option><option value="agi" ${f.escolhas.sangueFervente === 'agi' ? 'selected' : ''}>Agilidade</option></select></p>` : ''}
     ${f.cargasAntecipacao ? `<p>Cargas de Antecipar Vitalidade: <b>${f.cargasAntecipacao}</b> <button class="btn pequeno" data-acao="dormir-antecipar">Dormir (gasta carga)</button></p>` : ''}

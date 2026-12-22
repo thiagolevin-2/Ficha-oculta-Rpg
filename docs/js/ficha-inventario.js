@@ -1,17 +1,19 @@
 // Aba INVENTÁRIO: itens, proteções, modificações e maldições, componentes e acessórios.
-import { carregarModelosItens, salvarModelosItens } from './armazenamento.js?v=0.53';
-import { registrarMaldições, AMALDICOADOS, CONJURACAO, PROTECAO_ELEMENTAL, ELEMENTOS_MALDICAO, passivoAmaldicoado } from './amaldicoados.js?v=0.53';
-import { derivar, normalizar, ehSobrevivente, temOpcional, TIPOS_EFEITO_ITEM, quantidadeMaldicoes, categoriaEquipamento } from './regras.js?v=0.53';
-import { sofrerDano } from './combate.js?v=0.53';
-import { ATRIBUTOS, PERICIAS, PERICIA, CIRCULOS, ITENS_CATALOGO, ITEM_INFO, PATENTES, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, MODIFICACOES, MODIFICACAO } from './catalogo.js?v=0.53';
-import { MOD_ACESSORIOS, moverPacoteParaReserva, PASSIVOS_ITENS } from './equipamentos.js?v=0.53';
-import { esc, comSinal, romano, sigilo, semAcento, uid } from './util.js?v=0.53';
+import { temPassivo, textoMecanica } from './mecanica.js?v=0.56';
+import { botoesMecanica } from './ficha-mecanica.js?v=0.56';
+import { carregarModelosItens, salvarModelosItens } from './armazenamento.js?v=0.56';
+import { registrarMaldições, AMALDICOADOS, CONJURACAO, PROTECAO_ELEMENTAL, ELEMENTOS_MALDICAO, passivoAmaldicoado } from './amaldicoados.js?v=0.56';
+import { derivar, normalizar, ehSobrevivente, temOpcional, TIPOS_EFEITO_ITEM, quantidadeMaldicoes, categoriaEquipamento } from './regras.js?v=0.56';
+import { sofrerDano } from './combate.js?v=0.56';
+import { ATRIBUTOS, PERICIAS, PERICIA, CIRCULOS, ITENS_CATALOGO, ITEM_INFO, PATENTES, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, MODIFICACOES, MODIFICACAO } from './catalogo.js?v=0.56';
+import { MOD_ACESSORIOS, moverPacoteParaReserva, PASSIVOS_ITENS } from './equipamentos.js?v=0.56';
+import { esc, comSinal, romano, sigilo, semAcento, uid } from './util.js?v=0.56';
 
 
-import { rolarTesteUI, abrirModal, fecharModal } from './rolagem.js?v=0.53';
-import { NOME_EL, descreverPassivo } from './ficha-combate.js?v=0.53';
-import { ELEM, alfa, cat, miniatura, campoImagem, fonteTag, janelaEscolha } from './ficha-base.js?v=0.53';
-import { acoesFicha } from './fichaUI.js?v=0.53';
+import { rolarTesteUI, abrirModal, fecharModal } from './rolagem.js?v=0.56';
+import { NOME_EL, descreverPassivo } from './ficha-combate.js?v=0.56';
+import { ELEM, alfa, cat, miniatura, campoImagem, fonteTag, janelaEscolha } from './ficha-base.js?v=0.56';
+import { acoesFicha } from './fichaUI.js?v=0.56';
 
 // ---------- Modificar e Amaldiçoar (cartões que abrem janelas; a ficha recalcula categoria, espaços e carga) ----------
 export const MALDICOES_ACESSORIO = Object.keys(AMALDICOADOS).filter(n => n.startsWith('Acessório amaldiçoado: '));
@@ -107,7 +109,7 @@ export function tipoEquipar(it) {
   const am = AMALDICOADOS[it.nome];
   if (am) return am.vestir || am.passivo ? 'amaldicoado' : '';
   if (ehAcessorio(it)) return 'acessorio';
-  return PASSIVOS_ITENS[it.nome] || it.efeitos?.length || it.maldicoes?.length ? 'comum' : '';
+  return PASSIVOS_ITENS[it.nome] || it.efeitos?.length || it.maldicoes?.length || temPassivo(it.mecanica) ? 'comum' : '';
 }
 export const estaEquipado = it => (tipoEquipar(it) === 'acessorio' ? it.escrito : it.ativo);
 export const temConjuracao = it => it && (it.nome === CONJURACAO || it.maldicoes?.includes(CONJURACAO));
@@ -149,6 +151,7 @@ export function efeitoDoItem(it) {
     partes.push(`${n.replace('Acessório amaldiçoado: ', '')} (maldição)${p ? ': ' + descreverPassivo(p) : espera}`);
   }
   if (it.efeitos?.length) partes.push(descreverEfeitosItem(it.efeitos));
+  if (temPassivo(it.mecanica)) partes.push(textoMecanica(it.mecanica));
   return partes.filter(Boolean).join(' · ');
 }
 export function cartaoItem(f, d, itemSalvo, i) {
@@ -179,6 +182,7 @@ export function cartaoItem(f, d, itemSalvo, i) {
         ${(it.maldicoes || []).some(n => AMALDICOADOS[n]?.diasMinimos) || AMALDICOADOS[it.nome]?.diasMinimos ? botaoDiasMaldicao(it) : ''}
         ${it.nome === PROTECAO_ELEMENTAL ? botaoElementoMaldicao(it, i) : ''}
       </div>
+      ${botoesMecanica('itens', it)}
       ${!itemEspecial(it) || it.maldicoes?.length ? cartoesMod(d, 'item', i, it) : ''}
       ${botoesUsosMaldicoes(it)}
       ${botoesConjuracao(it)}
@@ -216,7 +220,7 @@ export function abaInventario(f, d) {
       ${!f.patenteManual && PATENTES[d.patente.n] ? `<p class="apagado" style="margin-top:6px">Próxima: ${esc(PATENTES[d.patente.n].nome)} com ${PATENTES[d.patente.n].pp} PP.</p>` : ''}`
       : '<p>Um item de categoria I e itens de categoria 0 compatíveis com a origem. Não usa patente.</p>'}
   </section></div>
-  <section class="painel" style="margin-top:14px"><div class="titulo-secao"><h2 class="faixa sangue">Itens</h2><div class="linha"><button class="btn pequeno" data-acao="add-arma">+ Arma</button><button class="btn pequeno" data-acao="add-protecao">+ Proteção</button><button class="btn pequeno" data-acao="add-item-lista">+ Item da lista</button><button class="btn pequeno" data-acao="add-item">+ Item personalizado</button><button class="btn pequeno" data-acao="item-modelos">Meus Itens</button></div></div>
+  <section class="painel" style="margin-top:14px"><div class="titulo-secao"><h2 class="faixa sangue">Itens</h2><div class="linha"><button class="btn pequeno" data-acao="add-arma">+ Arma</button><button class="btn pequeno" data-acao="add-protecao">+ Proteção</button><button class="btn pequeno" data-acao="add-item-lista">+ Item da lista</button><button class="btn pequeno" data-acao="add-item">+ Item personalizado</button><button class="btn pequeno" data-acao="item-modelos">Meus Itens</button><button class="btn pequeno" data-acao="hb-colecao" data-tipos="Arma,Munição,Proteção,Item,Item amaldiçoado">Da coleção</button></div></div>
     ${f.itens.length ? `<div class="lista-itens">${f.itens.map((it, i) => cartaoItem(f, d, it, i)).join('')}</div>` : '<p class="vazio">Mochila vazia.</p>'}
     ${f.armas.length || f.protecoes.length ? `<h3 class="titulo-vermelho">Armas e proteções</h3><div class="lista-hab">${f.armas.map((a, i) => `<div class="hab"><span class="meta"><button class="btn pequeno" data-acao="editar-arma" data-i="${i}">Editar</button></span>${miniatura(a.imagem, a.nome)}<b>${esc(a.nome)}</b><p>${esc(a.dano)}${a.mods.length ? ' · ' + a.mods.map(m => MODIFICACAO[m].nome).join(', ') : ''}${a.maldicao?.tipo ? ' · Amaldiçoar Arma' : ''}</p>${cartoesMod(d, 'arma', i, a)}</div>`).join('')}
       ${f.protecoes.map((p, i) => `<div class="hab"><span class="meta"><button class="btn pequeno" data-acao="editar-protecao" data-i="${i}">Editar</button></span>${miniatura(p.imagem, p.nome)}<b>${esc(p.nome)}</b><p>Defesa +${p.defesa}${p.mods.length ? ' · ' + p.mods.map(m => MODIFICACAO[m].nome).join(', ') : ''}</p>${cartoesMod(d, 'protecao', i, p)}</div>`).join('')}</div>` : ''}

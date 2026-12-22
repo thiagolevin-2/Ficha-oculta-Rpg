@@ -1,12 +1,12 @@
 // cris.js — traz agentes do C.R.I.S. (crisordemparanormal.com, encerra em 23/12/2026).
 // Dois caminhos: o link público (enquanto o C.R.I.S. estiver no ar) ou a cópia .json baixada por este site.
-import { ARMAS, ATRIBUTOS, CLASSES, ELEMENTOS, ITENS_CATALOGO, NEX, nivelDoNex, ORIGENS, PATENTES, patenteDosPP, PERICIAS, PODERES, PODERES_PARANORMAIS, PROTECOES, RITUAIS, TIPOS_DANO, TRILHAS } from './catalogo.js?v=0.53';
-import { normalizar, derivar } from './regras.js?v=0.53';
-import { baixarArquivo, esc, escolherArquivo, reduzirImagem, semAcento } from './util.js?v=0.53';
-import { salvarFichas } from './armazenamento.js?v=0.53';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.53';
+import { ARMAS, ATRIBUTOS, CLASSES, ELEMENTOS, ITENS_CATALOGO, NEX, nivelDoNex, ORIGENS, PATENTES, patenteDosPP, PERICIAS, PODERES, PODERES_PARANORMAIS, PROTECOES, RITUAIS, TIPOS_DANO, TRILHAS } from './catalogo.js?v=0.56';
+import { normalizar, derivar } from './regras.js?v=0.56';
+import { baixarArquivo, esc, escolherArquivo, reduzirImagem, semAcento } from './util.js?v=0.56';
+import { salvarFichas } from './armazenamento.js?v=0.56';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.56';
 
-const API = 'https://firestore.googleapis.com/v1/projects/cris-ordem-paranormal/databases/(default)/documents/characters/';
+const API = 'https://firestore.googleapis.com/v1/projects/cris-ordem-paranormal/databases/(default)/documents/';
 const FOTOS = { sheetPictureURL: 'retrato', sheetPictureHurtURL: 'machucado', sheetPictureDyingURL: 'morrendo', sheetPictureDisturbedURL: 'perturbado', sheetPictureCrazyURL: 'enlouquecendo' };
 const MAX_AGENTES = 30;
 
@@ -24,14 +24,16 @@ function valor(x) {
 const campos = f => Object.fromEntries(Object.entries(f || {}).map(([k, v]) => [k, valor(v)]));
 
 // O servidor de fotos do C.R.I.S. só deixa MOSTRAR a imagem em outro site, não baixar: a pessoa copia ou salva e anexa na janela.
-const urlFoto = v => { try { const u = new URL(v); return u.protocol === 'https:' && u.hostname === 'firebasestorage.googleapis.com' ? u.href : ''; } catch { return ''; } };
+export const urlFoto = v => { try { const u = new URL(v); return u.protocol === 'https:' && u.hostname === 'firebasestorage.googleapis.com' ? u.href : ''; } catch { return ''; } };
 // Um agente pelo id → { dados, foto } (o formato guardado na cópia; foto = data URL anexada pela pessoa)
-export async function buscarAgente(id) {
+export async function buscarDocumento(colecao, id) {
   let r;
-  try { r = await fetch(API + id); } catch { throw new Error('não consegui falar com o C.R.I.S. (sem internet ou ele já saiu do ar)'); }
-  if (r.status === 404) throw new Error('ficha não encontrada: confira se o link é de um agente');
-  if (!r.ok) throw new Error(`o C.R.I.S. não liberou a ficha (erro ${r.status})`);
-  const dados = campos((await r.json()).fields);
+  try { r = await fetch(`${API}${colecao}/${id}`); } catch { throw new Error('não consegui falar com o C.R.I.S. (sem internet ou ele já saiu do ar)'); }
+  if (!r.ok) throw Object.assign(new Error(r.status === 404 ? 'ficha não encontrada: confira se o link é de um agente' : `o C.R.I.S. não liberou a leitura (erro ${r.status})`), { status: r.status });
+  return campos((await r.json()).fields);
+}
+export async function buscarAgente(id) {
+  const dados = await buscarDocumento('characters', id);
   // O C.R.I.S. entrega até as fichas privadas; quem marcou "privada" não quis mostrar, então respeitamos.
   if (dados.private) throw new Error('ficha privada: no C.R.I.S., abra a engrenagem da ficha, desligue "Ficha privada" e procure de novo');
   delete dados.uid; // identificador da conta do dono: não serve para nada aqui
@@ -45,19 +47,19 @@ export const textoDaCopia = lista => JSON.stringify({ tipo: TIPO_COPIA, versao: 
 export const agentesDaCopia = j => (Array.isArray(j?.agentes) ? j.agentes : []).filter(a => a?.dados && typeof a.dados === 'object').slice(0, 100);
 
 // ---------- converter ----------
-const chave = s => semAcento(s).replace(/[^a-z0-9]+/g, ' ').trim();
-const achar = (lista, nome) => { const k = chave(nome); return k ? lista.find(x => chave(x.nome) === k) : undefined; };
-const lista = v => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : []);
-const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
-const categoria = c => Math.max(0, ['0', 'I', 'II', 'III', 'IV'].indexOf(String(c)));
+export const chave = s => semAcento(s).replace(/[^a-z0-9]+/g, ' ').trim();
+export const achar = (lista, nome) => { const k = chave(nome); return k ? lista.find(x => chave(x.nome) === k) : undefined; };
+export const lista = v => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : []);
+export const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
+export const categoria = c => Math.max(0, ['0', 'I', 'II', 'III', 'IV'].indexOf(String(c)));
 const ehFormula = v => /^[0-9d+\-\s]*\d[0-9d+\-\s]*$/i.test(v);
-const linhas = (...partes) => partes.filter(Boolean).join('\n');
+export const linhas = (...partes) => partes.filter(Boolean).join('\n');
 // Os textos do C.R.I.S. são HTML do editor: vira texto puro (o DOMParser não executa nada)
 export function semHtml(h) {
   const t = String(h ?? '').replace(/<li[^>]*>/gi, '• ').replace(/<br[^>]*>|<\/(p|li|h[1-6]|div)>/gi, '\n');
   return new DOMParser().parseFromString(t, 'text/html').body.textContent.replace(/\u00a0/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
 }
-const modsEmTexto = i => { const m = lista(i.mods).map(x => x.name).filter(Boolean); return m.length ? `Modificações e maldições (já somadas nos números): ${m.join(', ')}.` : ''; };
+export const modsEmTexto = i => { const m = lista(i.mods).map(x => x.name).filter(Boolean); return m.length ? `Modificações e maldições (já somadas nos números): ${m.join(', ')}.` : ''; };
 
 function converterArma(item, ataque, conferir) {
   const x = { ...item, ...ataque }, cat = achar(ARMAS, x.name);
@@ -234,6 +236,13 @@ async function anexarFoto(ctx, { i, estado }, imagem) {
   const a = achados[i]; if (!a || !imagem) return;
   try { const foto = await reduzirImagem(imagem); if (estado === 'retrato') a.foto = a.ficha.retrato = foto; else (a.fotos ||= {})[estado] = a.ficha.fotos[estado] = foto; mostrarResultado(htmlResultado()); } catch (e) { ctx.avisar(e.message, true); }
 }
+export async function imagemCopiada(ctx) {
+  try {
+    for (const item of await navigator.clipboard.read()) { const tipo = item.types.find(t => /^image\//.test(t)); if (tipo) return await item.getType(tipo); }
+    ctx.avisar('Não há imagem copiada. Copie a foto e tente de novo.', true);
+  } catch { ctx.avisar('O navegador não deixou colar. Salve a foto e use Escolher arquivo.', true); }
+  return null;
+}
 export const acoesCris = ctx => ({
   'cris-abrir': abrirJanela,
   'cris-buscar': async () => {
@@ -248,12 +257,7 @@ export const acoesCris = ctx => ({
     mostrarResultado(htmlResultado());
   },
   'cris-foto-arquivo': async el => anexarFoto(ctx, el.dataset, await escolherArquivo('image/png,image/jpeg,image/webp')),
-  'cris-foto-colar': async el => {
-    try {
-      for (const item of await navigator.clipboard.read()) { const tipo = item.types.find(t => /^image\//.test(t)); if (tipo) return anexarFoto(ctx, el.dataset, await item.getType(tipo)); }
-      ctx.avisar('Não há imagem copiada. Copie a foto e tente de novo.', true);
-    } catch { ctx.avisar('O navegador não deixou colar. Salve a foto e use Escolher arquivo.', true); }
-  },
+  'cris-foto-colar': async el => anexarFoto(ctx, el.dataset, await imagemCopiada(ctx)),
   'cris-baixar': () => baixarArquivo(`copia-cris-${new Date().toISOString().slice(0, 10)}.json`, textoDaCopia(achados)),
   'cris-importar': () => {
     const n = achados.length; if (!n) return;

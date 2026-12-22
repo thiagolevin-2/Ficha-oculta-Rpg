@@ -1,8 +1,9 @@
-import { condicoesEfetivas } from './combate.js?v=0.53';
-import { OPCIONAIS_LIVRES } from './catalogo.js?v=0.53';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, nivelDoNex, CLASSES, ORIGEM, TRILHA, PODER, PODERES, VIRARAM_GERAIS, PATENTES, patenteDosPP, PROG_PATENTE, CIRCULOS, DESLOCAMENTO_BASE, EFEITO_CONDICAO, CRIACAO_ATRIBUTOS, PROTECOES, ALTERACOES_GERAIS, ALTERACOES_ELEMENTO, PODERES_PARANORMAIS, PODER_PARANORMAL, USAVEIS, TROCAS_PERICIA, MODIFICACAO, RITUAIS } from './catalogo.js?v=0.53';
-import { CAPACIDADE_ARMAS, MOD_ACESSORIOS, PASSIVOS_ITENS } from './equipamentos.js?v=0.53';
-import { passivosDeItens, passivoAmaldicoado, AMALDICOADOS, CONJURACAO, ELEMENTOS_MALDICAO } from './amaldicoados.js?v=0.53';
+import { condicoesEfetivas } from './combate.js?v=0.56';
+import { comMecanica, passivosMecanica, temMachucado } from './mecanica.js?v=0.56';
+import { OPCIONAIS_LIVRES } from './catalogo.js?v=0.56';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, nivelDoNex, CLASSES, ORIGEM, TRILHA, PODER, PODERES, VIRARAM_GERAIS, PATENTES, patenteDosPP, PROG_PATENTE, CIRCULOS, DESLOCAMENTO_BASE, EFEITO_CONDICAO, CRIACAO_ATRIBUTOS, PROTECOES, ALTERACOES_GERAIS, ALTERACOES_ELEMENTO, PODERES_PARANORMAIS, PODER_PARANORMAL, USAVEIS, TROCAS_PERICIA, MODIFICACAO, RITUAIS } from './catalogo.js?v=0.56';
+import { CAPACIDADE_ARMAS, MOD_ACESSORIOS, PASSIVOS_ITENS } from './equipamentos.js?v=0.56';
+import { passivosDeItens, passivoAmaldicoado, AMALDICOADOS, CONJURACAO, ELEMENTOS_MALDICAO } from './amaldicoados.js?v=0.56';
 // ═══════════ aprendizado ═══════════
 export const RITUAIS_DE_TRILHA = {
   'canalizar-o-medo': 'conduite',
@@ -160,7 +161,7 @@ const modsEquipamento = mods => (Array.isArray(mods) ? mods : []).filter(m => ty
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 const txt = (v, max = 200) => (typeof v === 'string' ? v : v == null ? '' : String(v)).slice(0, max);
 const int = (v, min, max, padrao = 0) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : padrao; };
-const imagem = v => (typeof v === 'string' && v.length < 200000 && /^data:image\/(png|jpeg|webp);base64,[\w+/=]+$/.test(v) ? v : '');
+export const imagem = v => (typeof v === 'string' && v.length < 200000 && /^data:image\/(png|jpeg|webp);base64,[\w+/=]+$/.test(v) ? v : '');
 const lista = (v, max = 200) => (Array.isArray(v) ? v.slice(0, max) : []);
 const FORMULA = /^[0-9d+\-\s]{0,40}$/i;
 // Efeitos de cena vindos de arquivos: só números ou nomes de atributo
@@ -231,7 +232,7 @@ export function normalizar(f) {
     profissao: txt(f.profissao, 40),
     poderes: lista(f.poderes, 60).map(p => ({ id: PODER[p?.id] ? p.id : 'proprio', nome: txt(p?.nome, 80), resumo: txt(p?.resumo, 1000), escolha: txt(p?.escolha, 60), via: txt(p?.via, 60), deVersatilidade: !!p?.deVersatilidade && !TRILHA[f.escolhas?.versatilidade], uid: txt(p?.uid, 60) || uid() }))
       .filter(p => p.id !== 'proprio' || p.nome),
-    habilidadesProprias: lista(f.habilidadesProprias, 60).map(h => ({ nome: txt(h?.nome, 80), resumo: txt(h?.resumo, 6000), custo: txt(h?.custo, 30), imagem: imagem(h?.imagem), uid: txt(h?.uid, 60) || uid() })).filter(h => h.nome),
+    habilidadesProprias: lista(f.habilidadesProprias, 60).map(h => ({ ...comMecanica(h), nome: txt(h?.nome, 80), resumo: txt(h?.resumo, 6000), custo: txt(h?.custo, 30), imagem: imagem(h?.imagem), uid: txt(h?.uid, 60) || uid() })).filter(h => h.nome),
     notasHabilidade: Object.fromEntries(Object.entries(f.notasHabilidade || {}).slice(0, 120).map(([k, v]) => [txt(k, 80), txt(v, 1500)])),
     imagensHabilidade: Object.fromEntries(Object.entries(f.imagensHabilidade || {}).slice(0, 120).map(([k, v]) => [txt(k, 80), imagem(v)]).filter(([, v]) => v)),
     // Campos vazios (ritual aprendido em versão antiga, por exemplo) são completados com os dados do catálogo.
@@ -246,6 +247,7 @@ export function normalizar(f) {
       efeito: vazio(x?.efeito, 6000, c.resumo), formula: txt(x?.formula, 40).trim() || (FORMULA.test(txt(c.dados, 40)) ? txt(c.dados, 40) : ''), discente: txt(x?.discente, 400), verdadeiro: txt(x?.verdadeiro, 400), imagem: imagem(x?.imagem),
     }); }),
     armas: lista(f.armas, 40).map(a => ({
+      ...comMecanica(a),
       imagem: imagem(a?.imagem), uid: txt(a?.uid, 60) || uid(), nome: txt(a?.nome, 60) || 'Arma', prof: ['simples', 'taticas', 'pesadas'].includes(a?.prof) ? a.prof : 'simples',
       uso: ['corpo', 'disparo', 'fogo', 'arremesso'].includes(a?.uso) ? a.uso : 'corpo', categoria: int(a?.categoria, 0, 4, 0),
       dano: FORMULA.test(txt(a?.dano, 40)) && txt(a?.dano, 40) ? txt(a?.dano, 40) : '1d4', margem: int(a?.margem, 2, 20, 20), mult: int(a?.mult, 2, 6, 2),
@@ -258,7 +260,7 @@ export function normalizar(f) {
       criticoExtra: FORMULA.test(txt(a?.criticoExtra, 30)) && /\d/.test(txt(a?.criticoExtra, 30)) ? txt(a?.criticoExtra, 30).replace(/\s+/g, '').replace(/^\+/, '') : '',
       mods: modsEquipamento(a?.mods), maldicao: { tipo: txt(a?.maldicao?.tipo, 20), elemento: txt(a?.maldicao?.elemento, 20), dados: FORMULA.test(txt(a?.maldicao?.dados, 20)) ? txt(a?.maldicao?.dados, 20) : '', texto: txt(a?.maldicao?.texto, 600) },
     })),
-    protecoes: lista(f.protecoes, 10).map(p => ({ imagem: imagem(p?.imagem), uid: txt(p?.uid, 60) || uid(), nome: txt(p?.nome, 60) || 'Proteção', peso: ['leve', 'pesada', 'escudo'].includes(p?.peso) ? p.peso : 'leve', defesa: int(p?.defesa, 0, 20, 5), rd: int(p?.rd, 0, 20, 0), categoria: int(p?.categoria, 0, 4, 1), espacos: Number.isFinite(+p?.espacos) ? Math.min(20, Math.max(0, +p.espacos)) : 2, vestida: p?.vestida !== false, mods: modsEquipamento(p?.mods), nota: txt(p?.nota, 6000) })),
+    protecoes: lista(f.protecoes, 10).map(p => ({ ...comMecanica(p), imagem: imagem(p?.imagem), uid: txt(p?.uid, 60) || uid(), nome: txt(p?.nome, 60) || 'Proteção', peso: ['leve', 'pesada', 'escudo'].includes(p?.peso) ? p.peso : 'leve', defesa: int(p?.defesa, 0, 20, 5), rd: int(p?.rd, 0, 20, 0), categoria: int(p?.categoria, 0, 4, 1), espacos: Number.isFinite(+p?.espacos) ? Math.min(20, Math.max(0, +p.espacos)) : 2, vestida: p?.vestida !== false, mods: modsEquipamento(p?.mods), nota: txt(p?.nota, 6000) })),
     penalidadeSanPermanente: int(f.penalidadeSanPermanente, 0, 999),
     projetosFabricacao: lista(f.projetosFabricacao, 20).filter(p => p?.nome).map(p => ({
       uid: txt(p.uid, 60) || uid(), nome: txt(p.nome, 80), categoria: int(p.categoria, 0, 4), espacos: int(p.espacos, 0, 20, 1),
@@ -276,7 +278,7 @@ export function normalizar(f) {
         return [{ nome, el: ELEMENTOS_MALDICAO.includes(el) ? el : '' }];
       });
       return {
-      imagem: imagem(i?.imagem), expiraCena: !!i?.expiraCena, diasVestido: int(i?.diasVestido, 0, 999, 0), ativo: !!i?.ativo, carga: int(i?.carga, 0, 999, 0), usosDia: int(i?.usosDia, 0, 99, 0),
+      ...comMecanica(i), imagem: imagem(i?.imagem), expiraCena: !!i?.expiraCena, diasVestido: int(i?.diasVestido, 0, 999, 0), ativo: !!i?.ativo, carga: int(i?.carga, 0, 999, 0), usosDia: int(i?.usosDia, 0, 99, 0),
       ritualConjuracao: (i?.nome === CONJURACAO || maldicoes.some(m => m.nome === CONJURACAO)) && RITUAIS.some(r => r.circulo === 1 && r.id === i?.ritualConjuracao) ? i.ritualConjuracao : '',
       ritualSelo: RITUAIS.some(r => r.id === i?.ritualSelo) ? i.ritualSelo : '',
       poderDedo: PODER_PARANORMAL[i?.poderDedo] ? i.poderDedo : '',
@@ -318,7 +320,7 @@ export function normalizar(f) {
         })),
         criticoProprio: !!p?.criticoProprio, margem: int(p?.margem, 2, 20, 20), mult: int(p?.mult, 2, 6, 2) })) })),
     rolagensSalvas: lista(f.rolagensSalvas, 40).filter(r => r && txt(r.formula, 40) && /d/i.test(r.formula) && FORMULA.test(txt(r.formula, 40))).map(r => ({ uid: txt(r.uid, 60) || uid(), nome: txt(r.nome, 60) || 'Rolagem', formula: txt(r.formula, 40).replace(/\s+/g, '') })),
-    efeitos: lista(f.efeitos, 30).map(e => ({ uid: txt(e?.uid, 60) || uid(), nome: txt(e?.nome, 80) || 'Efeito', dura: ['cena', 'rodada', 'proxima'].includes(e?.dura) ? e.dura : 'cena', nota: txt(e?.nota, 200), ef: limparEf(e?.ef) })),
+    efeitos: lista(f.efeitos, 30).map(e => ({ uid: txt(e?.uid, 60) || uid(), nome: txt(e?.nome, 80) || 'Efeito', dura: ['cena', 'rodada', 'proxima'].includes(e?.dura) ? e.dura : 'cena', nota: txt(e?.nota, 200), ef: limparEf(e?.ef), ...(e?.mec ? { mec: txt(e.mec, 60) } : {}) })),
     usosCena: Object.fromEntries(Object.entries(f.usosCena || {}).slice(0, 40).map(([k, v]) => [txt(k, 60), int(v, 0, 99, 0)])),
     gastoTurno: int(f.gastoTurno, 0, 999, 0),
     numTurno: int(f.numTurno, 0, 1e9, 0), numCena: int(f.numCena, 0, 1e9, 0),
@@ -452,13 +454,15 @@ export function dadosDoTeste(valorAtributo, ajusteDados = 0) {
 }
 
 // ---------- DERIVAR ----------
-export function derivar(f, { armaUid, periciaAtaque, atributoDano, ritualExtra } = {}) {
+export function derivar(f, { armaUid, periciaAtaque, atributoDano, ritualExtra, semMachucado } = {}) {
   const cls = CLASSES[f.classe];
   const faixa = faixaEtaria(f);
   const crianca = faixa?.id === 'crianca', pequeno = crianca || temPeso(f, 'recurvado');
   const efeitosCondicao = condicoesEfetivas(f.condicoes);
   const at = { ...f.atributos };
-  const passivosItens = [...passivosDeItens(f), ...passivosComuns(f)];
+  // homebrew "só machucado": a metade é medida sem ele, para o próprio bônus não ligar e desligar a si mesmo
+  const metadePv = !semMachucado && f.recursos.pv != null && temMachucado(f) && f.recursos.pv <= derivar(f, { semMachucado: true }).pv / 2;
+  const passivosItens = [...passivosDeItens(f), ...passivosComuns(f), ...passivosMecanica(f, metadePv)];
   for (const e of passivosItens) for (const [k, v] of Object.entries(e.atr || {})) if (k in at) at[k] += v;
   const forcaSaber = f.trilha === 'bibliotecario' && trilhaLiberada(f, 20);
   if (forcaSaber) at.int += 1;

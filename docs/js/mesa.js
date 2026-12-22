@@ -5,11 +5,12 @@
 // Mensagens (campo t):
 //   jogador → mestre:  ficha {resumo} · rolagem {item}
 //   mestre → jogador:  boasvindas {iniciativa, feed, mostrados} · iniciativa {iniciativa} · rolagem {item} · cmd {acao, valor, tipo, condicao}
-//                      mostrar {item: nome, descricao, imagem} (o botão "Mostrar aos jogadores": sem números da ficha)
+//                      mostrar {item: nome, descricao, imagem, homebrew (se o mestre marcar)} (o botão "Mostrar aos jogadores": sem números da ficha)
 //                      grupo {grupo: resumo dos outros agentes, só se o mestre ligar}
 //   comandos (cmd):    dano (tipo 'pv' | 'mental') · cura (recurso 'pv' | 'pe' | 'san' | 'pd') · condicao (+ ou −)
 
-import { inteiro } from './util.js?v=0.53';
+import { normalizarHomebrew } from './homebrew.js?v=0.56';
+import { inteiro } from './util.js?v=0.56';
 
 const PEERJS = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const PREFIXO = 'fichaoculta-mesa-';
@@ -49,7 +50,7 @@ export function imagemValida(v) {
 }
 export function itemMostrado(x) {
   const t = (v, m) => (typeof v === 'string' ? v : '').slice(0, m);
-  return { nome: t(x?.nome, 80) || '?', descricao: t(x?.descricao, 3000), imagem: imagemValida(x?.imagem), quando: Number(x?.quando) || Date.now() };
+  return { nome: t(x?.nome, 80) || '?', descricao: t(x?.descricao, 3000), imagem: imagemValida(x?.imagem), quando: Number(x?.quando) || Date.now(), ...(x?.homebrew && typeof x.homebrew === 'object' ? { homebrew: normalizarHomebrew(x.homebrew) } : {}) };
 }
 // Tudo que chega de outro navegador passa por aqui: só os campos conhecidos, número como número e texto com tamanho limitado
 const texto = (v, m) => (typeof v === 'string' ? v : '').slice(0, m);

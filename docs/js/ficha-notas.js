@@ -1,12 +1,13 @@
 // Aba NOTAS: anotações e ações de interlúdio (fabricação).
 
-import { parametrosFabricacao, faixaEtaria, temPeso, PESOS_IDADE, derivar, nexSeparado } from './regras.js?v=0.53';
-import { OPCIONAIS_LIVRES, MODOS, OPCIONAIS, ELEMENTOS } from './catalogo.js?v=0.53';
-import { esc, inteiro, uid } from './util.js?v=0.53';
+import { zerarUsos } from './mecanica.js?v=0.56';
+import { parametrosFabricacao, faixaEtaria, temPeso, PESOS_IDADE, derivar, nexSeparado } from './regras.js?v=0.56';
+import { OPCIONAIS_LIVRES, MODOS, OPCIONAIS, ELEMENTOS } from './catalogo.js?v=0.56';
+import { esc, inteiro, uid } from './util.js?v=0.56';
 
 
-import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.53';
-import { cat } from './ficha-base.js?v=0.53';
+import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.56';
+import { cat } from './ficha-base.js?v=0.56';
 
 // ---------- Aba NOTAS ----------
 export const ACOES_INTERLUDIO = {
@@ -98,6 +99,7 @@ export function acoesNotas(ctx, h) {
       const ficha = f(), id = el.dataset.id;
       if (!Object.hasOwn(ACOES_INTERLUDIO, id) || ficha.interludio.acoes.length >= 2 || (id === 'relaxar' && ficha.interludio.acoes.includes(id))) return;
       const d = derivar(ficha);
+      if (id === 'dormir') zerarUsos(ficha, 'dia');
       if (['dormir', 'relaxar'].includes(id) && ficha.itens.some(i => i.nome === 'Dedo Decepado' && i.ativo && i.qtd && i.diasVestido >= 7)) {
         ficha.interludio.acoes.push(id); salvar();
         const risco = await rolarDanoUI({ titulo: 'Dedo Decepado · descanso', quem: quem(), formula: '1d4', rotulo: 'EFEITO' });

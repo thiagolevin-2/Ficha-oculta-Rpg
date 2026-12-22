@@ -1,11 +1,13 @@
-import { sofrerDano, resolverCondicoesDoTurno, iniciarTurno, encerrarTurno, fimDeCena, media, d as dado, rolarTeste, textoTeste, registrarVirada, desfazerVirada } from './combate.js?v=0.53';
-import { ELEMENTOS, ATRIBUTOS, CONDICOES, EVENTOS_INVESTIGACAO, CLASSES, LIVROS_DIGITALIZADOS } from './catalogo.js?v=0.53';
-import { temPeso, derivar, normalizar, fotoDoEstado } from './regras.js?v=0.53';
-import { carregarMestre, salvarMestre } from './armazenamento.js?v=0.53';
-import { esc, uid, inteiro, semAcento, sigilo, baixarArquivo, escolherArquivo, comSinal, reduzirImagem, abertos, botaoAbrir, recolhida } from './util.js?v=0.53';
-import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.53';
-import { SUB_MISSAO, normalizarCaso, normalizarRelatorio, telaCasos, telaRelatorios, janelaMissao, acoesMissao } from './missao.js?v=0.53';
-import { mesa, exibirAosJogadores, abrirMesa, fecharMesa, publicarIniciativa, comandoParaJogador, linkConvite, mostrarAosJogadores, imagemValida } from './mesa.js?v=0.53';
+import { sofrerDano, resolverCondicoesDoTurno, iniciarTurno, encerrarTurno, fimDeCena, media, d as dado, rolarTeste, textoTeste, registrarVirada, desfazerVirada } from './combate.js?v=0.56';
+import { ELEMENTOS, ATRIBUTOS, CONDICOES, EVENTOS_INVESTIGACAO, CLASSES, LIVROS_DIGITALIZADOS } from './catalogo.js?v=0.56';
+import { temPeso, derivar, normalizar, fotoDoEstado } from './regras.js?v=0.56';
+import { carregarMestre, salvarMestre } from './armazenamento.js?v=0.56';
+import { esc, uid, inteiro, semAcento, sigilo, baixarArquivo, escolherArquivo, comSinal, reduzirImagem, abertos, botaoAbrir, recolhida } from './util.js?v=0.56';
+import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.56';
+import { SUB_MISSAO, normalizarCaso, normalizarRelatorio, telaCasos, telaRelatorios, janelaMissao, acoesMissao } from './missao.js?v=0.56';
+import { normalizarHomebrew, abaHomebrew, campoHomebrew, acoesHomebrew, exportarPacote } from './homebrew.js?v=0.56';
+import { acoesCrisHomebrew, abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.56';
+import { mesa, exibirAosJogadores, abrirMesa, fecharMesa, publicarIniciativa, comandoParaJogador, linkConvite, mostrarAosJogadores, imagemValida } from './mesa.js?v=0.56';
 // ═══════════ bestiario ═══════════
 // Fichas de referência. As habilidades de texto são resolvidas pelo mestre.
 export const AMEACAS_BASE = [
@@ -64,7 +66,7 @@ export function definirBestiario(lista) { BESTIARIO = lista.map(preparar); retur
 export async function carregarBestiario() {
   if (BESTIARIO) return BESTIARIO;
   let lista = [];
-  const partes = await Promise.all(ARQUIVOS_BESTIARIO.map(async n => { try { const r = await fetch(`dados/${n}.json?v=0.53`); return r.ok ? await r.json() : []; } catch (e) { console.warn('Bestiário indisponível', n, e); return []; } }));
+  const partes = await Promise.all(ARQUIVOS_BESTIARIO.map(async n => { try { const r = await fetch(`dados/${n}.json?v=0.56`); return r.ok ? await r.json() : []; } catch (e) { console.warn('Bestiário indisponível', n, e); return []; } }));
   lista = partes.flat();
   return definirBestiario(lista);
 }
@@ -95,7 +97,7 @@ export function normalizarAmeaca(a) {
     id: txt(a.id, 60) || uid(), nome: txt(a.nome, 80) || 'Ameaça', tipo: TIPOS_AMEACA.includes(a.tipo) ? a.tipo : 'Criatura paranormal',
     elemento: ELEM[a.elemento] ? a.elemento : a.elemento === '' ? '' : 'medo', vd: inteiro(a.vd, 0, 999, 20), tamanho: txt(a.tamanho, 20) || 'Médio',
     elementos: [...new Set((Array.isArray(a.elementos) ? a.elementos : []).filter(e => ELEM[e]))].slice(0, 5),
-    pv: inteiro(a.pv, 1, 99999, 20), defesa: inteiro(a.defesa, 0, 99, 15), desl: txt(a.desl, 60) || '9m',
+    pv: inteiro(a.pv, 1, 99999, 20), defesa: inteiro(a.defesa, 0, 99, 15), desl: txt(a.desl, 60) || '9m', deslAlt: txt(a.deslAlt, 120),
     atributos: Object.fromEntries(ATRIBUTOS.map(x => [x.id, inteiro(a.atributos?.[x.id], 0, 10, 1)])),
     iniciativa: inteiro(a.iniciativa, -20, 60, 0), percepcao: inteiro(a.percepcao, -20, 60, 0),
     fortitude: inteiro(a.fortitude, -20, 60, 0), reflexos: inteiro(a.reflexos, -20, 60, 0), vontade: inteiro(a.vontade, -20, 60, 0),
@@ -103,7 +105,7 @@ export function normalizarAmeaca(a) {
     presenca: { dt: inteiro(a.presenca?.dt, 0, 99, 0), dano: FORMULA.test(txt(a.presenca?.dano, 30)) ? txt(a.presenca?.dano, 30) : '', nex: inteiro(a.presenca?.nex, 0, 99, 0) },
     ataques: (Array.isArray(a.ataques) ? a.ataques : []).slice(0, 12).map(x => ({ nome: txt(x?.nome, 60) || 'Ataque', dados: inteiro(x?.dados, 1, 10, 2), bonus: inteiro(x?.bonus, -20, 80, 10), dano: FORMULA.test(txt(x?.dano, 30)) && txt(x?.dano, 30) ? txt(x?.dano, 30) : '1d6', margem: inteiro(x?.margem, 2, 20, 20), mult: inteiro(x?.mult, 2, 6, 2), nota: txt(x?.nota, 200) })),
     habilidades: txt(a.habilidades, 12000), enigma: txt(a.enigma, 1000), notas: txt(a.notas, 2000),
-    descricao: txt(a.descricao, 3000), imagem: imagemValida(a.imagem),
+    descricao: txt(a.descricao, 3000), imagem: imagemValida(a.imagem), imagemInteira: imagemValida(a.imagemInteira),
     fonte: a.fonte && typeof a.fonte === 'object' ? { livro: txt(a.fonte.livro, 20), pagina: inteiro(a.fonte.pagina, 0, 999, 0), id: txt(a.fonte.id, 80) } : null,
   };
 }
@@ -153,11 +155,6 @@ export function normalizarNota(n) {
 // Área do Mestre em duas partes: a Base (preparar antes) e o Escudo (usar durante a sessão)
 const ABAS_BASE = [['ameacas', 'Ameaças'], ['encontros', 'Encontros'], ['npcs', 'NPCs'], ['missao', 'Missão'], ['homebrew', 'Homebrews']];
 const ABAS_ESCUDO = [['combate', 'Combate'], ['cenas', 'Cenas'], ['mesa', 'Mesa online']];
-export const TIPOS_HOMEBREW = ['Regra da casa', 'Item', 'Arma', 'Ritual', 'Poder', 'Origem', 'Criatura', 'Outro'];
-export function normalizarHomebrew(h) {
-  h = h && typeof h === 'object' ? h : {};
-  return { id: txt(h.id, 60) || uid(), nome: txt(h.nome, 120) || 'Homebrew', tipo: TIPOS_HOMEBREW.includes(h.tipo) ? h.tipo : 'Outro', resumo: txt(h.resumo, 300), texto: txt(h.texto, 20000), tags: txt(h.tags, 200) };
-}
 // Janelas que o mestre puxa por cima do combate (ficam onde ele arrastou)
 export const JANELAS = { dados: '🎲 Dados', busca: '🔎 Busca', encontros: '⚔ Encontros', npcs: '👥 NPCs', missao: '🕵 Casos', notas: '📝 Notas', homebrew: '📜 Homebrews', condicoes: '⚠ Condições', ameacas: '👹 Ameaças' };
 export function normalizarEncontro(e) {
@@ -208,7 +205,7 @@ function normalizarMestre(m) {
 }
 let mestre = normalizarMestre(carregarMestre());
 exibirAosJogadores(mestre.exibir);
-const gravar = () => { salvarMestre(mestre); exibirAosJogadores(mestre.exibir); if (mesa.papel === 'mestre') publicarIniciativa(mestre.combate); };
+const gravar = () => { const salvo = salvarMestre(mestre); exibirAosJogadores(mestre.exibir); if (mesa.papel === 'mestre') publicarIniciativa(mestre.combate); return salvo; };
 export const pegarMestre = () => mestre;
 // Ficha usada para rolar: uma ameaça ou a ficha de combate de um NPC (mesmo formato)
 const npcPorId = id => mestre.npcs.find(n => n.id === id);
@@ -220,7 +217,7 @@ export function telaMestre(fichas) {
   const conta = { ameacas: mestre.ameacas.length, encontros: mestre.encontros.length, npcs: mestre.npcs.length, missao: mestre.casos.length, homebrew: mestre.homebrews.length };
   const escudo = ABAS_ESCUDO.some(([id]) => id === mestre.aba);
   if (mesa.papel === 'mestre') publicarIniciativa(mestre.combate);
-  const corpo = mestre.aba === 'mesa' ? abaMesa() : mestre.aba === 'encontros' ? abaEncontros(fichas) : mestre.aba === 'ameacas' ? abaAmeacas() : mestre.aba === 'npcs' ? abaNpcs() : mestre.aba === 'missao' ? abaMissao() : mestre.aba === 'homebrew' ? abaHomebrew() : mestre.aba === 'cenas' ? abaCenas(fichas) : abaCombate(fichas);
+  const corpo = mestre.aba === 'mesa' ? abaMesa() : mestre.aba === 'encontros' ? abaEncontros(fichas) : mestre.aba === 'ameacas' ? abaAmeacas() : mestre.aba === 'npcs' ? abaNpcs() : mestre.aba === 'missao' ? abaMissao() : mestre.aba === 'homebrew' ? abaHomebrew(mestre.homebrews) : mestre.aba === 'cenas' ? abaCenas(fichas) : abaCombate(fichas);
   const aba = ([id, n]) => `<button role="tab" data-acao="m-aba" data-aba="${id}" aria-selected="${mestre.aba === id}">${n}${conta[id] != null ? ` (${conta[id]})` : ''}${id === 'mesa' && mesa.papel === 'mestre' ? ` · ${Object.values(mesa.jogadores).filter(j => j.online).length}` : ''}</button>`;
   return `<div class="pagina pagina-mestre"><div class="titulo-secao"><h1 class="faixa sangue">Área do Mestre</h1><div class="linha"><button class="btn pequeno" data-acao="m-backup">Backup</button><button class="btn pequeno fantasma" data-acao="m-restaurar">Restaurar</button></div></div>
   ${botaoAbrir('abas-mestre', `<span>${esc([...ABAS_BASE, ...ABAS_ESCUDO].find(([id]) => id === mestre.aba)?.[1] || 'Combate')}</span><small>trocar de aba</small>`, '<span>Escolha a aba</span><small>fechar</small>')}
@@ -430,26 +427,6 @@ if (globalThis.document?.addEventListener) {
   });
 }
 
-// ---------- Homebrews ----------
-let buscaHb = '';
-function abaHomebrew() {
-  return `<div class="linha" style="margin-bottom:12px;flex-wrap:wrap;align-items:center"><button class="btn sangue" data-acao="m-hb-novo">+ Novo homebrew</button>
-    <input type="search" data-m-hb-busca value="${esc(buscaHb)}" placeholder="Buscar homebrews (nome, tipo, texto, tags)" aria-label="Buscar homebrews" style="flex:1;min-width:200px"></div>
-  ${mestre.homebrews.length ? `<div class="grade c2">${mestre.homebrews.map(h => `<article class="ameaca-bloco homebrew" data-busca-hb="${esc(semAcento(`${h.nome} ${h.tipo} ${h.resumo} ${h.texto} ${h.tags}`))}">
-    <div class="titulo-secao"><h3>${esc(h.nome)}</h3><span class="etiqueta">${esc(h.tipo)}</span></div>
-    ${h.resumo ? `<p style="margin:6px 0">${esc(h.resumo)}</p>` : ''}${h.texto ? `<p class="postit-texto">${esc(h.texto)}</p>` : ''}${h.tags ? `<p class="apagado" style="font-size:.8rem">#${esc(h.tags.split(/[,\s]+/).filter(Boolean).join(' #'))}</p>` : ''}
-    <div class="linha fim" style="margin-top:8px;flex-wrap:wrap"><button class="btn pequeno" data-acao="m-hb-ver" data-id="${h.id}">Ler</button><button class="btn pequeno" data-acao="m-mostrar" data-k="hb" data-id="${h.id}">📢 Mostrar aos jogadores</button><button class="btn pequeno" data-acao="m-hb-editar" data-id="${h.id}">Editar</button><button class="btn pequeno perigo" data-acao="m-hb-apagar" data-id="${h.id}">Apagar</button></div>
-  </article>`).join('')}</div>` : '<p class="vazio">Nenhum homebrew. Guarde aqui suas regras da casa, itens, armas, rituais, poderes, origens e criaturas próprias, para consultar no Escudo durante a sessão.</p>'}`;
-}
-function formHomebrew(h) {
-  return `<div class="grade c2"><label class="campo"><span>Nome</span><input id="hb-nome" value="${esc(h.nome)}" autofocus></label>
-    <label class="campo"><span>Tipo</span><select id="hb-tipo">${TIPOS_HOMEBREW.map(t => `<option ${h.tipo === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
-    <label class="campo"><span>Resumo (uma linha)</span><input id="hb-resumo" value="${esc(h.resumo)}"></label>
-    <label class="campo"><span>Texto completo</span><textarea id="hb-texto" style="min-height:35vh">${esc(h.texto)}</textarea></label>
-    <label class="campo"><span>Tags (separadas por vírgula)</span><input id="hb-tags" value="${esc(h.tags)}" placeholder="sangue, cura, campanha 2"></label>
-    <input type="hidden" id="hb-id" value="${esc(h.id)}">`;
-}
-
 // ---------- Encontros ----------
 const ameacaPorId = id => mestre.ameacas.find(a => a.id === id);
 const somaVd = pares => pares.reduce((t, [a, qtd]) => t + a.vd * qtd, 0);
@@ -547,7 +524,7 @@ function blocoNumeros(a, { alvo = a.id, leitura = false, pericias = [], incertos
     <p class="linha-stat"><b>Atributos</b>${ATRIBUTOS.map(x => `${x.sigla} ${a.atributos[x.id]}`).join(' · ')}</p>
     <p class="linha-stat"><b>Perícias</b>${T.map(([k, n]) => rol('m-teste', `data-k="${k}"`, `${n} ${comSinal(a[k])}`)).join(' ')}${pericias.map((p, i) => ' ' + rol('m-npc-pericia', `data-i="${i}"`, `${esc(p.nome)} ${p.dados}d20${p.bonus ? comSinal(p.bonus) : ''}`)).join('')}</p>
     ${a.presenca.dt ? `<p class="linha-stat"><b>Presença perturbadora</b>DT ${a.presenca.dt}${a.presenca.dano ? `, ${esc(a.presenca.dano)} mental` : ''}${a.presenca.nex ? `, NEX ${a.presenca.nex}% imune` : ''}</p>` : ''}
-    ${a.resistencias ? `<p class="linha-stat"><b>Resistências</b>${esc(a.resistencias)}</p>` : ''}${a.vulnerabilidades ? `<p class="linha-stat"><b>Vulnerab.</b>${esc(a.vulnerabilidades)}</p>` : ''}${a.sentidos ? `<p class="linha-stat"><b>Sentidos</b>${esc(a.sentidos)}</p>` : ''}
+    ${a.deslAlt ? `<p class="linha-stat"><b>Outros desloc.</b>${esc(a.deslAlt)}</p>` : ''}${a.resistencias ? `<p class="linha-stat"><b>Resistências</b>${esc(a.resistencias)}</p>` : ''}${a.vulnerabilidades ? `<p class="linha-stat"><b>Vulnerab.</b>${esc(a.vulnerabilidades)}</p>` : ''}${a.sentidos ? `<p class="linha-stat"><b>Sentidos</b>${esc(a.sentidos)}</p>` : ''}
     ${a.ataques.map((x, i) => `<p class="linha-stat"><b>${esc(x.nome)}</b>${rol('m-atacar', `data-i="${i}"`, `${x.dados}d20 ${comSinal(x.bonus)}`)} ${rol('m-dano-ataque', `data-i="${i}"`, esc(x.dano))} <small class="apagado">${x.margem < 20 ? x.margem + '/' : ''}×${x.mult} ${esc(x.nota)}</small></p>`).join('')}`;
 }
 const textoLongo = (rotulo, t, aberto = false) => !t ? '' : t.length > 500
@@ -560,9 +537,10 @@ function blocoAmeaca(a, { leitura = false, incertos = [] } = {}) {
     <div class="npc-topo">${retratoMini(a.imagem, a.nome)}<div style="flex:1;min-width:0"><div class="titulo-secao"><div class="linha">${sigilos(els)}<h3>${esc(a.nome)}</h3></div><span class="etiqueta">VD ${incertos.includes('VD') ? '?' : a.vd}</span></div>
     <p class="apagado" style="margin:0">${esc(a.tipo)} · ${esc(els.length ? els.map(e => ELEM[e].nome).join(', ') : elNome(a))} · ${esc(a.tamanho)}${a.notas && a.fonte ? ` · ${esc(a.notas)}` : ''}</p></div></div>
     ${blocoNumeros(a, { leitura, incertos })}
+    ${a.imagemInteira && !leitura ? `<details class="texto-livro-box"><summary>Imagem inteira</summary><img class="retrato-grande" src="${esc(a.imagemInteira)}" alt="${esc(a.nome)}"></details>` : ''}
     ${leitura ? '' : textoLongo(a.fonte ? 'Habilidades, ações e texto do livro' : 'Habilidades e ações', a.habilidades)}
     ${a.enigma ? `<p class="linha-stat"><b>Enigma de medo</b>${esc(a.enigma)}</p>` : ''}
-    ${leitura ? '' : `<div class="linha fim" style="margin-top:8px;flex-wrap:wrap"><button class="btn pequeno" data-acao="m-mostrar" data-k="ameaca" data-id="${a.id}">📢 Mostrar aos jogadores</button><button class="btn pequeno" data-acao="m-editar-ameaca" data-id="${a.id}">Editar</button><button class="btn pequeno" data-acao="m-duplicar-ameaca" data-id="${a.id}">Duplicar</button><button class="btn pequeno perigo" data-acao="m-apagar-ameaca" data-id="${a.id}">Apagar</button></div>`}
+    ${leitura ? '' : `<div class="linha fim" style="margin-top:8px;flex-wrap:wrap"><button class="btn pequeno" data-acao="m-mostrar" data-k="ameaca" data-id="${a.id}">📢 Mostrar aos jogadores</button><button class="btn pequeno" data-acao="m-editar-ameaca" data-id="${a.id}">Editar</button><button class="btn pequeno" data-acao="m-exportar-ameaca" data-id="${a.id}">Exportar</button><button class="btn pequeno" data-acao="m-duplicar-ameaca" data-id="${a.id}">Duplicar</button><button class="btn pequeno perigo" data-acao="m-apagar-ameaca" data-id="${a.id}">Apagar</button></div>`}
   </article>`;
 }
 
@@ -660,8 +638,8 @@ function cartaoNpc(n) {
     <div class="linha fim" style="margin-top:8px;flex-wrap:wrap">${n.combate ? `<button class="btn pequeno" data-acao="m-add-npc" data-id="${n.id}">⚔ Ao combate</button>` : ''}<button class="btn pequeno" data-acao="m-mostrar" data-k="npc" data-id="${n.id}">📢 Mostrar aos jogadores</button><button class="btn pequeno" data-acao="m-editar-npc" data-id="${n.id}">Editar</button><button class="btn pequeno" data-acao="m-duplicar-npc" data-id="${n.id}">Duplicar</button><button class="btn pequeno perigo" data-acao="m-apagar-npc" data-id="${n.id}">Apagar</button></div>
   </article>`;
 }
-const retratoCampo = (img, alvo) => `<div class="retrato-campo"><div class="retrato" id="${alvo}-retrato">${img ? `<img src="${esc(img)}" alt="Retrato">` : '<span>sem imagem</span>'}</div>
-  <div><b>Retrato / imagem</b><p class="apagado" style="margin:2px 0 6px;font-size:.85rem">Fica guardada neste navegador (reduzida). Vai junto quando você mostra aos jogadores.</p><div class="linha"><button class="btn pequeno" data-acao="m-imagem" data-alvo="${alvo}">Escolher imagem</button><button class="btn pequeno fantasma" data-acao="m-imagem-tirar" data-alvo="${alvo}">Remover</button></div></div></div>`;
+const retratoCampo = (img, alvo, titulo = 'Retrato / imagem') => `<div class="retrato-campo"><div class="retrato" id="${alvo}-retrato">${img ? `<img src="${esc(img)}" alt="Retrato">` : '<span>sem imagem</span>'}</div>
+  <div><b>${titulo}</b><p class="apagado" style="margin:2px 0 6px;font-size:.85rem">Fica guardada neste navegador (reduzida). Vai junto quando você mostra aos jogadores.</p><div class="linha"><button class="btn pequeno" data-acao="m-imagem" data-alvo="${alvo}">Escolher imagem</button><button class="btn pequeno fantasma" data-acao="m-imagem-tirar" data-alvo="${alvo}">Remover</button></div></div></div>`;
 const linhaPericiaNpc = p => `<div class="grade c3 npc-per" style="padding:4px 0"><label class="campo"><span>Perícia</span><input data-pr="nome" value="${esc(p.nome)}"></label><label class="campo"><span>Dados (d20)</span><input type="number" data-pr="dados" value="${p.dados}"></label><label class="campo"><span>Bônus</span><input type="number" data-pr="bonus" value="${p.bonus}"></label></div>`;
 function formNpc(n) {
   const c = (k, rot) => `<label class="campo"><span>${rot}</span><input data-npc="${k}" value="${esc(n[k])}"></label>`;
@@ -715,13 +693,14 @@ function formNota(n) {
 
 function formAmeaca(a, { npc = false } = {}) {
   const c = (k, rot, tipo = 'text', v = a[k]) => `<label class="campo"><span>${rot}</span><input type="${tipo}" data-am="${k}" value="${esc(v)}"></label>`;
-  return `${npc ? '' : retratoCampo(a.imagem, 'am')}<div class="grade c3">${npc ? '' : `${c('nome', 'Nome')}<label class="campo"><span>Tipo</span><select data-am="tipo">${TIPOS_AMEACA.map(t => `<option ${a.tipo === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`}
+  return `${npc ? '' : `<div class="grade c2">${retratoCampo(a.imagem, 'am', 'Imagem de perfil')}${retratoCampo(a.imagemInteira, 'am-inteira', 'Imagem inteira')}</div>`}<div class="grade c3">${npc ? '' : `${c('nome', 'Nome')}<label class="campo"><span>Tipo</span><select data-am="tipo">${TIPOS_AMEACA.map(t => `<option ${a.tipo === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`}
     <label class="campo"><span>Elemento</span><select data-am="elemento"><option value="" ${a.elemento ? '' : 'selected'}>Sem elemento</option>${ELEMENTOS.map(e => `<option value="${e.id}" ${a.elemento === e.id ? 'selected' : ''}>${e.nome}</option>`).join('')}</select></label>
-    ${c('vd', 'VD', 'number')}${c('tamanho', 'Tamanho')}${c('pv', 'PV', 'number')}${c('defesa', 'Defesa', 'number')}${c('desl', 'Deslocamento')}
+    ${c('vd', 'VD', 'number')}${c('tamanho', 'Tamanho')}${c('pv', 'PV', 'number')}${c('defesa', 'Defesa', 'number')}${c('desl', 'Deslocamento')}${c('deslAlt', 'Outros deslocamentos (escalar, nadar, voar)')}
     ${ATRIBUTOS.map(x => `<label class="campo"><span>${x.nome}</span><input type="number" data-am="atributos.${x.id}" value="${a.atributos[x.id]}"></label>`).join('')}
     ${c('iniciativa', 'Iniciativa (bônus)', 'number')}${c('percepcao', 'Percepção (bônus)', 'number')}${c('fortitude', 'Fortitude', 'number')}${c('reflexos', 'Reflexos', 'number')}${c('vontade', 'Vontade', 'number')}
     ${c('presenca.dt', 'Presença perturbadora: DT', 'number', a.presenca.dt)}${c('presenca.dano', 'Dano mental (ex.: 2d6)', 'text', a.presenca.dano)}${c('presenca.nex', 'NEX imune (%)', 'number', a.presenca.nex)}
     ${c('resistencias', 'Resistências')}${c('vulnerabilidades', 'Vulnerabilidades')}${c('sentidos', 'Sentidos')}</div>
+    <fieldset class="elementos-sec"><legend>Elementos secundários</legend>${ELEMENTOS.map(e => `<label class="check"><input type="checkbox" data-am-el="${e.id}" ${a.elementos.includes(e.id) && a.elemento !== e.id ? 'checked' : ''}><span>${e.nome}</span></label>`).join('')}</fieldset>
     <h3 class="titulo-vermelho">Ataques</h3><div id="am-ataques">${a.ataques.map((x, i) => linhaAtaque(x, i)).join('')}</div>
     <button class="btn pequeno" data-acao="m-add-ataque-form">+ Ataque</button>
     <label class="campo" style="margin-top:10px"><span>Habilidades e ações${a.fonte ? ' (texto do livro)' : ''}</span><textarea data-am="habilidades" style="min-height:${a.habilidades.length > 600 ? 260 : 120}px">${esc(a.habilidades)}</textarea></label>
@@ -733,7 +712,8 @@ const linhaAtaque = (x, i) => `<div class="grade c3 am-ataque" style="padding:8p
 function lerForm(base) {
   const a = structuredClone(base);
   document.querySelectorAll('[data-am]').forEach(i => { const [k, s] = i.dataset.am.split('.'); if (s) a[k][s] = i.value; else a[k] = i.value; });
-  a.elementos = a.elemento ? [a.elemento, ...(a.elementos || []).filter(e => e !== a.elemento)] : [];
+  a.elementos = [...new Set([a.elemento, ...[...document.querySelectorAll('[data-am-el]:checked')].map(i => i.dataset.amEl)])].filter(Boolean);
+  a.elemento = a.elementos[0] || ''; // só o secundário marcado: ele vira o principal
   a.ataques = [...document.querySelectorAll('.am-ataque')].map(l => Object.fromEntries([...l.querySelectorAll('[data-at]')].map(i => [i.dataset.at, i.value])));
   return normalizarAmeaca(a);
 }
@@ -756,7 +736,7 @@ function atualizaPv(ctx, participante, valor) {
 }
 
 export function acoesMestre(ctx) {
-  const att = () => { gravar(); ctx.render(); };
+  const att = () => { const salvo = gravar(); ctx.render(); if (!salvo) ctx.avisar('Não consegui salvar: o armazenamento do navegador está cheio. Faça um Backup e apague imagens que não usa.', true); return salvo; };
   const ameaca = id => mestre.ameacas.find(a => a.id === id);
   let editando = null, editandoNpc = null;
   const rodapeSalvar = acao => `<button class="btn fantasma" data-acao="fechar-modal">Cancelar</button><button class="btn sangue" data-acao="${acao}">Salvar</button>`;
@@ -764,6 +744,8 @@ export function acoesMestre(ctx) {
   // quem está jogando: a mesa online; sem ela, o combate; sem ele, as fichas deste navegador
   const agentes = () => [Object.values(mesa.jogadores), mestre.combate.participantes.filter(p => !ehAmeaca(p)), ctx.fichas()].find(l => l.length)?.map(x => x.nome || 'Agente') || [];
   return {
+    ...acoesHomebrew({ ctx, pegar: () => mestre, att, normalizarAmeaca, mostrados: () => mesa.mostrados, abrirOutro: j => j?.tipo === TIPO_COPIA_HB && (abrirCopiaHomebrews(j), true) }),
+    ...acoesCrisHomebrew({ ctx, normalizarAmeaca }),
     ...acoesMissao({ pegar: () => mestre, att, agentes }),
     'm-aba': el => { mestre.aba = el.dataset.aba; abertos.delete('abas-mestre'); att(); },
     'm-mesa-abrir': async () => { await abrirMesa(); att(); },
@@ -811,6 +793,7 @@ export function acoesMestre(ctx) {
     'm-editar-ameaca': el => { editando = structuredClone(ameaca(el.dataset.id)); abrirModal(`Editar · ${editando.nome}`, formAmeaca(editando), '<button class="btn fantasma" data-acao="fechar-modal">Cancelar</button><button class="btn sangue" data-acao="m-salvar-ameaca">Salvar</button>', true); },
     'm-add-ataque-form': () => { const box = document.getElementById('am-ataques'); box.insertAdjacentHTML('beforeend', linhaAtaque({ nome: 'Ataque', dados: 2, bonus: 10, dano: '1d8', margem: 20, mult: 2, nota: '' }, box.children.length)); },
     'm-salvar-ameaca': () => { const a = lerForm(editando); const i = mestre.ameacas.findIndex(x => x.id === a.id); if (i >= 0) mestre.ameacas[i] = a; else mestre.ameacas.push(a); fecharModal(); att(); },
+    'm-exportar-ameaca': el => { const a = ameaca(el.dataset.id); if (a) exportarPacote(a.nome, [], [a]); },
     'm-duplicar-ameaca': el => { const a = structuredClone(ameaca(el.dataset.id)); a.id = uid(); a.nome += ' (cópia)'; mestre.ameacas.push(a); att(); },
     'm-apagar-ameaca': el => { const a = ameaca(el.dataset.id); if (!confirm(`Apagar "${a.nome}"?`)) return; mestre.ameacas = mestre.ameacas.filter(x => x.id !== a.id); att(); },
     'm-ver': el => { const n = npcPorId(el.dataset.ref); if (n) return abrirModal(n.nome, cartaoNpc(n), '', true); const a = ameaca(el.dataset.ref); if (a) abrirModal(a.nome, blocoAmeaca(a), '', true); },
@@ -905,26 +888,28 @@ export function acoesMestre(ctx) {
     'm-best-criar': el => { const b = best(el.dataset.id); if (!b) return; editando = ameacaDoBestiario(b); abrirModal(`Nova ameaça a partir de ${b.nome}`, formAmeaca(editando), rodapeSalvar('m-salvar-ameaca'), true); },
     'm-best-npc': el => { const b = best(el.dataset.id); if (!b) return; editandoNpc = npcDoBestiario(b); abrirModal(`Novo NPC a partir de ${b.nome}`, formNpc(editandoNpc), rodapeSalvar('m-salvar-npc'), true); },
     'm-imagem': async el => {
+      const inteira = el.dataset.alvo === 'am-inteira';
       const arq = await escolherArquivo('image/*'); if (!arq) return;
-      let url = ''; try { url = imagemValida(await reduzirImagem(arq, 480)); } catch (e) { return ctx.avisar(e.message, true); } if (!url) return ctx.avisar('Não consegui ler essa imagem.', true);
+      let url = ''; try { url = imagemValida(await reduzirImagem(arq, inteira ? 1000 : 480)); } catch (e) { return ctx.avisar(e.message, true); } if (!url) return ctx.avisar('Não consegui ler essa imagem.', true);
       const alvo = el.dataset.alvo === 'npc' ? editandoNpc : editando; if (!alvo) return;
-      alvo.imagem = url; const box = document.getElementById(`${el.dataset.alvo}-retrato`); if (box) box.innerHTML = `<img src="${esc(url)}" alt="Retrato">`;
+      alvo[inteira ? 'imagemInteira' : 'imagem'] = url; const box = document.getElementById(`${el.dataset.alvo}-retrato`); if (box) box.innerHTML = `<img src="${esc(url)}" alt="Retrato">`;
     },
-    'm-imagem-tirar': el => { const alvo = el.dataset.alvo === 'npc' ? editandoNpc : editando; if (!alvo) return; alvo.imagem = ''; const box = document.getElementById(`${el.dataset.alvo}-retrato`); if (box) box.innerHTML = '<span>sem imagem</span>'; },
+    'm-imagem-tirar': el => { const alvo = el.dataset.alvo === 'npc' ? editandoNpc : editando; if (!alvo) return; alvo[el.dataset.alvo === 'am-inteira' ? 'imagemInteira' : 'imagem'] = ''; const box = document.getElementById(`${el.dataset.alvo}-retrato`); if (box) box.innerHTML = '<span>sem imagem</span>'; },
     'm-mostrar': el => {
       const npc = el.dataset.k === 'npc', hb = el.dataset.k === 'hb', alvo = npc ? npcPorId(el.dataset.id) : hb ? mestre.homebrews.find(h => h.id === el.dataset.id) : ameaca(el.dataset.id); if (!alvo) return;
       if (mesa.papel !== 'mestre') return ctx.avisar('Abra a mesa online (aba Mesa online) para mostrar aos jogadores.', true);
       const desc = npc ? alvo.aparencia : hb ? [alvo.resumo, alvo.texto].filter(Boolean).join('\n\n') : alvo.descricao;
-      abrirModal('Mostrar aos jogadores', `${alvo.imagem ? `<img class="retrato-grande" src="${esc(alvo.imagem)}" alt="">` : '<p class="apagado">Sem imagem. Dá para pôr uma em Editar.</p>'}
+      abrirModal('Mostrar aos jogadores', `${alvo.imagem || alvo.imagemInteira ? `<img class="retrato-grande" src="${esc(alvo.imagemInteira || alvo.imagem)}" alt="">` : '<p class="apagado">Sem imagem. Dá para pôr uma em Editar.</p>'}
         <label class="campo"><span>Nome que eles veem</span><input id="m-mostrar-nome" value="${esc(alvo.nome)}"></label>
         <label class="campo"><span>Descrição (sem números)</span><textarea id="m-mostrar-desc" style="min-height:140px">${esc(desc)}</textarea></label>
-        ${alvo.imagem ? '<label class="check"><input type="checkbox" id="m-mostrar-img" checked><span>Enviar a imagem</span></label>' : ''}
-        <p class="apagado" style="font-size:.85rem">Os jogadores veem só o nome, a imagem e este texto, no painel 🌐 Mesa.</p>`,
+        ${alvo.imagem || alvo.imagemInteira ? `<label class="campo"><span>Imagem</span><select id="m-mostrar-img">${alvo.imagemInteira ? '<option value="imagemInteira">Imagem inteira</option>' : ''}${alvo.imagem ? `<option value="imagem">${alvo.imagemInteira ? 'Imagem de perfil' : 'Enviar a imagem'}</option>` : ''}<option value="">Não enviar</option></select></label>` : ''}
+        ${hb ? '<label class="check"><input type="checkbox" id="m-mostrar-ficha"><span>Enviar também o homebrew completo, para eles adicionarem à coleção</span></label>' : ''}
+        <p class="apagado" style="font-size:.85rem">Os jogadores veem só o nome, a imagem e este texto, no painel 🌐 Mesa.${hb ? ' Com o homebrew completo, eles veem tudo que está nele.' : ''}</p>`,
         `<button class="btn fantasma" data-acao="fechar-modal">Cancelar</button><button class="btn sangue" data-acao="m-mostrar-enviar" data-k="${npc ? 'npc' : hb ? 'hb' : 'ameaca'}" data-id="${esc(alvo.id)}">📢 Mostrar a todos</button>`, true);
     },
     'm-mostrar-enviar': el => {
       const alvo = el.dataset.k === 'npc' ? npcPorId(el.dataset.id) : el.dataset.k === 'hb' ? mestre.homebrews.find(h => h.id === el.dataset.id) : ameaca(el.dataset.id); if (!alvo) return;
-      const n = mostrarAosJogadores({ nome: document.getElementById('m-mostrar-nome')?.value || alvo.nome, descricao: document.getElementById('m-mostrar-desc')?.value || '', imagem: document.getElementById('m-mostrar-img')?.checked ? alvo.imagem : '' });
+      const n = mostrarAosJogadores({ nome: document.getElementById('m-mostrar-nome')?.value || alvo.nome, descricao: document.getElementById('m-mostrar-desc')?.value || '', imagem: { imagem: alvo.imagem, imagemInteira: alvo.imagemInteira }[document.getElementById('m-mostrar-img')?.value] || '', homebrew: document.getElementById('m-mostrar-ficha')?.checked ? alvo : null });
       fecharModal(); ctx.avisar(n ? `Mostrado para ${n} jogador(es).` : 'Ninguém conectado agora; quem entrar verá na lista do painel.');
     },
     // ---- Anotações (post-its) ----
@@ -1072,19 +1057,6 @@ export function acoesMestre(ctx) {
     'm-dado-salvo': el => { const x = mestre.dados.find(y => y.id === el.dataset.id); if (x) rolarDanoUI({ titulo: x.nome, quem: 'Mestre', formula: x.formula, rotulo: 'DADOS', escondida: !x.publica }); },
     'm-dado-apagar': el => { const x = mestre.dados.find(y => y.id === el.dataset.id); if (!x || !confirm(`Apagar o dado "${x.nome}"?`)) return; mestre.dados = mestre.dados.filter(y => y !== x); att(); },
     'm-dado-teste': () => { const q = inteiro(document.getElementById('jf-qtd')?.value, 1, 10, 1), b = inteiro(document.getElementById('jf-bonus')?.value, -50, 99, 0); rolarTesteUI({ titulo: `Teste do mestre · ${q}d20${b ? comSinal(b) : ''}`, quem: 'Mestre', dados: { qtd: q, pior: false }, bonus: b }); },
-    // ---- Homebrews ----
-    'm-hb-novo': () => abrirModal('Novo homebrew', formHomebrew(normalizarHomebrew({ nome: '' })), rodapeSalvar('m-hb-salvar'), true),
-    'm-hb-editar': el => { const h = mestre.homebrews.find(x => x.id === el.dataset.id); if (h) abrirModal(`Editar · ${h.nome}`, formHomebrew(h), rodapeSalvar('m-hb-salvar'), true); },
-    'm-hb-salvar': () => {
-      const v = id => document.getElementById(id)?.value || '';
-      const h = normalizarHomebrew({ id: v('hb-id'), nome: v('hb-nome').trim(), tipo: v('hb-tipo'), resumo: v('hb-resumo').trim(), texto: v('hb-texto'), tags: v('hb-tags').trim() });
-      const i = mestre.homebrews.findIndex(x => x.id === h.id); if (i >= 0) mestre.homebrews[i] = h; else mestre.homebrews.push(h);
-      fecharModal(); att();
-    },
-    'm-hb-ver': el => { const h = mestre.homebrews.find(x => x.id === el.dataset.id); if (!h) return;
-      abrirModal(h.nome, `<p class="apagado" style="margin-top:0">${esc(h.tipo)}${h.tags ? ` · ${esc(h.tags)}` : ''}</p>${h.resumo ? `<p><b>${esc(h.resumo)}</b></p>` : ''}<div class="texto-livro postit-leitura">${esc(h.texto) || '<span class="apagado">Sem texto.</span>'}</div>`,
-        `<button class="btn" data-acao="m-hb-editar" data-id="${h.id}">Editar</button><button class="btn sangue" data-acao="fechar-modal">Fechar</button>`, true); },
-    'm-hb-apagar': el => { const h = mestre.homebrews.find(x => x.id === el.dataset.id); if (!h || !confirm(`Apagar "${h.nome}"?`)) return; mestre.homebrews = mestre.homebrews.filter(x => x.id !== h.id); att(); },
     'm-enc-ver': el => { const e = mestre.encontros.find(x => x.id === el.dataset.id); if (!e) return;
       const am = e.ameacas.map(a => ({ a: ameacaPorId(a.ref), qtd: a.qtd })).filter(x => x.a);
       abrirModal(e.nome, `${e.local ? `<p class="apagado" style="margin-top:0">📍 ${esc(e.local)}</p>` : ''}${e.descricao ? `<p style="white-space:pre-wrap">${esc(e.descricao)}</p>` : ''}<p class="linha-stat"><b>Ameaças</b>${am.map(x => `${esc(x.a.nome)}${x.qtd > 1 ? ` ×${x.qtd}` : ''}`).join(' · ') || '—'}</p>${e.notas ? `<p style="white-space:pre-wrap"><b>Notas:</b> ${esc(e.notas)}</p>` : ''}`,
@@ -1208,7 +1180,7 @@ export function campoMestre(el, ctx, final = true) {
   }
   if (el.dataset.mPart) { const [i, k] = el.dataset.mPart.split('.'); const p = mestre.combate.participantes[Number(i)]; if (!p) return false; if (k === 'pv') { if (!final) return 'leve'; atualizaPv(ctx, p, inteiro(el.value, -9999, 99999)); gravar(); return 'cheio'; } p[k] = k === 'nota' ? txt(el.value, 200) : el.value === '' ? null : inteiro(el.value, -9999, 99999, 0); gravar(); return k === 'nota' ? 'leve' : 'leve'; }
   if ('mBuscaEscudo' in el.dataset) { buscaEscudo = el.value; const box = document.getElementById('jf-busca-res'); if (box) box.innerHTML = resultadosBusca(el.value); return 'leve'; }
-  if ('mHbBusca' in el.dataset) { buscaHb = el.value; const q = semAcento(el.value).trim().split(/\s+/).filter(Boolean); document.querySelectorAll('[data-busca-hb]').forEach(p => { p.hidden = !q.every(w => p.dataset.buscaHb.includes(w)); }); return 'leve'; }
+  if (campoHomebrew(el, final)) return 'leve';
   if ('mNotasBusca' in el.dataset) { // consulta rápida: esconde os post-its que não batem, sem redesenhar
     buscaNotas = el.value; const q = semAcento(el.value).trim().split(/\s+/).filter(Boolean); let vistos = 0;
     document.querySelectorAll('[data-busca-nota]').forEach(p => { p.hidden = !q.every(w => p.dataset.buscaNota.includes(w)); if (!p.hidden) vistos++; });
