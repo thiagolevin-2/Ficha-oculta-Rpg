@@ -1,15 +1,16 @@
-import { sofrerDano, resolverCondicoesDoTurno, iniciarTurno, encerrarTurno, fimDeCena, lembreteSustentados, media, d as dado, rolarTeste, textoTeste, registrarVirada, desfazerVirada } from './combate.js?v=0.64';
-import { ELEMENTOS, ATRIBUTOS, CONDICOES, EVENTOS_INVESTIGACAO, CLASSES, LIVROS_DIGITALIZADOS } from './catalogo.js?v=0.64';
-import { temPeso, derivar, normalizar, fotoDoEstado } from './regras.js?v=0.64';
-import { classeDaFicha } from './natureza.js?v=0.64';
-import { carregarMestre, mestreDeFora, salvarMestre } from './armazenamento.js?v=0.64';
-import { avisar, esc, uid, inteiro, semAcento, sigilo, baixarArquivo, escolherArquivo, comSinal, reduzirImagem, abertos, botaoAbrir, recolhida } from './util.js?v=0.64';
-import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.64';
-import { SUB_MISSAO, normalizarCaso, normalizarRelatorio, telaCasos, telaRelatorios, janelaMissao, acoesMissao } from './missao.js?v=0.64';
-import { comandoEntrega, janelaEntregar } from './entrega.js?v=0.64';
-import { condicaoPropria, noLivro, opcoesDoLivro, normalizarHomebrew, abaHomebrew, campoHomebrew, acoesHomebrew, exportarPacote } from './homebrew.js?v=0.64';
-import { acoesCrisHomebrew, abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.64';
-import { mesa, quandoJogadorVoltar, exibirAosJogadores, abrirMesa, fecharMesa, publicarIniciativa, comandoParaJogador, linkConvite, mostrarAosJogadores, imagemValida, enviarHomebrew, guardarRecebidos, publicarLivro } from './mesa.js?v=0.64';
+import { sofrerDano, resolverCondicoesDoTurno, iniciarTurno, encerrarTurno, fimDeCena, lembreteSustentados, media, d as dado, rolarTeste, textoTeste, registrarVirada, desfazerVirada } from './combate.js?v=0.65';
+import { ELEMENTOS, ATRIBUTOS, CONDICOES, EVENTOS_INVESTIGACAO, CLASSES, LIVROS_DIGITALIZADOS } from './catalogo.js?v=0.65';
+import { temPeso, derivar, normalizar, fotoDoEstado } from './regras.js?v=0.65';
+import { classeDaFicha } from './natureza.js?v=0.65';
+import { carregarMestre, mestreDeFora, mestreTrocado, salvarMestre } from './armazenamento.js?v=0.65';
+import { avisar, esc, uid, inteiro, semAcento, sigilo, escolherArquivo, comSinal, reduzirImagem, abertos, botaoAbrir, recolhida } from './util.js?v=0.65';
+import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal, ouvintesRolagem } from './rolagem.js?v=0.65';
+import { SUB_MISSAO, normalizarCaso, normalizarRelatorio, telaCasos, telaRelatorios, janelaMissao, acoesMissao } from './missao.js?v=0.65';
+import { comandoEntrega, janelaEntregar } from './entrega.js?v=0.65';
+import { condicaoPropria, noLivro, opcoesDoLivro, normalizarHomebrew, abaHomebrew, campoHomebrew, acoesHomebrew, exportarPacote } from './homebrew.js?v=0.65';
+import { acoesCrisHomebrew, abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.65';
+import { mesa, ligarMesaACampanha, itemDoFeed, quandoJogadorVoltar, exibirAosJogadores, abrirMesa, fecharMesa, publicarIniciativa, comandoParaJogador, linkConvite, mostrarAosJogadores, imagemValida, enviarHomebrew, guardarRecebidos, publicarLivro } from './mesa.js?v=0.65';
+import { camposDaCampanha, ligarCampanhas, garantirCampanha, campanhaAberta, codigoDaCampanha, guardarCodigo, jogadorNaCampanha, rolagemNaSessao, botaoSessao, telaCampanhas, abaCampanha, acoesCampanha } from './campanha.js?v=0.65';
 // ═══════════ bestiario ═══════════
 // Fichas de referência. As habilidades de texto são resolvidas pelo mestre.
 export const AMEACAS_BASE = [
@@ -67,7 +68,7 @@ export function definirBestiario(lista) { BESTIARIO = lista.map(preparar); retur
 export async function carregarBestiario() {
   if (BESTIARIO) return BESTIARIO;
   let lista = [];
-  try { const r = await fetch('dados/bestiario.json?v=0.64'); if (r.ok) lista = await r.json(); } catch (e) { console.warn('Bestiário indisponível', e); }
+  try { const r = await fetch('dados/bestiario.json?v=0.65'); if (r.ok) lista = await r.json(); } catch (e) { console.warn('Bestiário indisponível', e); }
   return definirBestiario(lista);
 }
 const CULTISTAS = /^(iniciado|investido|líder de culto)$/i;
@@ -153,7 +154,8 @@ export function normalizarNota(n) {
 }
 // Encontros: o mestre prepara antes (nome, local, ameaças e NPCs) e, na sessão, escolhe quais jogadores entram.
 // Área do Mestre em duas partes: a Base (preparar antes) e o Escudo (usar durante a sessão)
-const ABAS_BASE = [['ameacas', 'Ameaças'], ['encontros', 'Encontros'], ['npcs', 'NPCs'], ['missao', 'Missão'], ['homebrew', 'Homebrews']];
+const ABAS_BASE = [['campanha', 'Campanha'], ['encontros', 'Encontros'], ['npcs', 'NPCs'], ['missao', 'Missão'], ['homebrew', 'Homebrews']];
+const SUB_ENCONTROS = [['encontros', 'Encontros'], ['ameacas', 'Ameaças']]; // as ameaças ficam dentro de Encontros
 const ABAS_ESCUDO = [['combate', 'Combate'], ['cenas', 'Cenas'], ['mesa', 'Mesa online']];
 // Janelas que o mestre puxa por cima do combate (ficam onde ele arrastou)
 export const JANELAS = { dados: '🎲 Dados', busca: '🔎 Busca', encontros: '⚔ Encontros', npcs: '👥 NPCs', missao: '🕵 Casos', notas: '📝 Notas', homebrew: '📜 Homebrews', condicoes: '⚠ Condições', ameacas: '👹 Ameaças' };
@@ -169,7 +171,8 @@ const formulaValida = f => { if (typeof f !== 'string' || !f || f.length > 60) r
 function normalizarMestre(m) {
   m = m && typeof m === 'object' ? m : {};
   return {
-    aba: [...ABAS_BASE, ...ABAS_ESCUDO].some(([id]) => id === m.aba) ? m.aba : m.aba === 'anotacoes' ? 'missao' : 'combate',
+    ...camposDaCampanha(m),
+    aba: [...ABAS_BASE, ...SUB_ENCONTROS, ...ABAS_ESCUDO].some(([id]) => id === m.aba) ? m.aba : m.aba === 'anotacoes' ? 'missao' : 'combate',
     missao: SUB_MISSAO.some(([id]) => id === m.missao) ? m.missao : m.aba === 'anotacoes' ? 'notas' : 'casos',
     casos: (Array.isArray(m.casos) ? m.casos : []).slice(0, 200).map(normalizarCaso),
     relatorios: (Array.isArray(m.relatorios) ? m.relatorios : []).slice(0, 300).map(normalizarRelatorio),
@@ -207,7 +210,14 @@ function normalizarMestre(m) {
 let mestre = normalizarMestre(carregarMestre());
 exibirAosJogadores(mestre.exibir);
 const publicar = () => { exibirAosJogadores(mestre.exibir); if (mesa.papel === 'mestre') publicarIniciativa(mestre.combate); };
-const gravar = () => { const salvo = salvarMestre(mestre); publicar(); if (!salvo) avisar('Não consegui salvar: o armazenamento do navegador está cheio. Faça um backup, esvazie a lixeira de agentes e apague imagens que não usa.', true); return salvo; };
+let pendente = 0; // ficha e rolagem chegam várias por segundo: gravam juntas, 1 s depois
+const gravarLogo = () => { pendente ||= setTimeout(gravar, 1000); };
+function gravar() {
+  clearTimeout(pendente); pendente = 0;
+  if (mestreTrocado(mestre.campanha)) { sincronizarMestre(); avisar('Outra aba abriu outra campanha. A última mudança feita aqui não foi salva.', true); return false; }
+  const salvo = salvarMestre(mestre); publicar(); if (!salvo) avisar('Não consegui salvar: o armazenamento do navegador está cheio. Faça um backup, esvazie a lixeira de agentes e apague imagens que não usa.', true); return salvo;
+}
+addEventListener('pagehide', () => { if (pendente) gravar(); });
 export const pegarMestre = () => mestre;
 const mostrarLivro = () => publicarLivro(mestre.exibir.livro ? mestre.homebrews.filter(h => !h.secreto).map(h => (h.tipo === 'Criatura' ? { ...h, dados: null } : h)) : []); // a criatura vai sem os números
 mostrarLivro();
@@ -215,24 +225,37 @@ quandoJogadorVoltar((velho, novo) => { let mudou = false; for (const p of mestre
 // Outra aba mudou a Área do Mestre ou o livro: entra tudo, menos a aba e as janelas abertas aqui
 export function sincronizarMestre() {
   const m = mestreDeFora(); if (!m) return false;
-  mestre = { ...normalizarMestre(m), aba: mestre.aba, missao: mestre.missao, janelas: mestre.janelas };
+  const novo = normalizarMestre(m), velho = mestre;
+  if (novo.campanha && velho.campanha && novo.campanha !== velho.campanha) { // lá abriram outra campanha: a mesa daqui era da anterior
+    clearTimeout(pendente); pendente = 0; if (mesa.papel === 'mestre') { fecharMesa(); avisar('Outra aba abriu outra campanha. A mesa online foi fechada.', true); }
+    usarMestre(novo); return true;
+  }
+  mestre = { ...novo, aba: velho.aba, missao: velho.missao, janelas: velho.janelas, ...(pendente ? { jogadores: velho.jogadores, ...(novo.sessao?.id === velho.sessao?.id ? { sessao: velho.sessao } : {}) } : {}) };
   publicar(); mostrarLivro(); return true;
 }
+const usarMestre = m => { mestre = m; turnos = []; escolhido = null; publicar(); mostrarLivro(); };
+ligarCampanhas({ pegar: () => mestre, trocar: usarMestre, gravar, normalizar: normalizarMestre, emDia: () => { if (!mestreTrocado(mestre.campanha)) return true; sincronizarMestre(); return false; }, htmlFeed: l => htmlFeed(l, { mestre: true, max: 200 }), recursos: j => dadosJogador(j) });
+ligarMesaACampanha({ codigo: codigoDaCampanha, guardar: guardarCodigo, ficha: j => { jogadorNaCampanha(j); gravarLogo(); }, rolagem: item => { if (rolagemNaSessao(item)) gravarLogo(); } });
+// as rolagens deste navegador entram na sessão mesmo sem mesa online
+ouvintesRolagem.push(item => { if (mesa.papel === 'jogador') return; const f = itemDoFeed(item, 'Mestre'); if (rolagemNaSessao({ ...f, ...(mesa.escondido || item.escondida ? { escondida: true } : {}) })) gravarLogo(); });
 // Ficha usada para rolar: uma ameaça ou a ficha de combate de um NPC (mesmo formato)
 const npcPorId = id => mestre.npcs.find(n => n.id === id);
 const fichaNpc = n => n && { ...n.ficha, id: n.id, nome: n.nome };
 const fichaDe = id => mestre.ameacas.find(a => a.id === id) || fichaNpc(npcPorId(id));
 
 // ---------- Telas ----------
-export function telaMestre(fichas, aviso = '') {
-  const conta = { ameacas: mestre.ameacas.length, encontros: mestre.encontros.length, npcs: mestre.npcs.length, missao: mestre.casos.length, homebrew: mestre.homebrews.length };
+export function telaMestre(fichas, aviso = '', sub = '') {
+  if (sub === 'campanhas') return telaCampanhas();
+  garantirCampanha();
+  const naAba = mestre.aba === 'ameacas' ? 'encontros' : mestre.aba;
+  const conta = { encontros: mestre.encontros.length, npcs: mestre.npcs.length, missao: mestre.casos.length, homebrew: mestre.homebrews.length };
   const escudo = ABAS_ESCUDO.some(([id]) => id === mestre.aba);
   if (mesa.papel === 'mestre') publicarIniciativa(mestre.combate);
-  const corpo = mestre.aba === 'mesa' ? abaMesa() : mestre.aba === 'encontros' ? abaEncontros(fichas) : mestre.aba === 'ameacas' ? abaAmeacas() : mestre.aba === 'npcs' ? abaNpcs() : mestre.aba === 'missao' ? abaMissao() : mestre.aba === 'homebrew' ? `<h2 class="faixa">Livro de homebrews</h2><p class="apagado" style="margin-top:8px">É o mesmo livro do menu e da aba Homebrews de cada agente.</p>${abaHomebrew(mestre.homebrews, { mestre: true })}` : mestre.aba === 'cenas' ? abaCenas(fichas) : abaCombate(fichas);
-  const aba = ([id, n]) => `<button role="tab" data-acao="m-aba" data-aba="${id}" aria-selected="${mestre.aba === id}">${n}${conta[id] != null ? ` (${conta[id]})` : ''}${id === 'mesa' && mesa.papel === 'mestre' ? ` · ${Object.values(mesa.jogadores).filter(j => j.online).length}` : ''}</button>`;
-  return `<div class="pagina pagina-mestre"><div class="titulo-secao"><h1 class="faixa sangue">Área do Mestre</h1><div class="linha"><button class="btn pequeno" data-acao="backup-tudo">Salvar tudo</button><button class="btn pequeno fantasma" data-acao="m-backup">Backup do mestre</button><button class="btn pequeno fantasma" data-acao="m-restaurar">Restaurar</button></div></div>
+  const corpo = mestre.aba === 'campanha' ? abaCampanha() : mestre.aba === 'mesa' ? abaMesa() : naAba === 'encontros' ? subEncontros() + (mestre.aba === 'ameacas' ? abaAmeacas() : abaEncontros()) : mestre.aba === 'npcs' ? abaNpcs() : mestre.aba === 'missao' ? abaMissao() : mestre.aba === 'homebrew' ? `<h2 class="faixa">Livro de homebrews</h2><p class="apagado" style="margin-top:8px">É o mesmo livro do menu e da aba Homebrews de cada agente.</p>${abaHomebrew(mestre.homebrews, { mestre: true })}` : mestre.aba === 'cenas' ? abaCenas(fichas) : abaCombate(fichas);
+  const aba = ([id, n]) => `<button role="tab" data-acao="m-aba" data-aba="${id}" aria-selected="${naAba === id}">${n}${conta[id] != null ? ` (${conta[id]})` : ''}${id === 'mesa' && mesa.papel === 'mestre' ? ` · ${Object.values(mesa.jogadores).filter(j => j.online).length}` : ''}</button>`;
+  return `<div class="pagina pagina-mestre"><div class="titulo-secao"><h1 class="faixa sangue">Área do Mestre</h1><div class="linha"><a class="btn pequeno campanha-atual" title="Minhas campanhas" href="#/mestre/campanhas"><small>Campanha:</small> <b>${esc(campanhaAberta().nome)}</b> <span aria-hidden="true">▾</span></a><button class="btn pequeno" data-acao="backup-tudo">Salvar tudo</button></div></div>
   ${aviso}
-  ${botaoAbrir('abas-mestre', `<span>${esc([...ABAS_BASE, ...ABAS_ESCUDO].find(([id]) => id === mestre.aba)?.[1] || 'Combate')}</span><small>trocar de aba</small>`, '<span>Escolha a aba</span><small>fechar</small>')}
+  ${botaoAbrir('abas-mestre', `<span>${esc([...ABAS_BASE, ...ABAS_ESCUDO].find(([id]) => id === naAba)?.[1] || 'Combate')}</span><small>trocar de aba</small>`, '<span>Escolha a aba</span><small>fechar</small>')}
   <div class="mestre-partes${recolhida('abas-mestre')}">
     <nav class="parte-mestre${escudo ? '' : ' ativa'}" aria-label="Base do Mestre"><span class="parte-titulo">📚 Base do Mestre <small>preparar</small></span><div class="abas" role="tablist">${ABAS_BASE.map(aba).join('')}</div></nav>
     <nav class="parte-mestre${escudo ? ' ativa' : ''}" aria-label="Escudo do Mestre"><span class="parte-titulo">🛡 Escudo do Mestre <small>na sessão</small></span><div class="abas" role="tablist">${ABAS_ESCUDO.map(aba).join('')}</div></nav>
@@ -244,26 +267,30 @@ function barraEscudo() {
   const on = mesa.papel === 'mestre';
   return `<div class="escudo-barra">
     <div class="linha" style="flex-wrap:wrap;gap:6px">${on ? `<span class="etiqueta online-sim">● mesa ${esc(mesa.codigo)} · ${Object.values(mesa.jogadores).filter(j => j.online).length} online</span>` : '<button class="btn pequeno sangue" data-acao="m-mesa-abrir">🌐 Abrir mesa online</button>'}
+      ${botaoSessao()}
       <button class="btn pequeno${mesa.escondido ? ' escondido-on' : ''}" data-acao="m-escondido" aria-pressed="${mesa.escondido}" title="Vale para as suas rolagens na mesa online">${mesa.escondido ? '🙈 Rolagens escondidas' : '👁 Rolagens públicas'}</button></div>
     <div class="linha escudo-janelas" style="flex-wrap:wrap;gap:4px">${Object.entries(JANELAS).map(([t, n]) => `<button class="btn pequeno${mestre.janelas.some(j => j.tipo === t) ? ' ativo' : ''}" data-acao="m-janela" data-tipo="${t}">${n}</button>`).join('')}</div>
   </div>`;
 }
 
 // ---------- Mesa online (PeerJS): o mestre abre, os jogadores entram pelo código ----------
-export function htmlFeed(feed, { mestre: ehMestre = false } = {}) {
+export function htmlFeed(feed, { mestre: ehMestre = false, max = 40 } = {}) {
   const lista = ehMestre ? feed : feed.filter(x => !x.escondida);
   if (!lista.length) return '<p class="apagado">Nenhuma rolagem ainda.</p>';
-  return `<ul class="feed-mesa">${lista.slice(0, 40).map(x => `<li class="${x.critico ? 'critico' : ''}${x.escondida ? ' escondida' : ''}"><span class="feed-quem">${esc(x.quem || '?')}</span><span class="feed-titulo">${esc(x.titulo)}${x.escondida ? ' <small>(escondida)</small>' : ''}</span><b class="feed-total">${esc(String(x.total ?? '—'))}</b>${x.texto ? `<small class="apagado">${esc(x.texto)}</small>` : ''}</li>`).join('')}</ul>`;
+  return `<ul class="feed-mesa">${lista.slice(0, max).map(x => `<li class="${x.critico ? 'critico' : ''}${x.escondida ? ' escondida' : ''}"><span class="feed-quem">${esc(x.quem || '?')}</span><span class="feed-titulo">${esc(x.titulo)}${x.escondida ? ' <small>(escondida)</small>' : ''}</span><b class="feed-total">${esc(String(x.total ?? '—'))}</b>${x.texto ? `<small class="apagado">${esc(x.texto)}</small>` : ''}</li>`).join('')}</ul>`;
 }
 const barra = (atual, max, cor) => `<span class="barra-mini" style="--cor:${cor}"><b style="width:${Math.max(0, Math.min(100, (atual / Math.max(1, max)) * 100))}%"></b></span>`;
-function cartaoJogador(peer, j, i) {
+function dadosJogador(j) {
   const recurso = j.pd != null ? [['PD', j.pd, j.pdMax, 'var(--vela)']] : [['PE', j.pe, j.peMax, 'var(--vela)'], ['SAN', j.san, j.sanMax, 'var(--roxo)']];
-  const podeEditar = j.online && j.acesso !== 'consulta';
   const conds = [...(j.condicoes || []).map(id => CONDICOES.find(c => c.id === id)?.nome || id), ...(j.proprias || []).map(m => m.nome)];
-  return `<div class="hab jogador-mesa${j.online ? '' : ' offline'}"><span class="meta"><span class="${j.online ? 'online-sim' : 'online-nao'}">${j.online ? '● online' : '○ offline'}</span>${j.acesso ? ` <small>${j.acesso === 'editar' ? 'Edição liberada' : 'Só consulta'}</small>` : ''}</span>
-    <b>${esc(j.nome)}</b> <small class="apagado">${esc(j.classe || '')} · NEX ${esc(String(j.nex ?? '?'))}% · Defesa ${esc(j.defesa)}</small>
+  return `<b>${esc(j.nome)}</b> <small class="apagado">${esc(j.classe || '')} · NEX ${esc(String(j.nex ?? '?'))}% · Defesa ${esc(j.defesa)}</small>
     <div class="recursos-mesa"><div><span>PV ${esc(j.pv)}/${esc(j.pvMax)}${j.pvTemp ? ` (+${esc(j.pvTemp)})` : ''}</span>${barra(j.pv, j.pvMax, 'var(--sangue)')}</div>${recurso.map(([n, a, m, cor]) => `<div><span>${n} ${esc(a)}/${esc(m)}</span>${barra(a, m, cor)}</div>`).join('')}</div>
-    ${conds.length ? `<p class="apagado" style="font-size:.85rem">Condições: ${conds.map(esc).join(' · ')}</p>` : ''}
+    ${conds.length ? `<p class="apagado" style="font-size:.85rem">Condições: ${conds.map(esc).join(' · ')}</p>` : ''}`;
+}
+function cartaoJogador(peer, j, i) {
+  const podeEditar = j.online && j.acesso !== 'consulta';
+  return `<div class="hab jogador-mesa${j.online ? '' : ' offline'}"><span class="meta"><span class="${j.online ? 'online-sim' : 'online-nao'}">${j.online ? '● online' : '○ offline'}</span>${j.acesso ? ` <small>${j.acesso === 'editar' ? 'Edição liberada' : 'Só consulta'}</small>` : ''}</span>
+    ${dadosJogador(j)}
     <div class="linha" style="margin-top:6px;flex-wrap:wrap"><input type="number" min="0" style="width:76px" id="mj-q-${i}" placeholder="qtd" aria-label="Quantidade para ${esc(j.nome)}" ${podeEditar ? '' : 'disabled'}>
       <button class="btn pequeno" data-acao="m-j-cmd" data-peer="${esc(peer)}" data-i="${i}" data-c="dano" ${podeEditar ? '' : 'disabled'}>Dano</button>
       <button class="btn pequeno" data-acao="m-j-cmd" data-peer="${esc(peer)}" data-i="${i}" data-c="mental" ${podeEditar ? '' : 'disabled'}>Dano mental</button>
@@ -282,7 +309,8 @@ function abaMesa() {
   if (mesa.papel !== 'mestre') return `<section class="painel"><h2 class="faixa sangue">Mesa online</h2>
     <p>Abra uma mesa e mande o código ou o link para os jogadores. Eles entram com a ficha deles: você vê PV, ${'PE/PD'}, Sanidade, Defesa e condições ao vivo, aplica dano, cura e condições, e as rolagens de todos aparecem no feed. A iniciativa do Combate aparece para eles.</p>
     ${mesa.erro ? `<p class="aviso-ocr">${esc(mesa.erro)}</p>` : ''}
-    <div class="linha"><button class="btn sangue" data-acao="m-mesa-abrir">🌐 Abrir mesa online</button></div>
+    <div class="linha"><button class="btn sangue" data-acao="m-mesa-abrir">🌐 Abrir mesa online</button>${codigoDaCampanha() ? '<button class="btn fantasma" data-acao="m-mesa-novo">Criar link novo</button>' : ''}</div>
+    ${codigoDaCampanha() ? `<p class="apagado">Link fixo de ${esc(campanhaAberta().nome)}: ${esc(linkConvite(codigoDaCampanha()))}</p>` : ''}
     ${painelExibir()}
     <p class="apagado" style="font-size:.85rem;margin-top:8px">Usa o servidor público do PeerJS só para os navegadores se acharem; os dados vão direto entre vocês. Precisa de internet.</p></section>`;
   const link = mesa.codigo ? linkConvite(mesa.codigo) : '';
@@ -435,7 +463,7 @@ if (globalThis.document?.addEventListener) {
   document.addEventListener('pointerup', () => {
     if (!arraste) return;
     const j = mestre.janelas.find(x => x.tipo === arraste.jan.dataset.jf);
-    if (j) { j.x = parseInt(arraste.jan.style.left, 10) || 0; j.y = parseInt(arraste.jan.style.top, 10) || 0; salvarMestre(mestre); }
+    if (j) { j.x = parseInt(arraste.jan.style.left, 10) || 0; j.y = parseInt(arraste.jan.style.top, 10) || 0; gravar(); }
     arraste = null;
   });
 }
@@ -443,13 +471,17 @@ if (globalThis.document?.addEventListener) {
 // ---------- Encontros ----------
 const ameacaPorId = id => mestre.ameacas.find(a => a.id === id);
 const somaVd = pares => pares.reduce((t, [a, qtd]) => t + a.vd * qtd, 0);
-const vdDoFormulario = () => somaVd([...document.querySelectorAll('[data-enc-am],[data-enc-iam]')].map(i => [ameacaPorId(i.dataset.encAm || i.dataset.encIam), inteiro(i.value, 0, 20, 0)]).filter(([a]) => a));
+// Ameaças postas pela janela do encontro que ainda não existem na campanha: só entram ao salvar { best, a }
+let encNovas = [];
+const ameacaDoEncontro = id => ameacaPorId(id) || encNovas.find(x => x.a.id === id)?.a;
+const vdDoFormulario = () => somaVd([...document.querySelectorAll('[data-enc-am],[data-enc-iam]')].map(i => [ameacaDoEncontro(i.dataset.encAm || i.dataset.encIam), inteiro(i.value, 0, 20, 0)]).filter(([a]) => a));
+const subEncontros = () => `<div class="condicoes" role="tablist" aria-label="Seções dos encontros" style="margin-bottom:14px">${SUB_ENCONTROS.map(([id, n]) => `<button role="tab" data-acao="m-aba" data-aba="${id}" aria-pressed="${mestre.aba === id}" aria-selected="${mestre.aba === id}">${n} (${mestre[id].length})</button>`).join('')}</div>`;
 function abaEncontros() {
   return `<div class="linha" style="margin-bottom:12px;flex-wrap:wrap"><button class="btn sangue" data-acao="m-enc-novo">+ Novo encontro</button>${mestre.combate.encontro ? `<span class="etiqueta">Em andamento: ${esc(mestre.combate.encontro.nome)}</span>` : ''}</div>
   ${mestre.encontros.length ? `<div class="grade c2">${mestre.encontros.map(e => {
     const am = e.ameacas.map(a => ({ a: ameacaPorId(a.ref), qtd: a.qtd })).filter(x => x.a), npcs = e.npcs.map(npcPorId).filter(Boolean);
     return `<article class="ameaca-bloco encontro${mestre.combate.encontro?.id === e.id ? ' ativo' : ''}">
-      <div class="titulo-secao"><h3>${esc(e.nome)}</h3>${e.local ? `<span class="etiqueta">📍 ${esc(e.local)}</span>` : ''}</div>
+      <div class="titulo-secao"><h3><button class="enc-abrir" data-acao="m-enc-editar" data-id="${e.id}" title="Abrir o encontro">${esc(e.nome)}</button></h3>${e.local ? `<span class="etiqueta">📍 ${esc(e.local)}</span>` : ''}</div>
       ${e.descricao ? `<p style="white-space:pre-wrap;margin:6px 0">${esc(e.descricao)}</p>` : ''}
       <p class="linha-stat"><b>Ameaças</b>${am.length ? am.map(x => `${esc(x.a.nome)}${x.qtd > 1 ? ` ×${x.qtd}` : ''} <small class="apagado">(VD ${x.a.vd})</small>`).join(' · ') + ` · <b class="vd-total">VD total ${somaVd(am.map(x => [x.a, x.qtd]))}</b>` : '<span class="apagado">nenhuma</span>'}</p>
       ${npcs.length ? `<p class="linha-stat"><b>NPCs</b>${npcs.map(n => esc(n.nome)).join(' · ')}</p>` : ''}
@@ -457,12 +489,28 @@ function abaEncontros() {
       <div class="linha fim" style="margin-top:8px;flex-wrap:wrap"><button class="btn pequeno sangue" data-acao="m-enc-iniciar" data-id="${e.id}">▶ Iniciar encontro</button><button class="btn pequeno" data-acao="m-enc-editar" data-id="${e.id}">Editar</button><button class="btn pequeno" data-acao="m-enc-duplicar" data-id="${e.id}">Duplicar</button><button class="btn pequeno perigo" data-acao="m-enc-apagar" data-id="${e.id}">Apagar</button></div>
     </article>`; }).join('')}</div>` : '<p class="vazio">Nenhum encontro. Prepare antes da sessão: dê um nome, escolha as ameaças (com quantidade) e os NPCs. Na hora, "Iniciar encontro" pergunta quais jogadores entram.</p>'}`;
 }
+const linhaEncontro = (a, qtd) => `<div class="linha enc-linha" data-enc-linha="${esc(a.id)}"><button class="icone-btn" data-acao="m-enc-qtd" data-id="${esc(a.id)}" data-v="-1" aria-label="Um a menos: ${esc(a.nome)}">−</button><input type="number" min="1" max="20" data-enc-am="${esc(a.id)}" value="${esc(qtd)}" aria-label="Quantidade de ${esc(a.nome)}"><button class="icone-btn" data-acao="m-enc-qtd" data-id="${esc(a.id)}" data-v="1" aria-label="Um a mais: ${esc(a.nome)}">+</button><span class="enc-nome">${esc(a.nome)} <small class="apagado">VD ${esc(a.vd)} · ${esc(a.pv)} PV</small></span><button class="btn pequeno fantasma" data-acao="m-enc-tirar" data-id="${esc(a.id)}" aria-label="Tirar ${esc(a.nome)}">Tirar</button></div>`;
+// Tudo que pode entrar: as ameaças da campanha e o bestiário (o que já é seu aparece uma vez só, na sua versão)
+function catalogoEncontro() {
+  const minhas = [...mestre.ameacas, ...encNovas.filter(x => !x.best).map(x => x.a)], nomes = new Set(minhas.map(a => a.nome));
+  const cartao = (attr, nome, sub) => `<button class="cartao" data-acao="m-enc-por" ${attr} data-busca="${esc(semAcento(nome))}"><b>+ ${esc(nome)}</b><small>${sub}</small></button>`, grupo = (n, l) => (l.length ? `<h4 class="titulo-vermelho">${n}</h4><div class="cartoes">${l.join('')}</div>` : '');
+  return grupo('Suas ameaças', minhas.map(a => cartao(`data-id="${esc(a.id)}"`, a.nome, `VD ${esc(a.vd)} · ${esc(a.pv)} PV`))) + (BESTIARIO ? grupo('Bestiário', BESTIARIO.filter(b => !nomes.has(b.nome)).map(b => cartao(`data-best="${esc(b.id)}"`, b.nome, `VD ${vdTexto(b)} · ${numTexto(b, 'pv', 'PV')} PV`))) : '<p class="apagado">Carregando o bestiário…</p>');
+}
+function abrirEncontro(e, titulo, novas = []) {
+  encNovas = novas; abrirModal(titulo, formEncontro(e), '<button class="btn fantasma" data-acao="fechar-modal">Cancelar</button><button class="btn sangue" data-acao="m-enc-salvar">Salvar</button>', true);
+  if (!BESTIARIO) carregarBestiario().catch(() => {}).then(() => { const c = document.getElementById('enc-catalogo'); if (c) { c.innerHTML = BESTIARIO ? catalogoEncontro() : '<p class="apagado">Não consegui carregar o bestiário. As suas ameaças continuam na aba Ameaças.</p>'; document.querySelector('.modal [data-filtro-modal]')?.dispatchEvent(new window.Event('input', { bubbles: true })); } });
+}
+function lerEncontro() {
+  const v = id => document.getElementById(id)?.value || '';
+  return { id: v('enc-id'), nome: v('enc-nome').trim(), local: v('enc-local').trim(), descricao: v('enc-descricao'), notas: v('enc-notas'),
+    ameacas: [...document.querySelectorAll('[data-enc-am]')].map(i => ({ ref: i.dataset.encAm, qtd: inteiro(i.value, 0, 20, 1) })), npcs: [...document.querySelectorAll('[data-enc-npc]:checked')].map(i => i.dataset.encNpc) };
+}
 function formEncontro(e) {
-  const qtd = id => e.ameacas.find(a => a.ref === id)?.qtd || 0;
   return `<div class="grade c2"><label class="campo"><span>Nome do encontro</span><input id="enc-nome" value="${esc(e.nome)}" autofocus></label><label class="campo"><span>Local</span><input id="enc-local" value="${esc(e.local)}"></label></div>
     <label class="campo"><span>Descrição (o que acontece)</span><textarea id="enc-descricao">${esc(e.descricao)}</textarea></label>
-    <h3 class="titulo-vermelho">Ameaças (quantidade) <span class="etiqueta">VD total <b id="enc-vd">${somaVd(e.ameacas.map(x => [ameacaPorId(x.ref), x.qtd]).filter(([a]) => a))}</b></span></h3>
-    ${mestre.ameacas.length ? `<div class="grade c2">${mestre.ameacas.map(a => `<label class="linha enc-linha"><input type="number" min="0" max="20" style="width:64px" data-enc-am="${a.id}" value="${qtd(a.id)}" aria-label="Quantidade de ${esc(a.nome)}"><span>${esc(a.nome)} <small class="apagado">VD ${a.vd} · ${a.pv} PV</small></span></label>`).join('')}</div>` : '<p class="apagado">Crie ameaças na aba Ameaças (ou pelo Bestiário) para colocar aqui.</p>'}
+    <h3 class="titulo-vermelho">Ameaças e quantidade <span class="etiqueta">VD total <b id="enc-vd">${somaVd(e.ameacas.map(x => [ameacaDoEncontro(x.ref), x.qtd]).filter(([a]) => a))}</b></span></h3>
+    <div id="enc-escolhidas" aria-live="polite">${e.ameacas.map(x => [ameacaDoEncontro(x.ref), x.qtd]).filter(([a]) => a).map(([a, q]) => linhaEncontro(a, q)).join('')}</div>
+    <div class="enc-adicionar"><div class="linha"><input type="search" placeholder="Procurar nas suas ameaças e no bestiário" data-filtro-modal aria-label="Procurar ameaça para o encontro" style="flex:1"><button class="btn pequeno" data-acao="m-enc-criar">+ Criar ameaça</button></div><div id="enc-catalogo" class="enc-catalogo">${catalogoEncontro()}</div></div>
     ${mestre.npcs.some(n => n.combate) ? `<h3 class="titulo-vermelho">NPCs</h3><div class="grade c2">${mestre.npcs.filter(n => n.combate).map(n => `<label class="check"><input type="checkbox" data-enc-npc="${n.id}" ${e.npcs.includes(n.id) ? 'checked' : ''}><span>${esc(n.nome)}</span></label>`).join('')}</div>` : ''}
     <label class="campo" style="margin-top:8px"><span>Notas do mestre</span><textarea id="enc-notas" placeholder="Táticas das ameaças, gatilhos, recompensas…">${esc(e.notas)}</textarea></label>
     <p class="apagado" style="font-size:.85rem">Os jogadores são escolhidos na hora de iniciar: todos os da mesa online ou só uma parte.</p>
@@ -764,7 +812,7 @@ function atualizaPv(ctx, participante, valor) {
 export function acoesMestre(ctx) {
   const att = () => { const salvo = gravar(); ctx.render(); return salvo; };
   const ameaca = id => mestre.ameacas.find(a => a.id === id);
-  let editando = null, editandoNpc = null;
+  let editando = null, editandoNpc = null, voltar = null; // voltar: o encontro aberto quando se cria uma ameaça de dentro dele
   const rodapeSalvar = acao => `<button class="btn fantasma" data-acao="fechar-modal">Cancelar</button><button class="btn sangue" data-acao="${acao}">Salvar</button>`;
   const best = id => (BESTIARIO || []).find(b => b.id === id);
   // quem está jogando: a mesa online; sem ela, o combate; sem ele, as fichas deste navegador
@@ -772,12 +820,13 @@ export function acoesMestre(ctx) {
   return {
     ...acoesHomebrew({ ctx, pegar: () => mestre, att: () => { const salvo = att(); mostrarLivro(); return salvo; }, normalizarAmeaca, mesa, enviarAoMestre: enviarHomebrew, guardarRecebidos, mostrados: () => mesa.mostrados, abrirOutro: j => j?.tipo === TIPO_COPIA_HB && (abrirCopiaHomebrews(j), true) }),
     ...acoesCrisHomebrew({ ctx, normalizarAmeaca }),
-    ...acoesMissao({ pegar: () => mestre, att, agentes }),
+    ...acoesMissao({ pegar: () => mestre, att, agentes }), ...acoesCampanha(ctx, att),
     'm-aba': el => { mestre.aba = el.dataset.aba; abertos.delete('abas-mestre'); att(); },
     'm-mesa-abrir': async () => { await abrirMesa(); att(); },
+    'm-mesa-novo': async () => { if (!confirm('Criar um link novo para esta campanha? O link antigo deixa de funcionar e os jogadores precisam do novo.')) return; await abrirMesa({ novoCodigo: true }); att(); },
     'm-mesa-escondido': el => { mesa.escondido = !!el.checked; ctx.avisar(mesa.escondido ? 'Rolagens escondidas dos jogadores.' : 'Rolagens visíveis para os jogadores.'); },
     'm-exibir': el => { const k = el.dataset.k; if (!Object.hasOwn(mestre.exibir, k)) return; mestre.exibir[k] = el.checked; att(); mostrarLivro(); ctx.avisar(k === 'livro' ? (el.checked ? `Os jogadores da mesa agora veem o livro${mestre.homebrews.some(h => h.secreto) ? ', menos o que é só do mestre' : ''}.` : 'O livro deixou de aparecer para os jogadores.') : k === 'vida' ? (el.checked ? 'Os jogadores agora veem a vida das ameaças.' : 'A vida das ameaças voltou a ficar escondida.') : el.checked ? 'Os jogadores agora veem o resumo do grupo.' : 'O resumo do grupo voltou a ficar escondido.'); },
-    'm-mesa-fechar': () => { if (!confirm('Fechar a mesa? Os jogadores serão desconectados e o código deixa de valer.')) return; fecharMesa(); att(); },
+    'm-mesa-fechar': () => { if (!confirm('Fechar a mesa? Os jogadores serão desconectados. O link continua o mesmo quando você abrir de novo.')) return; fecharMesa(); att(); },
     'm-mesa-copiar': async () => { const v = document.getElementById('m-mesa-link')?.value || ''; try { await navigator.clipboard.writeText(v); ctx.avisar('Link copiado.'); } catch { document.getElementById('m-mesa-link')?.select(); ctx.avisar('Selecione e copie o link (Ctrl+C).'); } },
     'm-add-jogador': el => { const j = mesa.jogadores[el.dataset.peer]; if (!j || mestre.combate.participantes.some(p => p.tipo === 'jogador' && p.ref === el.dataset.peer)) return; mestre.combate.participantes.push({ uid: uid(), nome: j.nome, tipo: 'jogador', ref: el.dataset.peer, ini: null, pv: j.pv, pvMax: j.pvMax, nota: '' }); att(); },
     'm-j-cmd': el => {
@@ -823,10 +872,12 @@ export function acoesMestre(ctx) {
       for (const [h, por] of mudam) aplicarPropria(ctx, { tipo: 'jogador', ref: el.dataset.peer, nome: j.nome }, h, por);
       fecharModal(); ctx.avisar('Condições enviadas.'); },
 
-    'm-nova-ameaca': () => { editando = normalizarAmeaca({ nome: 'Nova ameaça', ataques: [{ nome: 'Garras', dados: 2, bonus: 10, dano: '2d6+5' }] }); abrirModal('Nova ameaça', formAmeaca(editando), rodapeSalvar('m-salvar-ameaca'), true); },
-    'm-editar-ameaca': el => { editando = structuredClone(ameaca(el.dataset.id)); abrirModal(`Editar · ${editando.nome}`, formAmeaca(editando), '<button class="btn fantasma" data-acao="fechar-modal">Cancelar</button><button class="btn sangue" data-acao="m-salvar-ameaca">Salvar</button>', true); },
+    'm-nova-ameaca': () => { voltar = null; editando = normalizarAmeaca({ nome: 'Nova ameaça', ataques: [{ nome: 'Garras', dados: 2, bonus: 10, dano: '2d6+5' }] }); abrirModal('Nova ameaça', formAmeaca(editando), rodapeSalvar('m-salvar-ameaca'), true); },
+    'm-editar-ameaca': el => { voltar = null; editando = structuredClone(ameaca(el.dataset.id)); abrirModal(`Editar · ${editando.nome}`, formAmeaca(editando), '<button class="btn fantasma" data-acao="fechar-modal">Cancelar</button><button class="btn sangue" data-acao="m-salvar-ameaca">Salvar</button>', true); },
     'm-add-ataque-form': () => { const box = document.getElementById('am-ataques'); box.insertAdjacentHTML('beforeend', linhaAtaque({ nome: 'Ataque', dados: 2, bonus: 10, dano: '1d8', margem: 20, mult: 2, nota: '' }, box.children.length)); },
-    'm-salvar-ameaca': () => { const a = lerForm(editando); const i = mestre.ameacas.findIndex(x => x.id === a.id); if (i >= 0) mestre.ameacas[i] = a; else mestre.ameacas.push(a); fecharModal(); att(); },
+    'm-salvar-ameaca': () => { const a = lerForm(editando);
+      if (voltar) { const v = voltar; voltar = null; v.e.ameacas.push({ ref: a.id, qtd: 1 }); return abrirEncontro(v.e, v.titulo, [...v.novas, { a }]); }
+      const i = mestre.ameacas.findIndex(x => x.id === a.id); if (i >= 0) mestre.ameacas[i] = a; else mestre.ameacas.push(a); fecharModal(); att(); },
     'm-exportar-ameaca': el => { const a = ameaca(el.dataset.id); if (a) exportarPacote(a.nome, [], [a]); },
     'm-duplicar-ameaca': el => { const a = structuredClone(ameaca(el.dataset.id)); a.id = uid(); a.nome += ' (cópia)'; mestre.ameacas.push(a); att(); },
     'm-apagar-ameaca': el => { const a = ameaca(el.dataset.id); if (!confirm(`Apagar "${a.nome}"?`)) return; mestre.ameacas = mestre.ameacas.filter(x => x.id !== a.id); att(); },
@@ -920,7 +971,7 @@ export function acoesMestre(ctx) {
         : `${b.categoria === 'pessoa' ? npcBtn : ''}<button class="btn" data-acao="m-best-criar" data-id="${esc(b.id)}">Criar a partir desta…</button><button class="btn sangue" data-acao="m-best-add" data-id="${esc(b.id)}">Adicionar às ameaças</button>`, true);
     },
     'm-best-add': el => { const b = best(el.dataset.id); if (!b) return; mestre.ameacas.push(ameacaDoBestiario(b)); mestre.aba = 'ameacas'; fecharModal(); att(); ctx.avisar(`${b.nome} entrou nas Ameaças. Dá para editar à vontade: o bestiário não muda.`); },
-    'm-best-criar': el => { const b = best(el.dataset.id); if (!b) return; editando = ameacaDoBestiario(b); abrirModal(`Nova ameaça a partir de ${b.nome}`, formAmeaca(editando), rodapeSalvar('m-salvar-ameaca'), true); },
+    'm-best-criar': el => { const b = best(el.dataset.id); if (!b) return; voltar = null; editando = ameacaDoBestiario(b); abrirModal(`Nova ameaça a partir de ${b.nome}`, formAmeaca(editando), rodapeSalvar('m-salvar-ameaca'), true); },
     'm-best-npc': el => { const b = best(el.dataset.id); if (!b) return; editandoNpc = npcDoBestiario(b); abrirModal(`Novo NPC a partir de ${b.nome}`, formNpc(editandoNpc), rodapeSalvar('m-salvar-npc'), true); },
     'm-imagem': async el => {
       const inteira = el.dataset.alvo === 'am-inteira';
@@ -1098,14 +1149,24 @@ export function acoesMestre(ctx) {
     'm-enc-ver': el => { const e = mestre.encontros.find(x => x.id === el.dataset.id); if (!e) return;
       const am = e.ameacas.map(a => ({ a: ameacaPorId(a.ref), qtd: a.qtd })).filter(x => x.a);
       abrirModal(e.nome, `${e.local ? `<p class="apagado" style="margin-top:0">📍 ${esc(e.local)}</p>` : ''}${e.descricao ? `<p style="white-space:pre-wrap">${esc(e.descricao)}</p>` : ''}<p class="linha-stat"><b>Ameaças</b>${am.map(x => `${esc(x.a.nome)}${x.qtd > 1 ? ` ×${x.qtd}` : ''}`).join(' · ') || '—'}</p>${e.notas ? `<p style="white-space:pre-wrap"><b>Notas:</b> ${esc(e.notas)}</p>` : ''}`,
-        `<button class="btn sangue" data-acao="m-enc-iniciar" data-id="${e.id}">▶ Iniciar encontro</button>`, true); },
+        `<button class="btn" data-acao="m-enc-editar" data-id="${e.id}">Editar</button><button class="btn sangue" data-acao="m-enc-iniciar" data-id="${e.id}">▶ Iniciar encontro</button>`, true); },
     // ---- Encontros ----
-    'm-enc-novo': () => abrirModal('Novo encontro', formEncontro(normalizarEncontro({ nome: '' })), rodapeSalvar('m-enc-salvar'), true),
-    'm-enc-editar': el => { const e = mestre.encontros.find(x => x.id === el.dataset.id); if (e) abrirModal(`Editar · ${e.nome}`, formEncontro(e), rodapeSalvar('m-enc-salvar'), true); },
+    'm-enc-novo': () => abrirEncontro({ ...normalizarEncontro({}), nome: '' }, 'Novo encontro'),
+    'm-enc-editar': el => { const e = mestre.encontros.find(x => x.id === el.dataset.id); if (e) abrirEncontro(e, `Encontro · ${e.nome}`); },
+    'm-enc-por': el => {
+      let id = el.dataset.id; if (el.dataset.best) { let n = encNovas.find(x => x.best === el.dataset.best); if (!n) { const b = best(el.dataset.best); if (!b) return; encNovas.push(n = { best: b.id, a: ameacaDoBestiario(b) }); } id = n.a.id; }
+      const i = [...document.querySelectorAll('[data-enc-am]')].find(x => x.dataset.encAm === id), a = ameacaDoEncontro(id), caixa = document.getElementById('enc-escolhidas'); if (!a) return;
+      if (i) i.value = Math.min(20, inteiro(i.value, 0, 20, 0) + 1); else if (caixa.querySelectorAll('[data-enc-am]').length >= 30) return ctx.avisar('São até 30 ameaças diferentes por encontro.', true); else caixa.insertAdjacentHTML('beforeend', linhaEncontro(a, 1));
+      document.getElementById('enc-vd').textContent = vdDoFormulario();
+    },
+    'm-enc-qtd': el => { const i = el.parentElement.querySelector('[data-enc-am]'); i.value = Math.max(1, Math.min(20, inteiro(i.value, 0, 20, 1) + Number(el.dataset.v))); document.getElementById('enc-vd').textContent = vdDoFormulario(); },
+    'm-enc-tirar': el => { el.parentElement.remove(); document.getElementById('enc-vd').textContent = vdDoFormulario(); },
+    'm-enc-criar': () => { const e = lerEncontro(), titulo = document.querySelector('.modal h2')?.textContent || 'Encontro'; editando = normalizarAmeaca({ nome: 'Nova ameaça', ataques: [{ nome: 'Garras', dados: 2, bonus: 10, dano: '2d6+5' }] }); voltar = { e, titulo, novas: encNovas }; abrirModal('Nova ameaça para o encontro', formAmeaca(editando), '<button class="btn fantasma" data-acao="m-enc-voltar">Voltar ao encontro</button><button class="btn sangue" data-acao="m-salvar-ameaca">Pôr no encontro</button>', true); },
+    'm-enc-voltar': () => { const v = voltar; voltar = null; if (v) abrirEncontro(v.e, v.titulo, v.novas); },
     'm-enc-salvar': () => {
-      const v = id => document.getElementById(id)?.value || '';
-      const e = normalizarEncontro({ id: v('enc-id'), nome: v('enc-nome').trim(), local: v('enc-local').trim(), descricao: v('enc-descricao'), notas: v('enc-notas'),
-        ameacas: [...document.querySelectorAll('[data-enc-am]')].map(i => ({ ref: i.dataset.encAm, qtd: i.value })), npcs: [...document.querySelectorAll('[data-enc-npc]:checked')].map(i => i.dataset.encNpc) });
+      const e = normalizarEncontro(lerEncontro()), novas = encNovas.filter(x => e.ameacas.some(y => y.ref === x.a.id)).map(x => x.a);
+      if (mestre.ameacas.length + novas.length > 300) return ctx.avisar('A campanha já tem o máximo de 300 ameaças.', true);
+      mestre.ameacas.push(...novas); encNovas = [];
       const i = mestre.encontros.findIndex(x => x.id === e.id); if (i >= 0) mestre.encontros[i] = e; else mestre.encontros.push(e);
       mestre.aba = 'encontros'; fecharModal(); att();
     },
@@ -1198,11 +1259,6 @@ export function acoesMestre(ctx) {
       }
     }
     mestre.combate = { rodada: 1, vez: 0, ativo: false, participantes: [] }; turnos = []; escolhido = null; att(); },
-    'm-backup': () => baixarArquivo(`backup-mestre-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ tipo: 'fichaoculta-mestre', versao: 1, mestre }, null, 2)),
-    'm-restaurar': async () => {
-      const arq = await escolherArquivo('.json,application/json'); if (!arq) return;
-      try { const j = JSON.parse(await arq.text()); if (ctx.abrirBackup(j)) return; if (j.tipo !== 'fichaoculta-mestre') throw 0; if (!confirm('Substituir a Área do Mestre atual pelo backup?')) return; mestre = normalizarMestre(j.mestre); turnos = []; escolhido = null; att(); mostrarLivro(); ctx.avisar('Backup restaurado.'); } catch { ctx.avisar('Esse arquivo não é um backup da Área do Mestre.', true); }
-    },
   };
 }
 export function campoMestre(el, ctx, final = true) {

@@ -1,18 +1,18 @@
 // Aba AGENTE: sinais vitais, Status operacional (condições e efeitos), defesa, pendências e níveis. Ações gerais da ficha.
 
-import { textoMecanica } from './mecanica.js?v=0.64';
-import { registrarMaldições } from './amaldicoados.js?v=0.64';
-import { abrirOrigem, pentagramaAtributos } from './criador.js?v=0.64';
-import { ESTADOS_FOTO, faixaEtaria, temPeso, origemAtiva, aumentoPermitido, tetoEtario, derivar, normalizar, ehSobrevivente, temOpcional, nexSeparado, opcoesGasto, periciaComAtributo } from './regras.js?v=0.64';
-import { sofrerDano, recuperar, resolverCondicoesDoTurno, marcarCondicao, perderFoco, iniciarTurno, encerrarTurno, fimDeCena, lembreteSustentados, textoTeste, d as dado, rolar } from './combate.js?v=0.64';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, ORIGEM, PODER, ITENS_CATALOGO, CONDICOES, PATENTES, FERIMENTOS, EXPOSICOES, PODER_PARANORMAL, USAVEIS, CRIACAO_ATRIBUTOS, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.64';
-import { esc, inteiro, uid, reduzirImagem, escolherArquivo, baixarArquivo, abertos, botaoAbrir, recolhida } from './util.js?v=0.64';
-import { estado } from './ficha-base.js?v=0.64';
-import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.64';
-import { DURA, campoImagem, HABILIDADES_MANUAIS, ICONE_D20, botaoUsar, consumirProximas, descreverEf, gastar, janelaEscolha, janelaGasto, janelaMultipla } from './ficha-base.js?v=0.64';
-import { acoesFicha, imprimirFicha } from './fichaUI.js?v=0.64';
-import { janelaDano } from './ficha-combate.js?v=0.64';
-import { registrosTranscender } from './ficha-poderes.js?v=0.64';
+import { textoMecanica } from './mecanica.js?v=0.65';
+import { registrarMaldições } from './amaldicoados.js?v=0.65';
+import { abrirOrigem, pentagramaAtributos } from './criador.js?v=0.65';
+import { ESTADOS_FOTO, faixaEtaria, temPeso, origemAtiva, aumentoPermitido, tetoEtario, derivar, normalizar, ehSobrevivente, temOpcional, nexSeparado, opcoesGasto, periciaComAtributo } from './regras.js?v=0.65';
+import { sofrerDano, recuperar, resolverCondicoesDoTurno, marcarCondicao, perderFoco, iniciarTurno, encerrarTurno, fimDeCena, lembreteSustentados, textoTeste, d as dado, rolar } from './combate.js?v=0.65';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, ORIGEM, PODER, ITENS_CATALOGO, CONDICOES, PATENTES, FERIMENTOS, EXPOSICOES, PODER_PARANORMAL, USAVEIS, CRIACAO_ATRIBUTOS, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.65';
+import { esc, inteiro, uid, reduzirImagem, escolherArquivo, baixarArquivo, abertos, botaoAbrir, recolhida } from './util.js?v=0.65';
+import { estado } from './ficha-base.js?v=0.65';
+import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.65';
+import { DURA, campoImagem, HABILIDADES_MANUAIS, ICONE_D20, botaoUsar, consumirProximas, descreverEf, gastar, janelaEscolha, janelaGasto, janelaMultipla } from './ficha-base.js?v=0.65';
+import { acoesFicha, imprimirFicha } from './fichaUI.js?v=0.65';
+import { janelaDano } from './ficha-combate.js?v=0.65';
+import { registrosTranscender } from './ficha-poderes.js?v=0.65';
 
 // ---------- Aba AGENTE ----------
 export function recurso(sigla, nome, cor, atual, max, campo, extra = '') {
@@ -52,22 +52,6 @@ export function abaAgente(f, d) {
   </section>
   <section class="painel painel-vitais"><div class="titulo-secao"><h2 class="faixa">Sinais vitais</h2><small class="apagado dossie-txt">CONTROLE DE RECURSOS</small></div><div class="recursos">${recursos.join('')}</div></section>
   </div>
-  <section class="painel painel-pericias${recolhida('pericias')}"><div class="titulo-secao"><h2 class="faixa">Perícias</h2><span class="apagado dossie-txt">Toque no dado para rolar</span>${botaoAbrir('pericias', 'Editar perícias', 'Pronto')}</div>
-    ${(() => { const cont = [0, 1, 2, 3].map(g => d.pericias.filter(p => (f.pericias[p.id] || 0) === g).length);
-      return `<div class="pericias-legenda">${GRAUS.map((g, k) => `<span class="grau-chip grau-${g.id}"><i></i>${g.nome}${g.bonus ? ` +${g.bonus}` : ''} <b>${cont[k]}</b></span>`).join('')}</div>`; })()}
-    <div class="pericias-grade" role="table" aria-label="Perícias">
-      <div class="pericia-linha pericia-cabeca" role="row"><span role="columnheader">Perícia</span><span role="columnheader">Atr.</span><span role="columnheader">Grau</span><span role="columnheader" class="esconde-celular">Outros</span><span role="columnheader">Rolar</span></div>
-    ${d.pericias.map(p => { const g = f.pericias[p.id] || 0; return `<div class="pericia-linha grau-${g}${p.bloqueada ? ' pericia-bloq' : ''}" role="row">
-      <span class="pericia-nome" role="cell">${esc(p.nome)}${p.id === 'profissao' && f.profissao ? ` <small>(${esc(f.profissao)})</small>` : ''}${p.treinada ? ' <small title="Só treinada">*</small>' : ''}${p.carga ? ' <small title="Penalidade de carga">+</small>' : ''}${g ? `<small class="so-celular grau-curto">${GRAUS[g].nome}</small>` : ''}</span>
-      <span class="pericia-atr" role="cell"><select data-campo="atributosPericias.${p.id}" aria-label="Atributo padrão de ${esc(p.nome)}"><option value="">Auto${f.atributosPericias[p.id] ? '' : ` · ${p.atrUsado.toUpperCase()}`}</option>${opcoesAtributos(f.atributosPericias[p.id])}</select></span>
-      <span role="cell"><select class="pericia-grau" data-campo="pericias.${p.id}" data-tipo="int" aria-label="Grau em ${esc(p.nome)}">${GRAUS.map(x => `<option value="${x.id}" ${g === x.id ? 'selected' : ''}>${x.nome}</option>`).join('')}</select></span>
-      <span class="esconde-celular" role="cell"><input type="number" class="pericia-outros" data-campo="bonusPericia.${p.id}" data-tipo="int" id="bp-${p.id}" value="${f.bonusPericia[p.id] || ''}" placeholder="0" aria-label="Bônus extra em ${esc(p.nome)}"></span>
-      <span class="pericia-rolar" role="cell"><button class="rolavel rolar-d20" data-acao="rolar-pericia" data-id="${p.id}" title="${p.bloqueada ? 'Só pode ser usada se treinado. ' : ''}Rolar ${esc(p.nome)}" aria-label="Rolar ${esc(p.nome)}: ${textoTeste(p.dados, p.bonus)}">${ICONE_D20}<span class="d">${textoTeste(p.dados, p.bonus)}</span></button><button class="btn pequeno fantasma" data-acao="pericia-atributo" data-id="${p.id}" aria-label="Escolher atributo de ${esc(p.nome)}" title="Escolher atributo para esta rolagem">Atributo</button></span>
-    </div>`; }).join('')}
-    </div>
-    <label class="campo" style="max-width:320px;margin-top:10px"><span>Especialização de Profissão</span><input data-campo="profissao" id="f-prof" value="${esc(f.profissao)}" placeholder="Ex.: cozinheiro, engenheiro"></label>
-    <p class="apagado" style="font-size:.88rem;margin-top:8px">* só treinada · + sofre penalidade de carga${d.penalCarga ? ` (agora: −${d.penalCarga})` : ''}. Veterano a partir de NEX 35%, expert a partir de 70%.</p>
-  </section>
   <section class="painel painel-status"><h2 class="faixa">Status operacional</h2>
     <div class="numeros-chave" style="margin-top:12px">
       <div class="chave"><b>${d.defesa}</b><span>Defesa</span></div>
@@ -87,6 +71,22 @@ export function abaAgente(f, d) {
       ${!d.pd && d.atual.san <= 0 ? `<span class="etiqueta alerta">Enlouquecendo ${f.recursos.enlouquecendo}/3</span><button class="btn pequeno" data-acao="contador" data-c="enlouquecendo">+1 turno</button><button class="btn pequeno" data-acao="contador-curar" data-c="enlouquecendo" title="Zera as marcas e volta com 1 de Sanidade">Curar</button>` : ''}
     </div>
     ${painelStatus(f, d)}
+  </section>
+  <section class="painel painel-pericias${recolhida('pericias')}"><div class="titulo-secao"><h2 class="faixa">Perícias</h2><span class="apagado dossie-txt">Toque no dado para rolar</span>${botaoAbrir('pericias', 'Editar perícias', 'Pronto')}</div>
+    ${(() => { const cont = [0, 1, 2, 3].map(g => d.pericias.filter(p => (f.pericias[p.id] || 0) === g).length);
+      return `<div class="pericias-legenda">${GRAUS.map((g, k) => `<span class="grau-chip grau-${g.id}"><i></i>${g.nome}${g.bonus ? ` +${g.bonus}` : ''} <b>${cont[k]}</b></span>`).join('')}</div>`; })()}
+    <div class="pericias-grade" role="table" aria-label="Perícias">
+      <div class="pericia-linha pericia-cabeca" role="row"><span role="columnheader">Perícia</span><span role="columnheader">Atr.</span><span role="columnheader">Grau</span><span role="columnheader" class="esconde-celular">Outros</span><span role="columnheader">Rolar</span></div>
+    ${d.pericias.map(p => { const g = f.pericias[p.id] || 0; return `<div class="pericia-linha grau-${g}${p.bloqueada ? ' pericia-bloq' : ''}" role="row">
+      <span class="pericia-nome" role="cell">${esc(p.nome)}${p.id === 'profissao' && f.profissao ? ` <small>(${esc(f.profissao)})</small>` : ''}${p.treinada ? ' <small title="Só treinada">*</small>' : ''}${p.carga ? ' <small title="Penalidade de carga">+</small>' : ''}${g ? `<small class="so-celular grau-curto">${GRAUS[g].nome}</small>` : ''}</span>
+      <span class="pericia-atr" role="cell"><select data-campo="atributosPericias.${p.id}" aria-label="Atributo padrão de ${esc(p.nome)}"><option value="">Auto${f.atributosPericias[p.id] ? '' : ` · ${p.atrUsado.toUpperCase()}`}</option>${opcoesAtributos(f.atributosPericias[p.id])}</select></span>
+      <span role="cell"><select class="pericia-grau" data-campo="pericias.${p.id}" data-tipo="int" aria-label="Grau em ${esc(p.nome)}">${GRAUS.map(x => `<option value="${x.id}" ${g === x.id ? 'selected' : ''}>${x.nome}</option>`).join('')}</select></span>
+      <span class="esconde-celular" role="cell"><input type="number" class="pericia-outros" data-campo="bonusPericia.${p.id}" data-tipo="int" id="bp-${p.id}" value="${f.bonusPericia[p.id] || ''}" placeholder="0" aria-label="Bônus extra em ${esc(p.nome)}"></span>
+      <span class="pericia-rolar" role="cell"><button class="rolavel rolar-d20" data-acao="rolar-pericia" data-id="${p.id}" title="${p.bloqueada ? 'Só pode ser usada se treinado. ' : ''}Rolar ${esc(p.nome)}" aria-label="Rolar ${esc(p.nome)}: ${textoTeste(p.dados, p.bonus)}">${ICONE_D20}<span class="d">${textoTeste(p.dados, p.bonus)}</span></button><button class="btn pequeno fantasma" data-acao="pericia-atributo" data-id="${p.id}" aria-label="Escolher atributo de ${esc(p.nome)}" title="Escolher atributo para esta rolagem">Atributo</button></span>
+    </div>`; }).join('')}
+    </div>
+    <label class="campo" style="max-width:320px;margin-top:10px"><span>Especialização de Profissão</span><input data-campo="profissao" id="f-prof" value="${esc(f.profissao)}" placeholder="Ex.: cozinheiro, engenheiro"></label>
+    <p class="apagado" style="font-size:.88rem;margin-top:8px">* só treinada · + sofre penalidade de carga${d.penalCarga ? ` (agora: −${d.penalCarga})` : ''}. Veterano a partir de NEX 35%, expert a partir de 70%.</p>
   </section>
   ${efeitos ? `<div class="ficha-acompanhamento">${efeitos}</div>` : ''}`;
 }

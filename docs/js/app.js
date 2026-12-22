@@ -1,29 +1,30 @@
-import { registrarMaldições } from './amaldicoados.js?v=0.64';
-import { CONDICOES, LIVROS_DIGITALIZADOS, NOME_DO_SITE, MODOS, CLASSES, ORIGEM } from './catalogo.js?v=0.64';
-import { aplicarContaminacao } from './contaminacao.js?v=0.64';
-import { uid, ELEMENTOS_VISUAIS, aplicarElemento, aplicarAnimacoes, sistemaReduzMovimento, $, esc, avisar, htmlMantendoFoco, definir, inteiro, numero, baixarArquivo, escolherArquivo, imagemOpcional, sigilo, abertos, lerTextos } from './util.js?v=0.64';
-import { htmlEstiloDados, mudarEstiloDados, aplicarCorResultado } from './dados3d.js?v=0.64';
-import { normalizar, derivar, fotoDoEstado } from './regras.js?v=0.64';
-import { carregarFichas, fichasDeFora, salvarFichas, lerLixeira, salvarLixeira, LIMITE_FICHAS, carregarElemento, salvarElemento, carregarAnimacoes, salvarAnimacoes } from './armazenamento.js?v=0.64';
-import { telaCriador, novoRascunho, acoesCriador, campoCriador, problemasDoPasso } from './criador.js?v=0.64';
-import { telaFicha, telaLeitura, acoesFicha, checksFicha, carregarTextos, filtrarRitualDesconhecido } from './fichaUI.js?v=0.64';
-import { telaMestre, acoesMestre, campoMestre, htmlFeed, sincronizarMestre } from './mestre.js?v=0.64';
-import { acoesBackup, avisoBackup, painelBackup } from './backup.js?v=0.64';
-import { mesa, ehSuaVez, quandoSuaVez, quandoMesaMudar, quandoMostrar, quandoReceberHomebrew, quandoComando, quandoPedirFicha, enviarFicha, resumoFicha, acessoDoMestre, rolagemNaMesa, entrarMesa, sairDaMesa, voltarSeEstavaNaMesa, normalizarCodigo, abrirMesa, codigoGuardadoDoMestre, lerRecebidos } from './mesa.js?v=0.64';
-import { receberItem } from './entrega.js?v=0.64';
-import { abrirLink, acoesCompartilhar, checksCompartilhar } from './compartilhar.js?v=0.64';
-import { acoesApp, avisoVersao, ligarApp, painelApp } from './instalar.js?v=0.64';
-import { abrirPacote, condicaoPropria, escolherDoLivro, normalizarHomebrew, telaLivro, TIPO_PACOTE } from './homebrew.js?v=0.64';
-import { abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.64';
-import { classeDaFicha } from './natureza.js?v=0.64';
-import { campoMecanica } from './ficha-mecanica.js?v=0.64';
-import { acoesCris, abrirCopia, TIPO_COPIA } from './cris.js?v=0.64';
-import { sofrerDano, recuperar, adicionarCondicao, lembreteSustentados } from './combate.js?v=0.64';
-import { definirRaizModal, abrirModal, fecharModal, tabNaJanela, htmlHistorico, ouvintesRolagem, quandoMudar, limparHistorico, proxima, ultimaRolagem, resolverEfeitoRitual, rolarDanoUI, animacoesLigadas, ligarAnimacoes, danoMedioLigado, ligarDanoMedio } from './rolagem.js?v=0.64';
+import { registrarMaldições } from './amaldicoados.js?v=0.65';
+import { CONDICOES, LIVROS_DIGITALIZADOS, NOME_DO_SITE, MODOS, CLASSES, ORIGEM } from './catalogo.js?v=0.65';
+import { aplicarContaminacao } from './contaminacao.js?v=0.65';
+import { uid, ELEMENTOS_VISUAIS, aplicarElemento, aplicarAnimacoes, sistemaReduzMovimento, $, esc, avisar, htmlMantendoFoco, definir, inteiro, numero, baixarArquivo, escolherArquivo, imagemOpcional, sigilo, abertos, lerTextos } from './util.js?v=0.65';
+import { htmlEstiloDados, mudarEstiloDados, aplicarCorResultado } from './dados3d.js?v=0.65';
+import { normalizar, derivar, fotoDoEstado } from './regras.js?v=0.65';
+import { carregarFichas, fichasDeFora, salvarFichas, lerLixeira, salvarLixeira, LIMITE_FICHAS, carregarElemento, salvarElemento, carregarAnimacoes, salvarAnimacoes } from './armazenamento.js?v=0.65';
+import { telaCriador, novoRascunho, acoesCriador, campoCriador, problemasDoPasso } from './criador.js?v=0.65';
+import { telaFicha, telaLeitura, acoesFicha, checksFicha, carregarTextos, filtrarRitualDesconhecido } from './fichaUI.js?v=0.65';
+import { telaMestre, acoesMestre, campoMestre, htmlFeed, sincronizarMestre } from './mestre.js?v=0.65';
+import { abrirArquivoCampanha } from './campanha.js?v=0.65';
+import { acoesBackup, avisoBackup, painelBackup } from './backup.js?v=0.65';
+import { mesa, ehSuaVez, quandoSuaVez, quandoMesaMudar, quandoMostrar, quandoReceberHomebrew, quandoComando, quandoPedirFicha, enviarFicha, resumoFicha, acessoDoMestre, rolagemNaMesa, entrarMesa, sairDaMesa, voltarSeEstavaNaMesa, normalizarCodigo, abrirMesa, codigoGuardadoDoMestre, lerRecebidos } from './mesa.js?v=0.65';
+import { receberItem } from './entrega.js?v=0.65';
+import { abrirLink, acoesCompartilhar, checksCompartilhar } from './compartilhar.js?v=0.65';
+import { acoesApp, avisoVersao, ligarApp, painelApp } from './instalar.js?v=0.65';
+import { abrirPacote, condicaoPropria, escolherDoLivro, normalizarHomebrew, telaLivro, TIPO_PACOTE } from './homebrew.js?v=0.65';
+import { abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.65';
+import { classeDaFicha } from './natureza.js?v=0.65';
+import { campoMecanica } from './ficha-mecanica.js?v=0.65';
+import { acoesCris, abrirCopia, TIPO_COPIA } from './cris.js?v=0.65';
+import { sofrerDano, recuperar, adicionarCondicao, lembreteSustentados } from './combate.js?v=0.65';
+import { definirRaizModal, abrirModal, fecharModal, tabNaJanela, htmlHistorico, ouvintesRolagem, quandoMudar, limparHistorico, proxima, ultimaRolagem, resolverEfeitoRitual, rolarDanoUI, animacoesLigadas, ligarAnimacoes, danoMedioLigado, ligarDanoMedio } from './rolagem.js?v=0.65';
 // app.js — o "maestro": estado, rotas (#/…), desenhar a tela e distribuir os cliques.
 // Ciclo (igual ao Arcana): estado → render() → clique em [data-acao] → muda o estado → salva → render().
 
-export const VERSAO = '0.64';
+export const VERSAO = '0.65';
 const estado = {
   fichas: carregarFichas(),
   rota: { tela: 'inicio' },
@@ -45,7 +46,7 @@ async function abrirLivroDigital(id, pagina=1) {
   if (!LIVROS_DIGITALIZADOS.some(v=>v.id===id)) return;
   try {
     if (!biblioteca) {
-      const resp = await fetch('dados/biblioteca.json?v=0.64', {cache:'no-cache'});
+      const resp = await fetch('dados/biblioteca.json?v=0.65', {cache:'no-cache'});
       if (!resp.ok) throw new Error('Não foi possível carregar esta transcrição.');
       biblioteca = await resp.json();
     }
@@ -125,6 +126,7 @@ function lerRota() {
   if (tela === 'ver') return { tela: 'ver', dados: id || '' };
   if (tela === 'agente' && id) return { tela: 'ficha', id };
   if (tela === 'mesa') return { tela: 'mesa', codigo: normalizarCodigo(decodeURIComponent(id || '')) };
+  if (tela === 'mestre' && id === 'campanhas') return { tela, sub: id };
   if (['agentes', 'novo', 'mestre', 'homebrews', 'sobre', 'acervo'].includes(tela)) return { tela };
   return { tela: 'inicio' };
 }
@@ -352,7 +354,7 @@ function render() {
   else if (r.tela === 'novo') corpo = telaCriador(estado.criador || (estado.criador = novoRascunho()));
   else if (r.tela === 'ficha') { const f = ctx.fichaAtual(); corpo = f ? telaFicha(f, estado.ui, botoesBandeja(true)) : `<div class="pagina"><p class="vazio">Agente não encontrado neste navegador. <a href="#/agentes">Voltar</a></p></div>`; }
   else if (r.tela === 'ver') { const v = estado.vista || {}; corpo = v.ficha ? telaLeitura(v.ficha, estado.ui) : `<div class="pagina"><p class="vazio" role="status">${esc(v.erro || 'Abrindo a ficha…')} ${v.erro ? '<a href="#/agentes">Ir para Agentes</a>' : ''}</p></div>`; }
-  else if (r.tela === 'mestre') corpo = telaMestre(estado.fichas, avisoBackup(estado.fichas));
+  else if (r.tela === 'mestre') corpo = telaMestre(estado.fichas, avisoBackup(estado.fichas), r.sub);
   else if (r.tela === 'homebrews') corpo = telaLivro();
   else if (r.tela === 'mesa') corpo = telaEntrarMesa(r.codigo);
   else if (r.tela === 'acervo') corpo = acervo();
@@ -423,6 +425,7 @@ const acoes = {
       if (ctx.abrirBackup(j)) return;
       if (j.tipo === TIPO_COPIA) return abrirCopia(j);
       if (j.tipo === TIPO_PACOTE) return abrirPacote(j);
+      if (abrirArquivoCampanha(j)) return;
       if (j.tipo === TIPO_COPIA_HB) return abrirCopiaHomebrews(j);
       const lista = j.tipo === 'fichaoculta-fichas' ? j.fichas : j.tipo === 'fichaoculta-ficha' ? [j.ficha] : Array.isArray(j) ? j : [j.ficha || j];
       if (!ctx.adicionarFichas(lista.map(normalizar))) return;
@@ -531,7 +534,7 @@ function sincronizar() {
 }
 addEventListener('storage', ev => {
   if (ev.key === 'fichaoculta-recebidos') { lerRecebidos(); render(); }
-  else if (ev.key === 'fichaoculta-lixeira') render();
+  else if (['fichaoculta-lixeira', 'fichaoculta-campanhas'].includes(ev.key)) render();
   else if (['fichaoculta-fichas', 'fichaoculta-mestre'].includes(ev.key)) sincronizar();
 });
 // O celular congela a aba escondida e ela perde os avisos acima: confere ao voltar

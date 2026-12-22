@@ -12,8 +12,8 @@
 //   comandos (cmd):    dano (tipo 'pv' | 'mental') · cura (recurso 'pv' | 'pe' | 'san' | 'pd') · condicoes {lista} · recursos {recursos}
 //                      propria {homebrew, tirar} (condição de homebrew) · item {lista, item | homebrew, qtd} (entrega no inventário)
 
-import { normalizarHomebrew } from './homebrew.js?v=0.64';
-import { avisar, inteiro, uid } from './util.js?v=0.64';
+import { normalizarHomebrew } from './homebrew.js?v=0.65';
+import { avisar, inteiro, uid } from './util.js?v=0.65';
 
 const PEERJS = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const PREFIXO = 'fichaoculta-mesa-';
@@ -38,6 +38,9 @@ let peer = null, conn = null, tentativa = null;
 const conns = new Map();
 let aoMudar = () => {}, aoComando = () => {}, aoMostrar = () => {}, aoReceber = () => {};
 let aoSerSuaVez = () => {}, aoVoltar = () => {};
+// O código fixo é da campanha aberta. A mesa também conta a ela quem entrou e o que rolou.
+let campanha = { codigo: () => '', guardar: () => {}, ficha: () => {}, rolagem: () => {} }, presa = 0;
+export const ligarMesaACampanha = c => { campanha = c; };
 export const quandoSuaVez = fn => { aoSerSuaVez = fn; };
 export const quandoJogadorVoltar = fn => { aoVoltar = fn; };
 export const ehSuaVez = (i = mesa.iniciativa) => !!(mesa.papel === 'jogador' && i?.ativo && i.ordem[i.vez]?.voce);
@@ -172,16 +175,20 @@ function paraTodos(msg) { for (const c of conns.values()) enviar(c, msg); }
 
 // ---------- Mestre ----------
 export async function abrirMesa({ novoCodigo = false, quieto = false } = {}) {
+  clearTimeout(tentativa); if (!quieto) presa = 0;
   let Peer; try { Peer = await carregarPeer(); } catch (e) { return falhar(e.message); }
   sairDaMesa({ manterCodigo: true });
   if (!await reservar('mestre')) { if (!quieto) avisar('A mesa já está aberta em outra aba deste navegador.', true); return; }
   mesa.papel = 'mestre'; mesa.status = 'abrindo'; mesa.erro = '';
-  mesa.codigo = (!novoCodigo && normalizarCodigo(ler(CHAVE_MESTRE))) || gerarCodigo();
-  gravar(CHAVE_MESTRE, mesa.codigo); mudou();
+  mesa.codigo = (!novoCodigo && (campanha.codigo() || normalizarCodigo(ler(CHAVE_MESTRE)))) || gerarCodigo();
+  gravar(CHAVE_MESTRE, mesa.codigo); campanha.guardar(mesa.codigo); mudou();
   peer = new Peer(idDoPeer(mesa.codigo));
-  peer.on('open', () => { mesa.status = 'aberta'; mudou(); });
+  peer.on('open', () => { presa = 0; mesa.status = 'aberta'; mesa.erro = ''; mudou(); });
   peer.on('error', e => {
-    if (e.type === 'unavailable-id') { gravar(CHAVE_MESTRE, null); return abrirMesa({ novoCodigo: true }); } // código preso: gera outro
+    if (e.type === 'unavailable-id') { // o link é fixo: ao recarregar, o servidor pode levar uns segundos para soltar o código
+      if (++presa <= 5) { falhar('O link desta campanha ainda está ocupado. Tentando de novo…'); tentativa = setTimeout(() => mesa.papel === 'mestre' && abrirMesa({ quieto: true }), 3000); return; }
+      sairDaMesa({ manterCodigo: true }); return falhar('O link desta campanha está em uso, talvez em outro aparelho. Feche a mesa lá e tente de novo, ou crie um link novo.');
+    }
     if (e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error') return falhar('Sem conexão com o servidor do PeerJS. Tentando de novo…'), setTimeout(() => mesa.papel === 'mestre' && abrirMesa(), 5000);
     console.warn('PeerJS', e);
   });
@@ -200,8 +207,8 @@ function juntarVoltas() {
 }
 export function receberDoJogador(c, m) {
   if (!m || typeof m !== 'object') return;
-  if (m.t === 'ficha' && m.resumo) { mesa.jogadores[c.peer] = { ...resumoRecebido(m.resumo), peer: c.peer, online: true }; juntarVoltas(); if (mesa.exibir.grupo) enviarGrupo(); }
-  else if (m.t === 'rolagem' && m.item) { const item = { ...rolagemRecebida(m.item), quando: Date.now() }; noFeed(item); paraTodos({ t: 'rolagem', item }); }
+  if (m.t === 'ficha' && m.resumo) { const j = resumoRecebido(m.resumo); mesa.jogadores[c.peer] = { ...j, peer: c.peer, online: true }; campanha.ficha(j); juntarVoltas(); if (mesa.exibir.grupo) enviarGrupo(); }
+  else if (m.t === 'rolagem' && m.item) { const item = { ...rolagemRecebida(m.item), quando: Date.now() }; campanha.rolagem(item); noFeed(item); paraTodos({ t: 'rolagem', item }); }
   else if (m.t === 'homebrew' && m.homebrew && typeof m.homebrew === 'object') {
     const r = { id: uid(), quem: mesa.jogadores[c.peer]?.nome || 'Jogador', homebrew: { ...normalizarHomebrew(m.homebrew), secreto: false } };
     // o mesmo homebrew reenviado troca o anterior; no máximo 50 à espera

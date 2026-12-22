@@ -1,7 +1,7 @@
 // armazenamento.js — salva tudo no navegador (localStorage). Sem servidor, sem login.
-// Chaves: fichaoculta-fichas (agentes), fichaoculta-mestre (Área do Mestre), fichaoculta-tema, fichaoculta-rolagens.
+// Chaves: fichaoculta-fichas (agentes), fichaoculta-mestre (Área do Mestre: a campanha aberta), fichaoculta-campanhas (cartões), fichaoculta-campanha-<id> (fechadas), fichaoculta-tema, fichaoculta-rolagens.
 // Várias abas: cada uma lembra o último texto que leu ou gravou; se o do navegador for outro, outra aba mexeu.
-import { normalizar } from './regras.js?v=0.64';
+import { normalizar } from './regras.js?v=0.65';
 const CHAVE_FICHAS = 'fichaoculta-fichas';
 const ler = (k, padrao) => { try { const v = localStorage.getItem(k); return v == null ? padrao : JSON.parse(v); } catch { return padrao; } };
 const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { console.warn('Não consegui salvar', e); return false; } };
@@ -26,13 +26,42 @@ export const salvarCopia = c => gravar('fichaoculta-copia', c);
 // Backup completo: além das fichas e do mestre, os modelos de item, os homebrews à espera e as preferências
 const SOLTOS = ['modelos-itens', 'recebidos', 'elemento', 'animacoes', 'dados-cor', 'dados-visual', 'dados3d', 'dano-medio'];
 export const lerSoltos = () => Object.fromEntries(SOLTOS.map(k => [k, cru('fichaoculta-' + k)]).filter(([, v]) => v != null));
-export function restaurarTudo({ fichas, mestre, soltos }) {
-  const novo = { [CHAVE_FICHAS]: JSON.stringify(fichas), 'fichaoculta-mestre': JSON.stringify(mestre) };
-  for (const k of SOLTOS) if (typeof soltos?.[k] === 'string') novo['fichaoculta-' + k] = soltos[k];
+// Grava várias chaves de uma vez (null apaga): ou entra tudo, ou volta como estava
+function tudoOuNada(novo) {
   const antes = Object.keys(novo).map(k => [k, cru(k)]), por = (k, v) => (v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v));
-  try { for (const k in novo) localStorage.removeItem(k); for (const k in novo) por(k, novo[k]); return true; }
+  try { for (const k in novo) por(k, novo[k]); return true; } catch {} // por cima: outra aba nunca vê a lista vazia no meio da troca
+  try { for (const k in novo) localStorage.removeItem(k); for (const k in novo) por(k, novo[k]); return true; } // sem espaço para as duas versões: apaga antes
   catch { for (const [k] of antes) localStorage.removeItem(k); for (const [k, v] of antes) por(k, v); return false; }
 }
+export function restaurarTudo({ fichas, mestre, soltos, campanhas }) {
+  const novo = { [CHAVE_FICHAS]: JSON.stringify(fichas), 'fichaoculta-mestre': JSON.stringify(mestre) };
+  for (const k of SOLTOS) if (typeof soltos?.[k] === 'string') novo['fichaoculta-' + k] = soltos[k];
+  for (const c of lerCartoes()) novo[fechada(c?.id)] = null; // as campanhas daqui saem; as do arquivo entram
+  const l = (Array.isArray(campanhas?.cartoes) ? campanhas.cartoes : []).filter(c => typeof c?.id === 'string').slice(0, 50); novo[CHAVE_CAMPANHAS] = l.length ? JSON.stringify(l) : null;
+  for (const c of l) if (campanhas.fechadas && Object.hasOwn(campanhas.fechadas, c.id)) novo[fechada(c.id)] = JSON.stringify(campanhas.fechadas[c.id]);
+  return tudoOuNada(novo);
+}
+// Campanhas: a aberta é o próprio fichaoculta-mestre; aqui ficam os cartões de todas e o material das fechadas
+const CHAVE_CAMPANHAS = 'fichaoculta-campanhas', CHAVE_ANTES = 'fichaoculta-antes-campanhas', fechada = id => 'fichaoculta-campanha-' + id;
+export const cartoesCru = () => cru(CHAVE_CAMPANHAS);
+export const lerCartoes = () => { const l = ler(CHAVE_CAMPANHAS, []); return Array.isArray(l) ? l : []; };
+export const salvarCartoes = l => gravar(CHAVE_CAMPANHAS, l);
+export const lerFechada = id => ler(fechada(id), null);
+export const temFechada = id => cru(fechada(id)) != null;
+export const lerFechadas = () => Object.fromEntries(lerCartoes().map(c => [c?.id, lerFechada(c?.id)]).filter(([, m]) => m));
+export function trocarMestre({ mestre, cartoes, fechadas = {} }) {
+  const novo = { [CHAVE_CAMPANHAS]: JSON.stringify(cartoes) };
+  for (const id in fechadas) novo[fechada(id)] = fechadas[id] && JSON.stringify(fechadas[id]);
+  if (mestre) novo['fichaoculta-mestre'] = JSON.stringify(mestre);
+  const ok = tudoOuNada(novo); if (ok && mestre) visto['fichaoculta-mestre'] = novo['fichaoculta-mestre'];
+  return ok;
+}
+// Outra aba abriu outra campanha e esta ainda não soube: gravar agora poria o material de uma no lugar da outra
+export const mestreTrocado = id => { const t = cru('fichaoculta-mestre'); if (t == null || t === visto['fichaoculta-mestre']) return false; const c = ler('fichaoculta-mestre', null)?.campanha; return !!c && c !== id; };
+// Cópia da Área do Mestre de antes das campanhas. Não faz se for deixar o navegador quase cheio (aí o site pede o backup em arquivo).
+export function copiaDeAntes() { const t = cru('fichaoculta-mestre'); return !t || (espacoUsado() + t.length < 4_000_000 && gravar(CHAVE_ANTES, { em: Date.now(), mestre: ler('fichaoculta-mestre', null) })); }
+export const lerCopiaDeAntes = () => ler(CHAVE_ANTES, null);
+export const apagarCopiaDeAntes = () => { try { localStorage.removeItem(CHAVE_ANTES); } catch {} };
 const CHAVE_MODELOS_ITENS = 'fichaoculta-modelos-itens';
 export function carregarModelosItens() {
   const itens = ler(CHAVE_MODELOS_ITENS, []);
