@@ -1,27 +1,29 @@
-import { registrarMaldições } from './amaldicoados.js?v=0.62';
-import { CONDICOES, LIVROS_DIGITALIZADOS, NOME_DO_SITE, MODOS, CLASSES, ORIGEM } from './catalogo.js?v=0.62';
-import { aplicarContaminacao } from './contaminacao.js?v=0.62';
-import { uid, ELEMENTOS_VISUAIS, aplicarElemento, aplicarAnimacoes, sistemaReduzMovimento, $, esc, avisar, htmlMantendoFoco, definir, inteiro, numero, baixarArquivo, escolherArquivo, imagemOpcional, sigilo, abertos } from './util.js?v=0.62';
-import { htmlEstiloDados, mudarEstiloDados, aplicarCorResultado } from './dados3d.js?v=0.62';
-import { normalizar, derivar, fotoDoEstado } from './regras.js?v=0.62';
-import { carregarFichas, fichasDeFora, salvarFichas, lerLixeira, salvarLixeira, LIMITE_FICHAS, carregarElemento, salvarElemento, carregarAnimacoes, salvarAnimacoes } from './armazenamento.js?v=0.62';
-import { telaCriador, novoRascunho, acoesCriador, campoCriador, problemasDoPasso } from './criador.js?v=0.62';
-import { telaFicha, acoesFicha, checksFicha, carregarTextos, filtrarRitualDesconhecido } from './fichaUI.js?v=0.62';
-import { telaMestre, acoesMestre, campoMestre, htmlFeed, sincronizarMestre } from './mestre.js?v=0.62';
-import { acoesBackup, avisoBackup, painelBackup } from './backup.js?v=0.62';
-import { mesa, ehSuaVez, quandoSuaVez, quandoMesaMudar, quandoMostrar, quandoReceberHomebrew, quandoComando, quandoPedirFicha, enviarFicha, resumoFicha, acessoDoMestre, rolagemNaMesa, entrarMesa, sairDaMesa, voltarSeEstavaNaMesa, normalizarCodigo, abrirMesa, codigoGuardadoDoMestre, lerRecebidos } from './mesa.js?v=0.62';
-import { receberItem } from './entrega.js?v=0.62';
-import { abrirPacote, condicaoPropria, escolherDoLivro, normalizarHomebrew, telaLivro, TIPO_PACOTE } from './homebrew.js?v=0.62';
-import { abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.62';
-import { classeDaFicha } from './natureza.js?v=0.62';
-import { campoMecanica } from './ficha-mecanica.js?v=0.62';
-import { acoesCris, abrirCopia, TIPO_COPIA } from './cris.js?v=0.62';
-import { sofrerDano, recuperar, adicionarCondicao, lembreteSustentados } from './combate.js?v=0.62';
-import { definirRaizModal, abrirModal, fecharModal, tabNaJanela, htmlHistorico, ouvintesRolagem, quandoMudar, limparHistorico, proxima, ultimaRolagem, resolverEfeitoRitual, rolarDanoUI, animacoesLigadas, ligarAnimacoes, danoMedioLigado, ligarDanoMedio } from './rolagem.js?v=0.62';
+import { registrarMaldições } from './amaldicoados.js?v=0.63';
+import { CONDICOES, LIVROS_DIGITALIZADOS, NOME_DO_SITE, MODOS, CLASSES, ORIGEM } from './catalogo.js?v=0.63';
+import { aplicarContaminacao } from './contaminacao.js?v=0.63';
+import { uid, ELEMENTOS_VISUAIS, aplicarElemento, aplicarAnimacoes, sistemaReduzMovimento, $, esc, avisar, htmlMantendoFoco, definir, inteiro, numero, baixarArquivo, escolherArquivo, imagemOpcional, sigilo, abertos } from './util.js?v=0.63';
+import { htmlEstiloDados, mudarEstiloDados, aplicarCorResultado } from './dados3d.js?v=0.63';
+import { normalizar, derivar, fotoDoEstado } from './regras.js?v=0.63';
+import { carregarFichas, fichasDeFora, salvarFichas, lerLixeira, salvarLixeira, LIMITE_FICHAS, carregarElemento, salvarElemento, carregarAnimacoes, salvarAnimacoes } from './armazenamento.js?v=0.63';
+import { telaCriador, novoRascunho, acoesCriador, campoCriador, problemasDoPasso } from './criador.js?v=0.63';
+import { telaFicha, telaLeitura, acoesFicha, checksFicha, carregarTextos, filtrarRitualDesconhecido } from './fichaUI.js?v=0.63';
+import { telaMestre, acoesMestre, campoMestre, htmlFeed, sincronizarMestre } from './mestre.js?v=0.63';
+import { acoesBackup, avisoBackup, painelBackup } from './backup.js?v=0.63';
+import { mesa, ehSuaVez, quandoSuaVez, quandoMesaMudar, quandoMostrar, quandoReceberHomebrew, quandoComando, quandoPedirFicha, enviarFicha, resumoFicha, acessoDoMestre, rolagemNaMesa, entrarMesa, sairDaMesa, voltarSeEstavaNaMesa, normalizarCodigo, abrirMesa, codigoGuardadoDoMestre, lerRecebidos } from './mesa.js?v=0.63';
+import { receberItem } from './entrega.js?v=0.63';
+import { abrirLink, acoesCompartilhar, checksCompartilhar } from './compartilhar.js?v=0.63';
+import { acoesApp, avisoVersao, ligarApp, painelApp } from './instalar.js?v=0.63';
+import { abrirPacote, condicaoPropria, escolherDoLivro, normalizarHomebrew, telaLivro, TIPO_PACOTE } from './homebrew.js?v=0.63';
+import { abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.63';
+import { classeDaFicha } from './natureza.js?v=0.63';
+import { campoMecanica } from './ficha-mecanica.js?v=0.63';
+import { acoesCris, abrirCopia, TIPO_COPIA } from './cris.js?v=0.63';
+import { sofrerDano, recuperar, adicionarCondicao, lembreteSustentados } from './combate.js?v=0.63';
+import { definirRaizModal, abrirModal, fecharModal, tabNaJanela, htmlHistorico, ouvintesRolagem, quandoMudar, limparHistorico, proxima, ultimaRolagem, resolverEfeitoRitual, rolarDanoUI, animacoesLigadas, ligarAnimacoes, danoMedioLigado, ligarDanoMedio } from './rolagem.js?v=0.63';
 // app.js — o "maestro": estado, rotas (#/…), desenhar a tela e distribuir os cliques.
 // Ciclo (igual ao Arcana): estado → render() → clique em [data-acao] → muda o estado → salva → render().
 
-export const VERSAO = '0.62';
+export const VERSAO = '0.63';
 const estado = {
   fichas: carregarFichas(),
   rota: { tela: 'inicio' },
@@ -41,7 +43,7 @@ let buscaLivroDigital = '';
 async function abrirLivroDigital(id, pagina=1) {
   if (!LIVROS_DIGITALIZADOS.some(v=>v.id===id)) return;
   try {
-    const resp = await fetch('dados/biblioteca/'+id+'.json?v=0.62', {cache:'no-cache'});
+    const resp = await fetch('dados/biblioteca/'+id+'.json?v=0.63', {cache:'no-cache'});
     if (!resp.ok) throw new Error('Não foi possível carregar esta transcrição.');
     livroDigital = await resp.json(); paginaDigital = Math.min(Math.max(1, Number(pagina)||1),livroDigital.paginas.length); buscaLivroDigital = '';
     render();
@@ -52,11 +54,11 @@ async function abrirLivroDigital(id, pagina=1) {
 }
 
 async function carregarSuplementos(){
-  try { const r=await fetch('dados/suplementos.json?v=0.62'); if(r.ok) SUPLEMENTOS=await r.json(); } catch(e){ console.warn('Suplementos não disponíveis',e); }
+  try { const r=await fetch('dados/suplementos.json?v=0.63'); if(r.ok) SUPLEMENTOS=await r.json(); } catch(e){ console.warn('Suplementos não disponíveis',e); }
 }
 async function carregarReferenciasSAH(){
   try {
-    const r = await fetch('dados/sah_referencias.json?v=0.62', {cache:'no-cache'});
+    const r = await fetch('dados/sah_referencias.json?v=0.63', {cache:'no-cache'});
     if(r.ok) SAH_REF = await r.json();
   } catch(e){ console.warn('Índice do Sobrevivendo ao Horror não disponível', e); }
 }
@@ -124,10 +126,19 @@ function lerRota() {
   const h = location.hash.replace(/^#\/?/, '');
   const [tela, id, pagina] = h.split('/');
   if (tela === 'acervo' && LIVROS_DIGITALIZADOS.some(livro => livro.id === id)) return {tela:'acervo', livro:id, pagina:Math.max(1,Number(pagina)||1)};
+  if (tela === 'ver') return { tela: 'ver', dados: id || '' };
   if (tela === 'agente' && id) return { tela: 'ficha', id };
   if (tela === 'mesa') return { tela: 'mesa', codigo: normalizarCodigo(decodeURIComponent(id || '')) };
   if (['agentes', 'novo', 'mestre', 'homebrews', 'sobre', 'acervo'].includes(tela)) return { tela };
   return { tela: 'inicio' };
+}
+// Ficha recebida por link: fica só na memória até a pessoa guardar
+async function abrirVista() {
+  const { tela, dados } = estado.rota; if (tela !== 'ver') { estado.vista = null; return; }
+  const v = estado.vista = {}; estado.ui.aba = 'agente';
+  try { v.ficha = await abrirLink(dados); }
+  catch { v.erro = 'DecompressionStream' in window ? 'Não consegui abrir esta ficha. O link chegou cortado ou incompleto: peça de novo, ou peça o arquivo.' : 'Este navegador é antigo e não abre fichas por link. Atualize o navegador, ou peça o arquivo.'; }
+  if (estado.vista === v) render();
 }
 addEventListener('hashchange', () => {
   const antes = estado.rota;
@@ -138,7 +149,7 @@ addEventListener('hashchange', () => {
   if(estado.rota.tela==='acervo' && estado.rota.livro) {
     abrirLivroDigital(estado.rota.livro, estado.rota.pagina);
   }
-  render(); scrollTo(0, 0);
+  abrirVista(); render(); scrollTo(0, 0);
 });
 
 // ---------- Telas ----------
@@ -153,7 +164,7 @@ function topo() {
   return `<a class="pular-conteudo" href="#conteudo" onclick="event.preventDefault();document.getElementById('conteudo').focus()">Pular para o conteúdo</a>
   <header class="topo"><a class="marca" href="#/"><img src="assets/favicon.svg" alt=""><span>Ficha <b>Oculta</b><small>ORDEM PARANORMAL · RPG</small></span></a>
   <div class="nav-legenda">CENTRAL DE INVESTIGAÇÃO</div>
-  <nav aria-label="Navegação principal">${link('#/', 'Início', 'inicio', r === 'inicio','00')}${link('#/agentes', 'Agentes', 'agentes', ['agentes', 'ficha', 'novo'].includes(r),'01')}${link('#/mestre', 'Mestre', 'mestre', r === 'mestre','02')}${link('#/homebrews', 'Livro<i> de homebrews</i>', 'homebrews', r === 'homebrews','03')}${link('#/acervo', 'Suplementos', 'acervo', r === 'acervo','04')}${link('#/sobre', 'Sobre', 'sobre', r === 'sobre','05')}</nav>
+  <nav aria-label="Navegação principal">${link('#/', 'Início', 'inicio', r === 'inicio','00')}${link('#/agentes', 'Agentes', 'agentes', ['agentes', 'ficha', 'novo', 'ver'].includes(r),'01')}${link('#/mestre', 'Mestre', 'mestre', r === 'mestre','02')}${link('#/homebrews', 'Livro<i> de homebrews</i>', 'homebrews', r === 'homebrews','03')}${link('#/acervo', 'Suplementos', 'acervo', r === 'acervo','04')}${link('#/sobre', 'Sobre', 'sobre', r === 'sobre','05')}</nav>
   <div class="nav-base"><div class="nav-sigilo" aria-hidden="true"></div><p>O paranormal não vem<br>para a nossa realidade<br><em>por vontade própria.</em></p>${escolhaElemento()}${botaoAnimacoes()}<span class="nav-local">● ARQUIVO LOCAL · v${VERSAO}</span></div></header>`;
 }
 function inicio() {
@@ -176,7 +187,7 @@ function inicio() {
 }
 function barraContexto() {
   const r = estado.rota.tela;
-  const nomes = {inicio:'Visão geral',agentes:'Dossiês de agentes',novo:'Recrutamento',ficha:'Arquivo de agente',mestre:'Controle de operações',homebrews:'Livro de homebrews',acervo:'Acervo de suplementos',sobre:'Sobre o projeto'};
+  const nomes = {inicio:'Visão geral',agentes:'Dossiês de agentes',novo:'Recrutamento',ficha:'Arquivo de agente',ver:'Ficha recebida',mestre:'Controle de operações',homebrews:'Livro de homebrews',acervo:'Acervo de suplementos',sobre:'Sobre o projeto'};
   return `<div class="barra-contexto"><span>ARQUIVO OCULTO <b>/</b> ${nomes[r] || 'Visão geral'}</span><span class="contexto-status"><i></i>${ELEMENTOS_VISUAIS.find(e => e.id === estado.elemento).nome.toUpperCase()} · MEMBRANA INSTÁVEL</span></div>`;
 }
 // ---------- Mesa online: entrar com o código, painel do jogador ----------
@@ -263,7 +274,7 @@ function listaAgentes() {
         <span class="etiqueta ${f.modo === 'sah' ? 'sah' : 'lr'}" style="margin-top:4px">${esc(MODOS[f.modo].nome)}</span>
         ${d.pendencias.length ? `<span class="pend-mini"><b>A fazer:</b> ${d.pendencias.map(p => esc(p.texto)).join(' · ')}</span>` : '<span class="pend-mini ok">Ficha em dia.</span>'}</span></a>`;
     }).join('')}</div>` : `<div class="vazio"><p>Nenhum agente ainda. O Outro Lado está esperando.</p><a class="btn sangue" href="#/novo" data-acao="novo-agente">Criar o primeiro agente</a></div>`}
-    ${painelBackup()}</div>`;
+    ${painelBackup()}${painelApp()}</div>`;
 }
 
 function acervo() {
@@ -321,7 +332,7 @@ function sobre() {
     <h3 class="titulo-vermelho">Dados 3D</h3><label class="check"><input type="checkbox" data-acao-check="animacoes" ${animacoesLigadas() ? 'checked' : ''}> <span>Mostrar a animação dos dados 3D</span></label>${htmlEstiloDados()}
     <h3 class="titulo-vermelho">Dano médio</h3><label class="check"><input type="checkbox" data-acao-check="dano-medio" ${danoMedioLigado() ? 'checked' : ''}> <span>Usar o dano médio em vez de rolar (dano, cura e efeitos). Os testes de d20 continuam rolando.</span></label>
     <h3 class="titulo-vermelho">Elementos</h3><p>${[['sangue', '#c8141f', 'Sangue'], ['morte', '#8d8d8d', 'Morte'], ['conhecimento', '#d9a521', 'Conhecimento'], ['energia', '#a64dff', 'Energia'], ['medo', '#f2efe8', 'Medo']].map(([id, cor, n]) => `<span class="etiqueta" style="border-color:${cor}">${sigilo(id, cor)} ${n}</span>`).join(' ')}</p>
-    <p class="apagado" style="font-size:.88rem">Os sigilos, o círculo ritual e as pinceladas deste site são desenhos originais, não os símbolos oficiais.</p></section></div>`;
+    <p class="apagado" style="font-size:.88rem">Os sigilos, o círculo ritual e as pinceladas deste site são desenhos originais, não os símbolos oficiais.</p></section>${painelApp()}</div>`;
 }
 // Na ficha estes botões ficam dentro da barra fixa (telaFicha); nas outras telas, soltos no canto
 function botoesBandeja(naFicha) {
@@ -329,7 +340,7 @@ function botoesBandeja(naFicha) {
 }
 function bandeja() {
   const naFicha = estado.rota?.tela === 'ficha' && ctx.fichaAtual();
-  return `${avisoSuaVez()}${painelMesa()}${naFicha ? '' : botoesBandeja(false)}
+  return `${avisoSuaVez() || avisoVersao()}${painelMesa()}${naFicha ? '' : botoesBandeja(false)}
   ${estado.historicoAberto ? `<aside class="historico" aria-label="Histórico de rolagens"><div class="titulo-secao"><h3 style="margin:0">Próxima rolagem</h3><button class="icone-btn" data-acao="historico" aria-label="Fechar">✕</button></div>
     <div class="grade c3" style="grid-template-columns:repeat(3,1fr);gap:6px"><label class="campo"><span>d20 a mais ±</span><input type="number" id="prox-dados" data-prox="dados" value="${proxima.dados}" min="-5" max="5"></label><label class="campo"><span>Bônus</span><input type="number" id="prox-bonus" data-prox="bonus" value="${proxima.bonus}"></label><label class="campo"><span>DT</span><input type="number" id="prox-dt" data-prox="dt" value="${esc(proxima.dt)}" placeholder="—"></label></div>
     <p class="apagado" style="font-size:.8rem;margin:4px 0 8px">Dados e bônus valem só para a próxima rolagem (ex.: Ataque Especial +5, ajuda de aliado +1d20). A DT fica até você apagar.</p>
@@ -342,13 +353,14 @@ function render() {
   if (r.tela === 'agentes') corpo = listaAgentes();
   else if (r.tela === 'novo') corpo = telaCriador(estado.criador || (estado.criador = novoRascunho()));
   else if (r.tela === 'ficha') { const f = ctx.fichaAtual(); corpo = f ? telaFicha(f, estado.ui, botoesBandeja(true)) : `<div class="pagina"><p class="vazio">Agente não encontrado neste navegador. <a href="#/agentes">Voltar</a></p></div>`; }
+  else if (r.tela === 'ver') { const v = estado.vista || {}; corpo = v.ficha ? telaLeitura(v.ficha, estado.ui) : `<div class="pagina"><p class="vazio" role="status">${esc(v.erro || 'Abrindo a ficha…')} ${v.erro ? '<a href="#/agentes">Ir para Agentes</a>' : ''}</p></div>`; }
   else if (r.tela === 'mestre') corpo = telaMestre(estado.fichas, avisoBackup(estado.fichas));
   else if (r.tela === 'homebrews') corpo = telaLivro();
   else if (r.tela === 'mesa') corpo = telaEntrarMesa(r.codigo);
   else if (r.tela === 'acervo') corpo = acervo();
   else if (r.tela === 'sobre') corpo = sobre();
   else corpo = inicio();
-  const fichaVisual = r.tela === 'ficha' ? ctx.fichaAtual() : null;
+  const fichaVisual = r.tela === 'ficha' ? ctx.fichaAtual() : r.tela === 'ver' ? estado.vista?.ficha : null;
   htmlMantendoFoco(app, `${topo()}<div class="area-trabalho">${barraContexto()}<main id="conteudo" tabindex="-1">${corpo}</main><footer class="rodape">${NOME_DO_SITE} v${VERSAO} · projeto pessoal de Thiago Silva · ferramenta de fãs para Ordem Paranormal RPG · salvo só neste navegador</footer>${bandeja()}</div>`);
   aplicarContaminacao(fichaVisual, estado.elemento, raizContaminacao);
 }
@@ -388,7 +400,7 @@ const acoes = {
     render();
     avisar(estado.animacoes === 'sempre' ? 'Animações sempre ligadas.' : sistemaReduzMovimento() ? 'Animações seguindo o sistema: ele pede menos movimento, então ficam paradas.' : 'Animações seguindo o sistema.');
   },
-  ...acoesBackup(ctx), ...acoesCriador(ctx), ...acoesFicha(ctx), ...acoesMestre(ctx), ...acoesCris(ctx),
+  ...acoesBackup(ctx), ...acoesCriador(ctx), ...acoesFicha(ctx), ...acoesMestre(ctx), ...acoesCris(ctx), ...acoesCompartilhar(ctx), ...acoesApp,
   'fechar-modal': () => fecharModal(),
   'fechar-modal-fundo': (el, ev) => { if (ev.target === el) fecharModal(); },
   'novo-agente': (el, ev) => { ev.preventDefault(); estado.criador = novoRascunho(); if (location.hash === '#/novo') render(); else location.hash = '#/novo'; },
@@ -416,7 +428,7 @@ const acoes = {
   },
   'exportar-todos': () => baixarArquivo(`agentes-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ tipo: 'fichaoculta-fichas', versao: 1, fichas: estado.fichas }, null, 2)),
 };
-const checks = { ...checksFicha(ctx), 'dano-medio': el => { ligarDanoMedio(el.checked); render(); avisar(el.checked ? 'Dano médio ligado: dano e cura usam a média.' : 'Dano médio desligado: os dados voltam a ser rolados.'); }, 'animacoes': el => { ligarAnimacoes(el.checked); render(); avisar(el.checked ? 'Animação ligada.' : 'Animação desligada.'); } };
+const checks = { ...checksFicha(ctx), ...checksCompartilhar, 'dano-medio': el => { ligarDanoMedio(el.checked); render(); avisar(el.checked ? 'Dano médio ligado: dano e cura usam a média.' : 'Dano médio desligado: os dados voltam a ser rolados.'); }, 'animacoes': el => { ligarAnimacoes(el.checked); render(); avisar(el.checked ? 'Animação ligada.' : 'Animação desligada.'); } };
 
 document.addEventListener('click', ev => {
   const alvo = ev.target.closest('[data-acao]');
@@ -536,6 +548,8 @@ quandoSuaVez(() => { vezNaTela = true; try { navigator.vibrate?.(250); } catch {
 quandoReceberHomebrew(r => avisar(`${r.quem} enviou um homebrew: ${r.homebrew.nome}. Está no Livro de homebrews.`));
 quandoMostrar(item => { estado.mesaAberta = true; render(); avisar(`O mestre mostrou: ${item.nome}`); });
 lerRecebidos();
+abrirVista();
+ligarApp(() => render());
 voltarSeEstavaNaMesa();                        // jogador que recarregou volta para a mesa
 if (codigoGuardadoDoMestre()) abrirMesa({ quieto: true }); // mestre que recarregou reabre a mesa com o mesmo código
 render();

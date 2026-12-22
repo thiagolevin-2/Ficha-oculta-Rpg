@@ -1,14 +1,14 @@
-import { OPCIONAIS_LIVRES, ORIGEM, PERICIA, MODOS, OPCIONAIS, ATRIBUTOS, CRIACAO_ATRIBUTOS, CLASSES, ORIGENS, PERICIAS, NEX, TREINAMENTO_ESPECIAL } from './catalogo.js?v=0.62';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.62';
-import { esc, semAcento, sigilo, imagemOpcional, inteiro } from './util.js?v=0.62';
-import { classeDaFicha, classeNova, limparClasse } from './natureza.js?v=0.62';
-import { noLivro, paraFicha } from './homebrew.js?v=0.62';
-import { simboloDaRoda } from './simbolos.js?v=0.62';
-import { novaFicha, normalizar, derivar, faixaEtaria, PESOS_IDADE, tetoEtario } from './regras.js?v=0.62';
+import { OPCIONAIS_LIVRES, ORIGEM, PERICIA, MODOS, OPCIONAIS, ATRIBUTOS, CRIACAO_ATRIBUTOS, CLASSES, ORIGENS, PERICIAS, NEX, TREINAMENTO_ESPECIAL } from './catalogo.js?v=0.63';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.63';
+import { esc, semAcento, sigilo, imagemOpcional, inteiro } from './util.js?v=0.63';
+import { classeDaFicha, classeNova, limparClasse } from './natureza.js?v=0.63';
+import { noLivro, paraFicha } from './homebrew.js?v=0.63';
+import { simboloDaRoda } from './simbolos.js?v=0.63';
+import { novaFicha, normalizar, derivar, faixaEtaria, PESOS_IDADE, tetoEtario } from './regras.js?v=0.63';
 // ═══════════ origens-ui ═══════════
 let consulta;
 function carregarOrigens() {
-  consulta ||= fetch(new URL('../dados/origens-texto.json?v=0.62', import.meta.url))
+  consulta ||= fetch(new URL('../dados/origens-texto.json?v=0.63', import.meta.url))
     .then(resposta => {
       if (!resposta.ok) throw new Error('Descrições indisponíveis.');
       return resposta.json();

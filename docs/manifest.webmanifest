@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Ficha Oculta RPG",
+  "short_name": "Ficha Oculta",
+  "description": "Fichas de agente, rolagens e Área do Mestre para Ordem Paranormal RPG. Ferramenta de fãs.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0707",
+  "theme_color": "#0b0707",
+  "icons": [
+    { "src": "assets/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icone-cheio-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

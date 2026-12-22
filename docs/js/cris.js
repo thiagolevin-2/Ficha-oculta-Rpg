@@ -1,10 +1,10 @@
 // cris.js — traz agentes do C.R.I.S. (crisordemparanormal.com, encerra em 23/12/2026).
 // Dois caminhos: o link público (enquanto o C.R.I.S. estiver no ar) ou a cópia .json baixada por este site.
-import { ARMAS, ATRIBUTOS, CLASSES, ELEMENTOS, ITENS_CATALOGO, NEX, nivelDoNex, ORIGENS, PATENTES, patenteDosPP, PERICIAS, PODERES, PODERES_PARANORMAIS, PROTECOES, RITUAIS, TIPOS_DANO, TRILHAS } from './catalogo.js?v=0.62';
-import { normalizar, derivar } from './regras.js?v=0.62';
-import { baixarArquivo, esc, escolherArquivo, reduzirImagem, semAcento } from './util.js?v=0.62';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.62';
-import { homebrewsDaFicha } from './cris-homebrew.js?v=0.62';
+import { ARMAS, ATRIBUTOS, CLASSES, ELEMENTOS, ITENS_CATALOGO, NEX, nivelDoNex, ORIGENS, PATENTES, patenteDosPP, PERICIAS, PODERES, PODERES_PARANORMAIS, PROTECOES, RITUAIS, TIPOS_DANO, TRILHAS } from './catalogo.js?v=0.63';
+import { normalizar, derivar } from './regras.js?v=0.63';
+import { baixarArquivo, esc, escolherArquivo, reduzirImagem, semAcento } from './util.js?v=0.63';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.63';
+import { homebrewsDaFicha } from './cris-homebrew.js?v=0.63';
 
 const API = 'https://firestore.googleapis.com/v1/projects/cris-ordem-paranormal/databases/(default)/documents/';
 const FOTOS = { sheetPictureURL: 'retrato', sheetPictureHurtURL: 'machucado', sheetPictureDyingURL: 'morrendo', sheetPictureDisturbedURL: 'perturbado', sheetPictureCrazyURL: 'enlouquecendo' };

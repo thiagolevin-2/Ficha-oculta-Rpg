@@ -1,7 +1,7 @@
 // A exposição acompanha o NEX efetivo da ficha. A camada é só visual; os desenhos de cada elemento ficam em infeccao.js.
-import { nexDaFicha } from './regras.js?v=0.62';
-import { criarInfeccao } from './infeccao.js?v=0.62';
-import { sistemaReduzMovimento } from './util.js?v=0.62';
+import { nexDaFicha } from './regras.js?v=0.63';
+import { criarInfeccao } from './infeccao.js?v=0.63';
+import { sistemaReduzMovimento } from './util.js?v=0.63';
 const ELEMENTOS = ['sangue', 'morte', 'conhecimento', 'energia', 'medo'];
 const CAIXAS = '.painel, .ficha-cabeca, .ficha-fixa, .avisos-ficha';
 let infeccao = null;
