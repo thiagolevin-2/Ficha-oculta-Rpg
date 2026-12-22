@@ -1,24 +1,25 @@
-import { registrarMaldições } from './amaldicoados.js?v=0.57';
-import { CONDICOES, LIVROS_DIGITALIZADOS, NOME_DO_SITE, MODOS, CLASSES, ORIGEM } from './catalogo.js?v=0.57';
-import { aplicarContaminacao } from './contaminacao.js?v=0.57';
-import { ELEMENTOS_VISUAIS, aplicarElemento, aplicarAnimacoes, sistemaReduzMovimento, $, esc, avisar, htmlMantendoFoco, definir, inteiro, numero, baixarArquivo, escolherArquivo, imagemOpcional, sigilo, abertos } from './util.js?v=0.57';
-import { htmlEstiloDados, mudarEstiloDados, aplicarCorResultado } from './dados3d.js?v=0.57';
-import { normalizar, derivar, fotoDoEstado } from './regras.js?v=0.57';
-import { carregarFichas, salvarFichas, carregarElemento, salvarElemento, carregarAnimacoes, salvarAnimacoes, espacoUsado } from './armazenamento.js?v=0.57';
-import { telaCriador, novoRascunho, acoesCriador, campoCriador, problemasDoPasso } from './criador.js?v=0.57';
-import { telaFicha, acoesFicha, checksFicha, carregarTextos, filtrarRitualDesconhecido } from './fichaUI.js?v=0.57';
-import { telaMestre, acoesMestre, campoMestre, htmlFeed } from './mestre.js?v=0.57';
-import { mesa, quandoMesaMudar, quandoMostrar, quandoComando, quandoPedirFicha, enviarFicha, resumoFicha, acessoDoMestre, rolagemNaMesa, entrarMesa, sairDaMesa, voltarSeEstavaNaMesa, normalizarCodigo, abrirMesa, codigoGuardadoDoMestre } from './mesa.js?v=0.57';
-import { abrirPacote, TIPO_PACOTE } from './homebrew.js?v=0.57';
-import { abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.57';
-import { campoMecanica } from './ficha-mecanica.js?v=0.57';
-import { acoesCris, abrirCopia, TIPO_COPIA } from './cris.js?v=0.57';
-import { sofrerDano, recuperar, adicionarCondicao } from './combate.js?v=0.57';
-import { definirRaizModal, abrirModal, fecharModal, htmlHistorico, ouvintesRolagem, quandoMudar, limparHistorico, proxima, ultimaRolagem, resolverEfeitoRitual, rolarDanoUI, animacoesLigadas, ligarAnimacoes, danoMedioLigado, ligarDanoMedio } from './rolagem.js?v=0.57';
+import { registrarMaldições } from './amaldicoados.js?v=0.58';
+import { CONDICOES, LIVROS_DIGITALIZADOS, NOME_DO_SITE, MODOS, CLASSES, ORIGEM } from './catalogo.js?v=0.58';
+import { aplicarContaminacao } from './contaminacao.js?v=0.58';
+import { ELEMENTOS_VISUAIS, aplicarElemento, aplicarAnimacoes, sistemaReduzMovimento, $, esc, avisar, htmlMantendoFoco, definir, inteiro, numero, baixarArquivo, escolherArquivo, imagemOpcional, sigilo, abertos } from './util.js?v=0.58';
+import { htmlEstiloDados, mudarEstiloDados, aplicarCorResultado } from './dados3d.js?v=0.58';
+import { normalizar, derivar, fotoDoEstado } from './regras.js?v=0.58';
+import { carregarFichas, salvarFichas, carregarElemento, salvarElemento, carregarAnimacoes, salvarAnimacoes, espacoUsado } from './armazenamento.js?v=0.58';
+import { telaCriador, novoRascunho, acoesCriador, campoCriador, problemasDoPasso } from './criador.js?v=0.58';
+import { telaFicha, acoesFicha, checksFicha, carregarTextos, filtrarRitualDesconhecido } from './fichaUI.js?v=0.58';
+import { telaMestre, acoesMestre, campoMestre, htmlFeed } from './mestre.js?v=0.58';
+import { mesa, quandoMesaMudar, quandoMostrar, quandoComando, quandoPedirFicha, enviarFicha, resumoFicha, acessoDoMestre, rolagemNaMesa, entrarMesa, sairDaMesa, voltarSeEstavaNaMesa, normalizarCodigo, abrirMesa, codigoGuardadoDoMestre } from './mesa.js?v=0.58';
+import { abrirPacote, TIPO_PACOTE } from './homebrew.js?v=0.58';
+import { abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.58';
+import { classeDaFicha } from './natureza.js?v=0.58';
+import { campoMecanica } from './ficha-mecanica.js?v=0.58';
+import { acoesCris, abrirCopia, TIPO_COPIA } from './cris.js?v=0.58';
+import { sofrerDano, recuperar, adicionarCondicao } from './combate.js?v=0.58';
+import { definirRaizModal, abrirModal, fecharModal, htmlHistorico, ouvintesRolagem, quandoMudar, limparHistorico, proxima, ultimaRolagem, resolverEfeitoRitual, rolarDanoUI, animacoesLigadas, ligarAnimacoes, danoMedioLigado, ligarDanoMedio } from './rolagem.js?v=0.58';
 // app.js — o "maestro": estado, rotas (#/…), desenhar a tela e distribuir os cliques.
 // Ciclo (igual ao Arcana): estado → render() → clique em [data-acao] → muda o estado → salva → render().
 
-export const VERSAO = '0.57';
+export const VERSAO = '0.58';
 const estado = {
   fichas: carregarFichas(),
   rota: { tela: 'inicio' },
@@ -38,7 +39,7 @@ let buscaLivroDigital = '';
 async function abrirLivroDigital(id, pagina=1) {
   if (!LIVROS_DIGITALIZADOS.some(v=>v.id===id)) return;
   try {
-    const resp = await fetch('dados/biblioteca/'+id+'.json?v=0.57', {cache:'no-cache'});
+    const resp = await fetch('dados/biblioteca/'+id+'.json?v=0.58', {cache:'no-cache'});
     if (!resp.ok) throw new Error('Não foi possível carregar esta transcrição.');
     livroDigital = await resp.json(); paginaDigital = Math.min(Math.max(1, Number(pagina)||1),livroDigital.paginas.length); buscaLivroDigital = '';
     render();
@@ -49,11 +50,11 @@ async function abrirLivroDigital(id, pagina=1) {
 }
 
 async function carregarSuplementos(){
-  try { const r=await fetch('dados/suplementos.json?v=0.57'); if(r.ok) SUPLEMENTOS=await r.json(); } catch(e){ console.warn('Suplementos não disponíveis',e); }
+  try { const r=await fetch('dados/suplementos.json?v=0.58'); if(r.ok) SUPLEMENTOS=await r.json(); } catch(e){ console.warn('Suplementos não disponíveis',e); }
 }
 async function carregarReferenciasSAH(){
   try {
-    const r = await fetch('dados/sah_referencias.json?v=0.57', {cache:'no-cache'});
+    const r = await fetch('dados/sah_referencias.json?v=0.58', {cache:'no-cache'});
     if(r.ok) SAH_REF = await r.json();
   } catch(e){ console.warn('Índice do Sobrevivendo ao Horror não disponível', e); }
 }
@@ -206,7 +207,7 @@ function listaAgentes() {
     ${fs.length ? `<div class="lista-fichas">${fs.map(f => {
       const d = derivar(f), foto = fotoDoEstado(f, d);
       return `<a class="ficha-cartao" href="#/agente/${esc(f.id)}"><span class="mini" style="${foto ? `background-image:url(${esc(foto)})` : ''}">${foto ? '' : esc((f.nome || '?')[0].toUpperCase())}</span>
-        <span><b>${esc(f.nome || 'Sem nome')}</b><br><small>${esc(CLASSES[f.classe].nome)} · ${esc(ORIGEM[f.origem]?.nome || f.origemPropria?.nome || '—')}</small><br>
+        <span><b>${esc(f.nome || 'Sem nome')}</b><br><small>${esc(classeDaFicha(f).nome)} · ${esc(ORIGEM[f.origem]?.nome || f.origemPropria?.nome || '—')}</small><br>
         <small class="dossie-txt">${esc(d.textoNivel)} · PV ${d.atual.pv}/${d.pv}${d.pd ? ` · PD ${d.atual.pd}/${d.pdMax}` : ` · PE ${d.atual.pe}/${d.pe} · SAN ${d.atual.san}/${d.san}`}</small><br>
         <span class="etiqueta ${f.modo === 'sah' ? 'sah' : 'lr'}" style="margin-top:4px">${esc(MODOS[f.modo].nome)}</span>
         ${d.pendencias.length ? `<span class="pend-mini"><b>A fazer:</b> ${d.pendencias.map(p => esc(p.texto)).join(' · ')}</span>` : '<span class="pend-mini ok">Ficha em dia.</span>'}</span></a>`;

@@ -1,10 +1,12 @@
 // cris-homebrew.js — traz homebrews do C.R.I.S. (encerra em 23/12/2026) pelo link ou pela cópia .json, e de uma ficha daqui.
-import { ARMAS, ELEMENTOS, ITEM_INFO, ITENS_CATALOGO, PROTECOES, TIPOS_DANO } from './catalogo.js?v=0.57';
-import { AMALDICOADOS } from './amaldicoados.js?v=0.57';
-import { achar, buscarDocumento, categoria, chave, imagemCopiada, linhas, lista, modsEmTexto, num, semHtml, urlFoto } from './cris.js?v=0.57';
-import { abrirForm, fichaDestino, formulaCerta, irPara, linhasDados, normalizarHomebrew, receber } from './homebrew.js?v=0.57';
-import { abrirModal } from './rolagem.js?v=0.57';
-import { baixarArquivo, comSinal, esc, escolherArquivo, reduzirImagem } from './util.js?v=0.57';
+import { ARMAS, ELEMENTOS, ITEM_INFO, ITENS_CATALOGO, PROTECOES, TIPOS_DANO } from './catalogo.js?v=0.58';
+import { AMALDICOADOS } from './amaldicoados.js?v=0.58';
+import { achar, buscarDocumento, categoria, chave, imagemCopiada, linhas, lista, modsEmTexto, num, semHtml, urlFoto } from './cris.js?v=0.58';
+import { CLASSES } from './catalogo.js?v=0.58';
+import { faltaDizer } from './natureza.js?v=0.58';
+import { abrirForm, fichaDestino, formulaCerta, irPara, linhasDados, normalizarHomebrew, perguntarEspecie, receber } from './homebrew.js?v=0.58';
+import { abrirModal } from './rolagem.js?v=0.58';
+import { baixarArquivo, comSinal, esc, escolherArquivo, reduzirImagem } from './util.js?v=0.58';
 
 const GRUPOS = { habilidade: 'homebrewPowers', ritual: 'homebrewRituals', item: 'homebrewItems', ameacas: 'homebrewCreatures' };
 export const TIPO_COPIA_HB = 'cris-homebrews';
@@ -117,7 +119,7 @@ export function converterAmeaca({ dados: c, foto = '', fotoInteira = '' }, norma
 }
 
 // ---------- o que é próprio numa ficha daqui → homebrews ----------
-const LUGAR = { Ritual: 'rituais', Arma: 'armas', Proteção: 'protecoes', Habilidade: 'habilidadesProprias', Poder: 'poderes', Trilha: 'trilhaPropria', Origem: 'origemPropria' };
+const LUGAR = { Ritual: 'rituais', Arma: 'armas', Proteção: 'protecoes', Habilidade: 'habilidadesProprias', Poder: 'poderes', Classe: 'classePropria', Trilha: 'trilhaPropria', Origem: 'origemPropria' };
 // As linhas que o próprio site escreve na anotação ao pôr na ficha: saem do texto (e voltam para o campo) para não repetir
 const semGeradas = t => String(t || '').replace(/^(Dano secundário: .*\.|Munição( para: .*)?\.|Item amaldiçoado de .*\.)(\n|$)/gm, '');
 export function homebrewsDaFicha(f) {
@@ -128,12 +130,20 @@ export function homebrewsDaFicha(f) {
   for (const x of f.armas) if (!achar(ARMAS, x.nome)) { const [, dano, danoSec = ''] = /^([^+]*)(?:\+(.*d.*))?$/i.exec(x.dano) || [0, x.dano]; por('Arma', x, semGeradas(x.nota), { ...x, dano, danoSec, tipoSec: tipoSec(x.nota) }); }
   for (const x of f.protecoes) if (!achar(PROTECOES, x.nome)) por('Proteção', x, x.nota, x);
   for (const x of f.itens) if (!oficial(x.nome)) por(x.elementoMaldicao ? 'Item amaldiçoado' : /^Munição\b/.test(x.nota) ? 'Munição' : 'Item', x, semGeradas(x.nota), { ...x, elemento: x.elementoMaldicao, para: /^Munição para: (.*)\.$/m.exec(x.nota)?.[1] || '' }, x.efeitos.length ? { ...x.mecanica, efeitos: [...(x.mecanica?.efeitos || []), ...x.efeitos.map(e => ({ faz: 'bonus', quando: 'sempre', alvo: `${e.tipo}:${e.tipo === 'pericia' || e.tipo === 'atributo' ? e.alvo : ''}`, valor: e.valor }))] } : x.mecanica);
-  for (const x of f.poderes) if (x.id === 'proprio') por('Poder', { ...x, imagem: f.imagensHabilidade[`poder-${x.uid}`] }, x.resumo, { custo: x.custo, requisito: x.requisito });
+  for (const x of f.poderes) if (x.id === 'proprio') por('Poder', { ...x, imagem: f.imagensHabilidade[`poder-${x.uid}`] }, x.resumo, { ...x });
+  if (f.classePropria && CLASSES[f.classePropria.base]) { const x = f.classePropria; por('Classe', x, x.resumo, { ...x, herda: x.herda ? 'sim' : 'nao', pvIni: x.pv[0], pvNivel: x.pv[1], peIni: x.pe[0], peNivel: x.pe[1], sanIni: x.san[0], sanNivel: x.san[1], pdIni: x.pd[0], pdNivel: x.pd[1], ...Object.fromEntries(x.habilidades.flatMap((h, i) => [[`nome${i + 1}`, h.nome], [`nivel${i + 1}`, h.nivel], [`texto${i + 1}`, h.resumo]])) }, null, 'classePropria', { mecanicas: x.habilidades.map(h => h.mecanica) }); }
   if (f.trilhaPropria) { const x = f.trilhaPropria; por('Trilha', x, x.resumo, { classe: x.classe, ...Object.fromEntries(x.habilidades.flatMap((h, i) => [[`nome${i + 1}`, h.nome], [`texto${i + 1}`, h.resumo]])) }, null, 'trilhaPropria', { mecanicas: x.habilidades.map(h => h.mecanica) }); }
   if (f.origem === 'propria') { const x = f.origemPropria; por('Origem', { ...x, nome: x.nome || 'Origem própria', imagem: f.imagensHabilidade.origem }, x.resumo, { poder: x.poder, pericia1: x.pericias?.[0], pericia2: x.pericias?.[1] }); }
-  for (const x of f.habilidadesProprias) por('Habilidade', x, x.resumo, { custo: x.custo });
+  for (const x of f.habilidadesProprias) por('Habilidade', x, x.resumo, { ...x });
   return r;
 }
+
+// Pergunta o que é (só quando ainda não se sabe) e devolve o homebrew já respondido. Aba Homebrews da ficha e importação usam a mesma
+export function classificar(h, { titulo, texto, naFicha, voltar, pronto }) {
+  if (!faltaDizer(h)) return pronto(h);
+  perguntarEspecie({ titulo: titulo || `O que é "${h.nome}"?`, texto: texto ?? h.texto, naFicha, detalhes: true, dados: h.dados, voltar, escolher: (tipo, dados) => pronto(responderHomebrew(h, tipo, dados)) });
+}
+export const responderHomebrew = (h, tipo, dados) => normalizarHomebrew({ ...h, tipo, dados: { custo: h.dados?.custo, ...dados } });
 
 // ---------- tela ----------
 let achados = [], erros = [], busca = 0, dep = null;
@@ -177,9 +187,11 @@ export function acoesCrisHomebrew(d) {
   return {
     'hb-cris': el => { irPara(el); abrirJanela(achados.some(falta)); },
     'hb-cris-automatizar': el => { const a = achados[Number(el.dataset.i)]; if (!a?.homebrew) return; const voltar = () => abrirJanela(true);
-      abrirForm(a.homebrew, false, { naFicha: !!fichaDestino(), resolver: true, aba: a.homebrew.tipo === 'Ritual' ? 'descricao' : 'mecanica', cancelar: voltar, salvar: h => { a.homebrew = h; a.resolvido = 'auto'; voltar(); } }); },
-    'hb-cris-texto': el => { const a = achados[Number(el.dataset.i)]; if (!a) return; if (a.resolvido === 'auto') { const foto = a.homebrew.imagem; a.homebrew = normalizarHomebrew({ ...converter(a).homebrew, imagem: foto }); } a.resolvido = 'texto'; mostrar(); document.querySelector(`[data-acao="hb-cris-texto"][data-i="${Number(el.dataset.i)}"]`)?.focus(); },
-    'hb-cris-textos': () => { for (const a of achados.filter(falta)) a.resolvido = 'texto'; mostrar(); document.querySelector('[data-acao="hb-cris-importar"]')?.focus(); },
+      classificar(a.homebrew, { naFicha: !!fichaDestino(), voltar, pronto: dito => abrirForm(dito, false, { naFicha: !!fichaDestino(), resolver: true, aba: ['Ritual', 'Classe', 'Trilha'].includes(dito.tipo) ? 'descricao' : 'mecanica', cancelar: voltar, salvar: h => { a.homebrew = h; a.resolvido = 'auto'; voltar(); } }) }); },
+    'hb-cris-texto': el => { const a = achados[Number(el.dataset.i)]; if (!a) return; if (a.resolvido === 'auto') { const foto = a.homebrew.imagem; a.homebrew = normalizarHomebrew({ ...converter(a).homebrew, imagem: foto }); } classificar(a.homebrew, { naFicha: !!fichaDestino(), voltar: () => abrirJanela(true), pronto: dito => { const perguntou = dito !== a.homebrew; a.homebrew = dito; a.resolvido = 'texto'; if (perguntou) abrirJanela(true); else mostrar(); document.querySelector(`[data-acao="hb-cris-texto"][data-i="${Number(el.dataset.i)}"]`)?.focus(); } }); },
+    'hb-cris-textos': () => { const l = achados.filter(falta), semResposta = l.filter(a => faltaDizer(a.homebrew)), fim = () => { for (const a of l) a.resolvido = 'texto'; };
+      if (semResposta.length) return classificar(semResposta[0].homebrew, { titulo: semResposta.length > 1 ? `O que são estas ${semResposta.length} habilidades?` : '', texto: semResposta.map(a => a.homebrew.nome).join(' · '), naFicha: !!fichaDestino(), voltar: () => abrirJanela(true), pronto: dito => { for (const a of semResposta) a.homebrew = responderHomebrew(a.homebrew, dito.tipo, dito.dados); fim(); abrirJanela(true); } });
+      fim(); mostrar(); document.querySelector('[data-acao="hb-cris-importar"]')?.focus(); },
     'hb-cris-buscar': async () => {
       const links = linksDoTexto(document.getElementById('hb-cris-links')?.value), esta = ++busca; achados = []; erros = [];
       if (!links.length) { erros.push('Não achei nenhum link de homebrew. Ele é parecido com https://crisordemparanormal.com/homebrews/ritual/ seguido de 20 letras e números.'); return mostrar(); }

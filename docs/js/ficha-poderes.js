@@ -1,13 +1,14 @@
 // Abas HABILIDADES e PODERES: classe, trilha, origem, Versatilidade, afinidade, Transcender e poderes paranormais.
 
-import { botoesMecanica } from './ficha-mecanica.js?v=0.57';
-import { viaPoder, circuloDeAprender, origemAtiva, aumentoPermitido, derivar, normalizar, poderesParaFicha, cumpreRequisito, ehSobrevivente, temOpcional, poderesDeOutrasClasses } from './regras.js?v=0.57';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, CLASSES, ORIGEM, TRILHAS, TRILHA, PODER, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, ORIGENS, TREINAMENTO_ESPECIAL } from './catalogo.js?v=0.57';
-import { esc, sigilo, semAcento, uid } from './util.js?v=0.57';
-import { estado } from './ficha-estado.js?v=0.57';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.57';
-import { ELEM, campoImagem, ELEMENTOS_OPCOES, alfa, botaoUsar, botoesDados, fonteTag, hab, janelaEscolha, janelaMultipla, textoCompleto } from './ficha-base.js?v=0.57';
-import { acoesFicha } from './fichaUI.js?v=0.57';
+import { classeDaFicha, habilidadeVale, herdaBase, ocupaVaga, textoNatureza } from './natureza.js?v=0.58';
+import { botoesMecanica } from './ficha-mecanica.js?v=0.58';
+import { viaPoder, circuloDeAprender, origemAtiva, aumentoPermitido, derivar, normalizar, poderesParaFicha, cumpreRequisito, ehSobrevivente, temOpcional, poderesDeOutrasClasses } from './regras.js?v=0.58';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, CLASSES, ORIGEM, TRILHAS, TRILHA, PODER, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, ORIGENS, TREINAMENTO_ESPECIAL } from './catalogo.js?v=0.58';
+import { esc, sigilo, semAcento, uid } from './util.js?v=0.58';
+import { estado } from './ficha-estado.js?v=0.58';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.58';
+import { ELEM, campoImagem, ELEMENTOS_OPCOES, alfa, botaoUsar, botoesDados, fonteTag, hab, janelaEscolha, janelaMultipla, textoCompleto } from './ficha-base.js?v=0.58';
+import { acoesFicha } from './fichaUI.js?v=0.58';
 
 // ---------- Versatilidade (NEX 50%): quadro com o que foi escolhido ----------
 export function versatilidadeEscolhida(f, d) {
@@ -33,25 +34,25 @@ export function quadroVersatilidade(f, d) {
 export function abaPoderes(f, d) {
   estado.dAtual = d;
   const transcender = registrosTranscender(f);
-  const nPoderesClasse = f.poderes.filter(p => !(d.transcenderSeparado && p.id === 'transcender') && !p.deVersatilidade).length;
+  const nPoderesClasse = f.poderes.filter(p => !(d.transcenderSeparado && p.id === 'transcender') && !p.deVersatilidade && ocupaVaga(p)).length;
   const versEscolha = d.versatilidade ? versatilidadeEscolhida(f, d) : null, versOk = !!versEscolha && versEscolha.tipo !== 'antigo', versAntiga = versEscolha?.tipo === 'antigo';
   return `<div class="poderes-aba">
   ${d.versatilidade ? `<section class="painel" style="margin-top:14px"><div class="titulo-secao"><h2 class="faixa">Versatilidade</h2><span class="contador ${versOk ? '' : 'erro'}">${versOk ? 1 : 0} / 1</span></div>${quadroVersatilidade(f, d)}${(() => { const i = f.poderes.findIndex(p => p.deVersatilidade && p.id === 'transcender'); return i >= 0 && !d.transcenderSeparado ? `<div class="lista-hab" style="margin-top:8px">${entradaTranscender(f.poderes[i], transcender.get(f.poderes[i].uid), i)}</div>` : ''; })()}</section>` : ''}
   <section class="painel" style="margin-top:14px"><div class="titulo-secao"><h2 class="faixa">Poderes de classe</h2><span class="contador ${nPoderesClasse > d.slotsPoder ? 'erro' : ''}">${nPoderesClasse} / ${d.slotsPoder}</span></div>
-    <div class="lista-hab">${f.poderes.map((p, i) => { if (p.deVersatilidade && !(p.id === 'transcender' && d.transcenderSeparado)) return ''; const marcarV = versAntiga ? `<button class="btn pequeno" data-acao="marcar-versatilidade" data-i="${i}">É da Versatilidade</button>` : ''; if (p.id === 'transcender') return d.transcenderSeparado ? '' : entradaTranscender(p, transcender.get(p.uid), i); const def = PODER[p.id]; return def ? hab(def.nome + (p.escolha ? ` (${ELEM[p.escolha]?.nome || p.escolha})` : ''), def.resumo, `${PODERES_COM_ESCOLHA.includes(p.id) && !p.escolha ? `<button class="btn pequeno sangue" data-acao="poder-escolha" data-i="${i}">Escolher ${p.id.includes('elemento') ? 'elemento' : p.id === 'foco-em-pericia' ? 'perícia' : 'ritual'}</button>` : ''}${p.via ? `<span class="etiqueta">via ${esc(p.via)}</span>` : ''}${def.req ? `<small class="apagado">${esc(def.req)}</small>` : ''}${fonteTag(def.fonte)}${marcarV}<button class="icone-btn" data-acao="remover" data-lista="poderes" data-i="${i}" aria-label="Remover ${esc(def.nome)}">✕</button>`, 'poder-' + p.uid, f) : hab(p.nome, p.resumo, `${p.custo ? `<span class="etiqueta">${esc(p.custo)}</span>` : ''}${p.requisito ? `<small class="apagado">${esc(p.requisito)}</small>` : ''}${marcarV}<button class="icone-btn" data-acao="remover" data-lista="poderes" data-i="${i}" aria-label="Remover">✕</button>`, 'poder-' + p.uid, f) + botoesMecanica('poderes', p); }).join('') || '<p class="apagado">Nenhum poder escolhido.</p>'}</div>
-    <div class="linha" style="margin-top:10px"><button class="btn" data-acao="escolher-poder">+ Escolher poder</button><button class="btn fantasma" data-acao="poder-proprio">+ Poder próprio (homebrew)</button></div>
+    <div class="lista-hab">${f.poderes.map((p, i) => { if (p.deVersatilidade && !(p.id === 'transcender' && d.transcenderSeparado)) return ''; const marcarV = versAntiga ? `<button class="btn pequeno" data-acao="marcar-versatilidade" data-i="${i}">É da Versatilidade</button>` : ''; if (p.id === 'transcender') return d.transcenderSeparado ? '' : entradaTranscender(p, transcender.get(p.uid), i); const def = PODER[p.id]; return def ? hab(def.nome + (p.escolha ? ` (${ELEM[p.escolha]?.nome || p.escolha})` : ''), def.resumo, `${PODERES_COM_ESCOLHA.includes(p.id) && !p.escolha ? `<button class="btn pequeno sangue" data-acao="poder-escolha" data-i="${i}">Escolher ${p.id.includes('elemento') ? 'elemento' : p.id === 'foco-em-pericia' ? 'perícia' : 'ritual'}</button>` : ''}${p.via ? `<span class="etiqueta">via ${esc(p.via)}</span>` : ''}${def.req ? `<small class="apagado">${esc(def.req)}</small>` : ''}${fonteTag(def.fonte)}${marcarV}<button class="icone-btn" data-acao="remover" data-lista="poderes" data-i="${i}" aria-label="Remover ${esc(def.nome)}">✕</button>`, 'poder-' + p.uid, f) : hab(p.nome, p.resumo, `${p.conta ? `<span class="etiqueta">${esc(textoNatureza(p, f))}</span>` : ''}${p.custo ? `<span class="etiqueta">${esc(p.custo)}</span>` : ''}${p.requisito ? `<small class="apagado">${esc(p.requisito)}</small>` : ''}${marcarV}<button class="icone-btn" data-acao="remover" data-lista="poderes" data-i="${i}" aria-label="Remover">✕</button>`, 'poder-' + p.uid, f) + botoesMecanica('poderes', p); }).join('') || '<p class="apagado">Nenhum poder escolhido.</p>'}</div>
+    <div class="linha" style="margin-top:10px"><button class="btn" data-acao="escolher-poder">+ Escolher poder</button><button class="btn fantasma" data-acao="hb-novo" data-ficha="${esc(f.id)}">+ Poder próprio (homebrew)</button></div>
     <p class="apagado" style="font-size:.88rem;margin-top:6px">${f.modo === 'sah' ? 'No Sobrevivendo ao Horror, poderes gerais podem ser escolhidos no lugar de um poder de classe. ' : ''}Escolher <b>Transcender</b> abre a janela de poderes paranormais.</p>
   </section>
   ${secaoParanormais(f, d, transcender)}
   </div>`;
 }
 export function abaHabilidades(f, d) {
-  const cls = CLASSES[f.classe];
+  const cls = classeDaFicha(f);
   const o = ORIGEM[f.origem];
   const trilhas = TRILHAS.filter(t => t.classe === f.classe && (t.fonte !== 'SaH' || f.modo === 'sah' || t.classe === 'sobrevivente')).sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
   return `<div class="grade c2">
   <section class="painel"><h2 class="faixa sangue">Classe · ${esc(cls.nome)}</h2>
-    <div class="lista-hab">${d.habilidades.map(h => hab(h.nome, h.resumo, '', 'classe-' + h.nome, f)).join('') || '<p class="apagado">—</p>'}</div>
+    <div class="lista-hab">${d.habilidades.map(h => hab(h.nome, h.resumo, '', 'classe-' + h.nome, f) + (h.uid ? botoesMecanica('classePropria', h) : '')).join('') || '<p class="apagado">—</p>'}</div>
     ${escolhasClasse(f)}
     ${quadroVersatilidade(f, d)}
     ${f.classe === 'mundano' || ehSobrevivente(f) ? `<div class="hab" style="margin-top:10px"><span class="meta"><button class="btn pequeno usar" data-acao="treinamento-especial">Entrar para a Ordem</button></span><b>Treinamento Especial</b><p>Se a história levar o sobrevivente para a Ordem, ele vira NEX 5% de uma classe.</p></div>` : ''}
@@ -70,9 +71,9 @@ export function abaHabilidades(f, d) {
   </section></div>
   ${secaoAfinidade(f, d)}
   <div class="grade c2" style="margin-top:14px">
-  <section class="painel"><div class="titulo-secao"><h2 class="faixa">Habilidades próprias</h2><div class="linha"><button class="btn pequeno" data-acao="add-propria">+ Adicionar</button><button class="btn pequeno" data-acao="hb-colecao" data-tipos="Habilidade">Da coleção</button></div></div>
+  <section class="painel"><div class="titulo-secao"><h2 class="faixa">Habilidades próprias</h2><div class="linha"><button class="btn pequeno" data-acao="hb-novo" data-ficha="${esc(f.id)}">+ Adicionar</button><button class="btn pequeno" data-acao="hb-colecao" data-tipos="Habilidade">Da coleção</button></div></div>
     ${f.habilidadesProprias.map((h, i) => `<div class="hab"><span class="meta"><button class="icone-btn" data-acao="remover" data-lista="habilidadesProprias" data-i="${i}" aria-label="Remover">✕</button></span>
-      <input data-campo="habilidadesProprias.${i}.nome" id="hp-n-${i}" value="${esc(h.nome)}" aria-label="Nome" style="font-weight:700"><input data-campo="habilidadesProprias.${i}.custo" id="hp-c-${i}" value="${esc(h.custo)}" placeholder="Custo (ex.: 2 PE)" style="margin-top:4px" aria-label="Custo"><textarea data-campo="habilidadesProprias.${i}.resumo" id="hp-r-${i}" placeholder="O que faz">${esc(h.resumo)}</textarea>${botoesMecanica('habilidadesProprias', h)}${campoImagem(f, 'habilidadesProprias', h.uid, h.nome)}</div>`).join('') || '<p class="apagado">Itens amaldiçoados, bênçãos do mestre, homebrews…</p>'}
+      <input data-campo="habilidadesProprias.${i}.nome" id="hp-n-${i}" value="${esc(h.nome)}" aria-label="Nome" style="font-weight:700"><input data-campo="habilidadesProprias.${i}.custo" id="hp-c-${i}" value="${esc(h.custo)}" placeholder="Custo (ex.: 2 PE)" style="margin-top:4px" aria-label="Custo"><textarea data-campo="habilidadesProprias.${i}.resumo" id="hp-r-${i}" placeholder="O que faz">${esc(h.resumo)}</textarea>${h.fonte ? `<p style="margin:6px 0"><span class="etiqueta">${esc(textoNatureza(h, f))}</span>${habilidadeVale(f, h) ? '' : ' <small class="apagado">ainda não está valendo</small>'}</p>` : ''}${botoesMecanica('habilidadesProprias', h, true, !habilidadeVale(f, h))}${campoImagem(f, 'habilidadesProprias', h.uid, h.nome)}</div>`).join('') || '<p class="apagado">Itens amaldiçoados, bênçãos do mestre, homebrews…</p>'}
   </section>
   ${d.progressaoNex ? secaoProgressaoNex(f, d) : ''}
   <section class="painel"><h2 class="faixa">Progressão</h2>
@@ -120,7 +121,7 @@ export function secaoProgressaoNex(f, d) {
   </section>`;
 }
 export function escolhasClasse(f) {
-  const perito = f.classe === 'especialista' || (f.trilha === 'esperto');
+  const perito = (f.classe === 'especialista' && herdaBase(f)) || (f.trilha === 'esperto');
   const treinadas = PERICIAS.filter(p => (f.pericias[p.id] || 0) >= 1 && p.id !== 'luta' && p.id !== 'pontaria');
   const sel = i => `<select data-campo="escolhas.perito.${i}" aria-label="Perícia ${i + 1}" style="width:auto"><option value="">—</option>${treinadas.map(p => `<option value="${p.id}" ${f.escolhas.perito[i] === p.id ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select>`;
   let h = '';
@@ -301,7 +302,6 @@ export function acoesPoderes(ctx, h) {
       if (associado) ficha.paranormais = ficha.paranormais.filter(p => p !== associado);
       ficha.poderes = ficha.poderes.filter(t => t !== registro); salvar();
     },
-        'add-propria': () => { const ficha = f(); ficha.habilidadesProprias.push({ uid: uid(), nome: 'Nova habilidade', resumo: '', custo: '' }); salvar(); },
         'escolher-poder': el => {
       estado.pelaVersatilidade = el?.dataset?.versatilidade === '1';
       const ficha = f(), d = derivar(ficha);
@@ -356,7 +356,7 @@ export function acoesPoderes(ctx, h) {
       aoEscolher: classe => acoesFicha(ctx)['mundano-beneficios']({ dataset: { classe } }),
     }) : janelaEscolha({ titulo: 'Treinamento Especial', intro: 'Quando a história levar o sobrevivente para a Ordem, ele vira NEX 5% de uma classe. Isto cria uma CÓPIA da ficha na classe escolhida (a original fica guardada). Ajuste os PV/PE extras em "Ajustes manuais" se o mestre pedir.',
       opcoes: ['combatente', 'especialista', 'ocultista'].map(c => ({ valor: c, nome: CLASSES[c].nome, desc: TREINAMENTO_ESPECIAL[c] })),
-      aoEscolher: c => { const fx = f(); const nova = normalizar({ ...structuredClone(fx), id: uid(), classe: c, trilha: '', nex: 5, nivel: 1, nome: fx.nome, habilidadesProprias: [...fx.habilidadesProprias, { nome: 'Passado de Sobrevivente', resumo: `Estágio ${fx.estagio}, trilha ${TRILHA[fx.trilha]?.nome || '—'}. Mantém as habilidades já recebidas.` }], recursos: {} }); ctx.adicionarFicha(nova); fecharModal(); location.hash = '#/agente/' + nova.id; ctx.avisar(`Ficha de ${CLASSES[c].nome} criada a partir do sobrevivente.`); } }),
+      aoEscolher: c => { const fx = f(); const nova = normalizar({ ...structuredClone(fx), id: uid(), classe: c, trilha: '', nex: 5, nivel: 1, nome: fx.nome, habilidadesProprias: [...fx.habilidadesProprias, { nome: 'Passado de Sobrevivente', fonte: 'extra', resumo: `Estágio ${fx.estagio}, trilha ${TRILHA[fx.trilha]?.nome || '—'}. Mantém as habilidades já recebidas.` }], recursos: {} }); ctx.adicionarFicha(nova); fecharModal(); location.hash = '#/agente/' + nova.id; ctx.avisar(`Ficha de ${CLASSES[c].nome} criada a partir do sobrevivente.`); } }),
         'mundano-beneficios': el => {
       const ficha = f(), classe = el.dataset.classe;
       if (ficha.classe !== 'mundano' || !['combatente', 'especialista', 'ocultista'].includes(classe)) return;
@@ -387,6 +387,5 @@ export function acoesPoderes(ctx, h) {
       if (parcial) nova.notas += '\nTreinamento parcial: confira com o mestre quais benefícios de classe, recursos e proficiências foram concedidos.';
       ctx.adicionarFicha(nova); fecharModal(); location.hash = '#/agente/' + nova.id;
     },
-        'poder-proprio': () => { const ficha = f(); const nome = prompt('Nome do poder (ex.: poder paranormal "Sangue de Ferro")'); if (!nome) return; ficha.poderes.push({ id: 'proprio', nome, resumo: '', uid: uid() }); salvar(); },
   };
 }

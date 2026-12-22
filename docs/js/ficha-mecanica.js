@@ -1,10 +1,10 @@
 // ficha-mecanica.js — efeito mecânico: o editor (aba do homebrew e janela na ficha) e o botão Usar.
-import { derivar, normalizar } from './regras.js?v=0.57';
-import { marcarCondicao, recuperar, sofrerDano } from './combate.js?v=0.57';
-import { ALVOS, CUSTOS, EM, FAZ, LISTAS, QUANDO, daLista, USOS, efeitoValido, fontes, normalizarMecanica, temUso, textoEfeito, textoMecanica, textoUsos, zerarUsos } from './mecanica.js?v=0.57';
-import { abrirModal, fecharModal, rolarDanoUI } from './rolagem.js?v=0.57';
-import { gastar } from './ficha-base.js?v=0.57';
-import { esc, uid } from './util.js?v=0.57';
+import { derivar, normalizar } from './regras.js?v=0.58';
+import { marcarCondicao, recuperar, sofrerDano } from './combate.js?v=0.58';
+import { ALVOS, CUSTOS, EM, FAZ, LISTAS, QUANDO, daLista, USOS, efeitoValido, fontes, normalizarMecanica, temUso, textoEfeito, textoMecanica, textoUsos, zerarUsos } from './mecanica.js?v=0.58';
+import { abrirModal, fecharModal, rolarDanoUI } from './rolagem.js?v=0.58';
+import { gastar } from './ficha-base.js?v=0.58';
+import { esc, uid } from './util.js?v=0.58';
 
 // ---------- editor ----------
 const ops = (l, v) => l.map(([k, n]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(n)}</option>`).join('');
@@ -48,10 +48,10 @@ export function campoMecanica(el, final) {
 const restam = m => (['cena', 'dia'].includes(m.usos.por) ? `${Math.max(0, m.usos.n - m.gastos)} de ${m.usos.n} ${m.usos.por === 'cena' ? 'nesta cena' : 'hoje'}` : textoUsos(m));
 const ref = (lista, x) => `data-lista="${lista}" data-uid="${esc(x.uid)}"`;
 // Botões do cartão (habilidade ou item). editar: mostra também o botão que abre o editor
-export function botoesMecanica(lista, x, editar = true) {
+export function botoesMecanica(lista, x, editar = true, trancada = false) {
   const m = x.mecanica, acabou = m && ['cena', 'dia'].includes(m.usos.por) && m.gastos >= m.usos.n;
   return `${m ? `<p class="mec-texto"><b>Efeito mecânico:</b> ${esc(textoMecanica(m))}</p>` : ''}<div class="linha" style="flex-wrap:wrap;margin-top:6px">
-    ${temUso(m) ? `<button class="btn pequeno sangue" data-acao="mec-usar" ${ref(lista, x)} ${acabou || (lista === 'itens' && !x.qtd) ? 'disabled' : ''}>Usar${m.custo.n ? ` (${m.custo.n} ${esc(CUSTOS.find(([k]) => k === m.custo.tipo)[1])})` : ''}</button>${restam(m) ? `<span class="etiqueta">${esc(restam(m))}</span>` : ''}` : ''}
+    ${temUso(m) ? `<button class="btn pequeno sangue" data-acao="mec-usar" ${ref(lista, x)} ${trancada || acabou || (lista === 'itens' && !x.qtd) ? 'disabled' : ''}>Usar${m.custo.n ? ` (${m.custo.n} ${esc(CUSTOS.find(([k]) => k === m.custo.tipo)[1])})` : ''}</button>${restam(m) ? `<span class="etiqueta">${esc(restam(m))}</span>` : ''}` : ''}
     ${m?.ligado ? `<button class="btn pequeno" data-acao="mec-desligar" ${ref(lista, x)}>Desligar</button>` : ''}
     ${editar ? `<button class="btn pequeno fantasma" data-acao="mec-editar" ${ref(lista, x)}>${m ? 'Editar efeito mecânico' : '+ Efeito mecânico'}</button>` : ''}</div>`;
 }

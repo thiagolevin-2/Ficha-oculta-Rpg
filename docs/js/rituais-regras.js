@@ -1,7 +1,7 @@
 // Regras de RITUAIS que não dependem da tela: requisitos das formas, versões e modos (dano e resistência),
 // efeitos elementais da conjuração complexa, desastres paranormais e custos.
 // Livro de Regras v1.3, Arquivos Secretos e Sobrevivendo ao Horror (pp. 114–118). Sem DOM: dá para testar no Node.
-import { ELEMENTOS, CIRCULOS } from './catalogo.js?v=0.57';
+import { ELEMENTOS, CIRCULOS } from './catalogo.js?v=0.58';
 
 const ELEM = Object.fromEntries(ELEMENTOS.map(e => [e.id, e]));
 

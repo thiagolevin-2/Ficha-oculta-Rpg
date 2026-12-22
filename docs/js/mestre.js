@@ -1,13 +1,14 @@
-import { sofrerDano, resolverCondicoesDoTurno, iniciarTurno, encerrarTurno, fimDeCena, media, d as dado, rolarTeste, textoTeste, registrarVirada, desfazerVirada } from './combate.js?v=0.57';
-import { ELEMENTOS, ATRIBUTOS, CONDICOES, EVENTOS_INVESTIGACAO, CLASSES, LIVROS_DIGITALIZADOS } from './catalogo.js?v=0.57';
-import { temPeso, derivar, normalizar, fotoDoEstado } from './regras.js?v=0.57';
-import { carregarMestre, salvarMestre } from './armazenamento.js?v=0.57';
-import { esc, uid, inteiro, semAcento, sigilo, baixarArquivo, escolherArquivo, comSinal, reduzirImagem, abertos, botaoAbrir, recolhida } from './util.js?v=0.57';
-import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.57';
-import { SUB_MISSAO, normalizarCaso, normalizarRelatorio, telaCasos, telaRelatorios, janelaMissao, acoesMissao } from './missao.js?v=0.57';
-import { normalizarHomebrew, abaHomebrew, campoHomebrew, acoesHomebrew, exportarPacote } from './homebrew.js?v=0.57';
-import { acoesCrisHomebrew, abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.57';
-import { mesa, exibirAosJogadores, abrirMesa, fecharMesa, publicarIniciativa, comandoParaJogador, linkConvite, mostrarAosJogadores, imagemValida } from './mesa.js?v=0.57';
+import { sofrerDano, resolverCondicoesDoTurno, iniciarTurno, encerrarTurno, fimDeCena, media, d as dado, rolarTeste, textoTeste, registrarVirada, desfazerVirada } from './combate.js?v=0.58';
+import { ELEMENTOS, ATRIBUTOS, CONDICOES, EVENTOS_INVESTIGACAO, CLASSES, LIVROS_DIGITALIZADOS } from './catalogo.js?v=0.58';
+import { temPeso, derivar, normalizar, fotoDoEstado } from './regras.js?v=0.58';
+import { classeDaFicha } from './natureza.js?v=0.58';
+import { carregarMestre, salvarMestre } from './armazenamento.js?v=0.58';
+import { esc, uid, inteiro, semAcento, sigilo, baixarArquivo, escolherArquivo, comSinal, reduzirImagem, abertos, botaoAbrir, recolhida } from './util.js?v=0.58';
+import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.58';
+import { SUB_MISSAO, normalizarCaso, normalizarRelatorio, telaCasos, telaRelatorios, janelaMissao, acoesMissao } from './missao.js?v=0.58';
+import { normalizarHomebrew, abaHomebrew, campoHomebrew, acoesHomebrew, exportarPacote } from './homebrew.js?v=0.58';
+import { acoesCrisHomebrew, abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.58';
+import { mesa, exibirAosJogadores, abrirMesa, fecharMesa, publicarIniciativa, comandoParaJogador, linkConvite, mostrarAosJogadores, imagemValida } from './mesa.js?v=0.58';
 // ═══════════ bestiario ═══════════
 // Fichas de referência. As habilidades de texto são resolvidas pelo mestre.
 export const AMEACAS_BASE = [
@@ -66,7 +67,7 @@ export function definirBestiario(lista) { BESTIARIO = lista.map(preparar); retur
 export async function carregarBestiario() {
   if (BESTIARIO) return BESTIARIO;
   let lista = [];
-  const partes = await Promise.all(ARQUIVOS_BESTIARIO.map(async n => { try { const r = await fetch(`dados/${n}.json?v=0.57`); return r.ok ? await r.json() : []; } catch (e) { console.warn('Bestiário indisponível', n, e); return []; } }));
+  const partes = await Promise.all(ARQUIVOS_BESTIARIO.map(async n => { try { const r = await fetch(`dados/${n}.json?v=0.58`); return r.ok ? await r.json() : []; } catch (e) { console.warn('Bestiário indisponível', n, e); return []; } }));
   lista = partes.flat();
   return definirBestiario(lista);
 }
@@ -129,7 +130,7 @@ export function npcDaFicha(f0) {
   const cinco = ['iniciativa', 'percepcao', 'fortitude', 'reflexos', 'vontade'];
   const habs = [...(d.habilidades || []).map(h => h.nome), ...(d.rituais || []).map(r => r.nome && `Ritual: ${r.nome}`)].filter(Boolean);
   return normalizarNpc({
-    nome: f.nome || 'Agente', ocupacao: `Agente${f.classe ? ` (${CLASSES[f.classe]?.nome || f.classe})` : ''} · NEX ${d.nexAtual ?? f.nex}%`, aparencia: f.aparencia,
+    nome: f.nome || 'Agente', ocupacao: `Agente${f.classe ? ` (${CLASSES[f.classe] ? classeDaFicha(f).nome : f.classe})` : ''} · NEX ${d.nexAtual ?? f.nex}%`, aparencia: f.aparencia,
     notas: [f.conceito, f.historia].filter(Boolean).join('\n\n'), relacao: 'aliado', origem: 'Ficha de jogador', imagem: f.retrato, combate: true,
     pericias: (d.pericias || []).filter(p => p.grau > 0 && !cinco.includes(p.id)).map(p => ({ nome: p.nome, dados: qtd(p.dados), bonus: p.bonus })),
     ficha: {
@@ -337,7 +338,7 @@ function fichaNoCombate(p, i, fichas) {
   const d = derivar(f), rol = (extra, rotulo, dis = '') => `<button class="rolavel" data-acao="m-agente-rolar" data-id="${esc(f.id)}" ${extra} ${dis ? 'disabled' : ''}><span class="d">${rotulo}</span></button>`;
   const per = l => `<p class="linha-stat">${l.map(x => rol(`data-pericia="${x.id}"`, `${esc(x.nome)} ${textoTeste(x.dados, x.bonus)}`)).join(' ')}</p>`;
   const treinadas = d.pericias.filter(x => (f.pericias[x.id] || 0) > 0 && !x.bloqueada), outras = d.pericias.filter(x => !(f.pericias[x.id] > 0) && !x.bloqueada);
-  return `<div class="ameaca-bloco no-combate"><p class="apagado">${esc(CLASSES[f.classe]?.nome || '')} · ${esc(d.textoNivel)}</p>
+  return `<div class="ameaca-bloco no-combate"><p class="apagado">${esc(CLASSES[f.classe] ? classeDaFicha(f).nome : '')} · ${esc(d.textoNivel)}</p>
     <div class="numeros-chave" style="margin:10px 0"><div class="chave"><b>${d.defesa}</b><span>Defesa</span></div><div class="chave"><b>${d.esquivaTotal ?? '—'}</b><span>Esquiva</span></div><div class="chave"><b>${d.desl}m</b><span>Desloc.</span></div></div>
     <p class="linha-stat"><b>Atributos</b>${ATRIBUTOS.map(x => `${x.sigla} ${d.atributosEfetivos[x.id]}`).join(' · ')}</p>
     ${d.ataques.map((x, k) => `<p class="linha-stat"><b>${esc(x.nome)}</b>${rol(`data-ataque="${k}"`, textoTeste(x.dados, x.bonus), x.bloqueadaTamanho)} ${rol(`data-dano="${k}"`, esc(x.formula))}</p>`).join('')}

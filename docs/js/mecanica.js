@@ -1,8 +1,9 @@
 // mecanica.js — o "efeito mecânico" de um homebrew (habilidade, item, proteção ou arma): dados e contas, sem tela.
 // { efeitos: [{ faz, alvo, valor | formula, quando, em }], custo: { n, tipo }, usos: { n, por }, gastos, ligado }
-import { ATRIBUTOS, CONDICOES, ELEMENTOS, PERICIAS, TIPOS_DANO } from './catalogo.js?v=0.57';
-import { media } from './combate.js?v=0.57';
-import { origemAtiva, trilhaDaFicha, trilhaLiberada } from './regras.js?v=0.57';
+import { ATRIBUTOS, CONDICOES, ELEMENTOS, PERICIAS, TIPOS_DANO } from './catalogo.js?v=0.58';
+import { media } from './combate.js?v=0.58';
+import { classeNova, habilidadeVale, nivelAlcancado } from './natureza.js?v=0.58';
+import { origemAtiva, trilhaDaFicha, trilhaLiberada } from './regras.js?v=0.58';
 
 const int = (v, min, max) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : 0; };
 export const formulaCerta = v => { if (typeof v !== 'string' || v.length > 40) return false; try { media(v); return /\d/.test(v); } catch { return false; } };
@@ -54,11 +55,12 @@ export const temPassivo = m => !!m?.efeitos.some(e => e.faz === 'bonus' && ['sem
 export const temUso = m => !!m && (!!m.custo.n || !!m.usos.por || m.efeitos.some(e => e.faz !== 'bonus' || ['cena', 'ligado'].includes(e.quando)));
 
 // ---------- na ficha ----------
-export const LISTAS = ['trilhaPropria', 'origemPropria', 'habilidadesProprias', 'poderes', 'itens', 'protecoes', 'armas'];
+export const LISTAS = ['classePropria', 'trilhaPropria', 'origemPropria', 'habilidadesProprias', 'poderes', 'itens', 'protecoes', 'armas'];
 // O que a ficha tem de cada lugar. Trilha e origem próprias: só enquanto estão em uso, e a trilha só o que já foi alcançado
 export const daLista = (f, lista) => (lista === 'trilhaPropria' ? (f.trilha === 'propria' && trilhaDaFicha(f)?.habilidades.filter(h => trilhaLiberada(f, h.nivel)).map(h => f.trilhaPropria.habilidades.find(x => x.uid === h.uid))) || []
+  : lista === 'classePropria' ? (classeNova(f)?.habilidades || []).filter(h => h.nome && nivelAlcancado(f, h.nivel))
   : lista === 'origemPropria' ? (f.origem === 'propria' && origemAtiva(f) ? [f.origemPropria] : []) : f[lista] || []);
-export const fontes = f => LISTAS.flatMap(lista => daLista(f, lista).filter(x => x.mecanica).map(x => ({ lista, x, m: x.mecanica })));
+export const fontes = f => LISTAS.flatMap(lista => daLista(f, lista).filter(x => x.mecanica && (lista !== 'habilidadesProprias' || habilidadeVale(f, x))).map(x => ({ lista, x, m: x.mecanica })));
 const emUso = (lista, x) => (lista === 'itens' ? x.qtd > 0 && (x.ativo || x.escrito) : lista === 'protecoes' ? x.vestida : true);
 export const temMachucado = f => fontes(f).some(({ m }) => m.efeitos.some(e => e.quando === 'machucado'));
 export function passivosMecanica(f, machucado) {

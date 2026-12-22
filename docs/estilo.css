@@ -1361,3 +1361,6 @@ details.hb-largo {margin-bottom:14px}
 .homebrew-ficha:has(.trancada, .hab) {grid-column:1/-1}
 .homebrew-ficha .hab {margin-top:8px}
 @media (max-width:820px) {.hb-leitura > summary {min-height:40px;align-content:center}}
+
+/* ---------- v0.58: o que é este homebrew ---------- */
+.hb-leitura-curta {max-height:120px;overflow:auto;margin-bottom:10px}
