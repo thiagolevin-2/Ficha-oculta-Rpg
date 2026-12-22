@@ -1,12 +1,12 @@
 // cris-homebrew.js — traz homebrews do C.R.I.S. (encerra em 23/12/2026) pelo link ou pela cópia .json, e de uma ficha daqui.
-import { ARMAS, ELEMENTOS, ITEM_INFO, ITENS_CATALOGO, PROTECOES, TIPOS_DANO } from './catalogo.js?v=0.67';
-import { AMALDICOADOS } from './amaldicoados.js?v=0.67';
-import { achar, buscarDocumento, categoria, chave, imagemCopiada, linhas, lista, modsEmTexto, num, semHtml, urlFoto } from './cris.js?v=0.67';
-import { CLASSES } from './catalogo.js?v=0.67';
-import { faltaDizer } from './natureza.js?v=0.67';
-import { abrirForm, fichaDestino, formulaCerta, irPara, linhasDados, modificacoesDosItens, normalizarHomebrew, perguntarEspecie, receber } from './homebrew.js?v=0.67';
-import { abrirModal } from './rolagem.js?v=0.67';
-import { baixarArquivo, comSinal, esc, escolherArquivo, reduzirImagem } from './util.js?v=0.67';
+import { ARMAS, ELEMENTOS, ITEM_INFO, ITENS_CATALOGO, PROTECOES, TIPOS_DANO } from './catalogo.js?v=0.68';
+import { AMALDICOADOS } from './amaldicoados.js?v=0.68';
+import { achar, buscarDocumento, categoria, chave, imagemCopiada, linhas, lista, modsEmTexto, num, semHtml, urlFoto } from './cris.js?v=0.68';
+import { CLASSES } from './catalogo.js?v=0.68';
+import { faltaDizer } from './natureza.js?v=0.68';
+import { abrirForm, fichaDestino, formulaCerta, irPara, linhasDados, modificacoesDosItens, normalizarHomebrew, perguntarEspecie, receber } from './homebrew.js?v=0.68';
+import { abrirModal } from './rolagem.js?v=0.68';
+import { baixarArquivo, comSinal, esc, escolherArquivo, reduzirImagem } from './util.js?v=0.68';
 
 const GRUPOS = { habilidade: 'homebrewPowers', ritual: 'homebrewRituals', item: 'homebrewItems', ameacas: 'homebrewCreatures' };
 export const TIPO_COPIA_HB = 'cris-homebrews';

@@ -1,9 +1,9 @@
 // atualizar-fichas.js — o homebrew foi corrigido no livro: mostra quais fichas mudam, e o quê, e só então troca nelas.
-import { homebrewsDaFicha } from './cris-homebrew.js?v=0.67';
-import { colocarNaFicha, idsDoLivro, linhasDados, normalizarHomebrew, paraFicha, paraMod, textoModificacao } from './homebrew.js?v=0.67';
-import { normalizar } from './regras.js?v=0.67';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.67';
-import { esc } from './util.js?v=0.67';
+import { homebrewsDaFicha } from './cris-homebrew.js?v=0.68';
+import { colocarNaFicha, idsDoLivro, linhasDados, normalizarHomebrew, paraFicha, paraMod, textoModificacao } from './homebrew.js?v=0.68';
+import { normalizar } from './regras.js?v=0.68';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.68';
+import { esc } from './util.js?v=0.68';
 
 const SOLTAS = ['classePropria', 'trilhaPropria', 'origemPropria'], LISTAS = ['rituais', 'armas', 'protecoes', 'itens', 'poderes', 'habilidadesProprias', 'marcadores'];
 const equipamentos = f => [...f.armas, ...f.protecoes];

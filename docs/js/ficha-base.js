@@ -1,12 +1,12 @@
 // Peças comuns da ficha: textos dos livros, cartões de habilidade, janelas de escolha, gasto de PE e as ferramentas das ações.
 
-import { registrarMaldições, cobrarMaldição } from './amaldicoados.js?v=0.67';
-import { perfilRitual, temPeso, derivar, temOpcional } from './regras.js?v=0.67';
-import { sofrerDano, recuperar, rolar } from './combate.js?v=0.67';
-import { PERICIA, ELEMENTOS, USAVEIS } from './catalogo.js?v=0.67';
-import { esc, romano, semAcento, lerTextos } from './util.js?v=0.67';
-import { rolarTesteUI, abrirModal } from './rolagem.js?v=0.67';
-import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.67';
+import { registrarMaldições, cobrarMaldição } from './amaldicoados.js?v=0.68';
+import { perfilRitual, temPeso, derivar, temOpcional } from './regras.js?v=0.68';
+import { sofrerDano, recuperar, rolar } from './combate.js?v=0.68';
+import { PERICIA, ELEMENTOS, USAVEIS } from './catalogo.js?v=0.68';
+import { esc, romano, semAcento, lerTextos } from './util.js?v=0.68';
+import { rolarTesteUI, abrirModal } from './rolagem.js?v=0.68';
+import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.68';
 
 // ═══════════ ficha-estado ═══════════
 // Estado da tela da ficha que precisa ser lido e alterado por mais de um arquivo (abas, janelas e ações).
@@ -152,7 +152,7 @@ export function janelaGasto(f, d, alvo, ops) {
     ? `<div class="hab"><b>${esc(o.nome)}</b> <small class="apagado">até ${o.maxPassos}× +${o.valorPasso} · custo: ${Array.from({ length: o.maxPassos }, (_, j) => `${j + 1}× = ${o.custoPorPassos(j + 1)} ${k}`).join(', ')}</small>
         <div class="grade c2" style="margin-top:6px"><label class="campo"><span>+${o.valorPasso} no ATAQUE (vezes)</span><input type="number" id="ae-ataque" min="0" max="${o.maxPassos}" value="0"></label><label class="campo"><span>+${o.valorPasso} no DANO (vezes)</span><input type="number" id="ae-dano" min="0" max="${o.maxPassos}" value="0"></label></div>
         ${o.nota ? `<p>${esc(o.nota)}</p>` : ''}</div>`
-    : `<label class="check hab"><input type="checkbox" id="gasto-${o.id}"><span><b>${esc(o.nome)}</b> — ${o.custo} ${k}: ${o.bonus ? `+${o.bonus}` : ''}${o.dados ? `+${o.dados}d20` : ''}${o.dadoExtra ? `+${o.dadoExtra}` : ''}${o.margem ? `+${o.margem} na margem` : ''}${o.rerrolar ? 'rolar de novo' : ''}${o.furtivoD8 ? 'furtivo em d8' : ''}${o.nota ? ` <small class="apagado">(${esc(o.nota)})</small>` : ''}</span></label>`).join('');
+    : `<label class="check hab"><input type="checkbox" id="gasto-${o.id}"><span><b>${esc(o.nome)}</b> — ${o.custo} ${k}: ${o.bonus ? `+${o.bonus}` : ''}${o.dados ? `+${o.dados}d20` : ''}${o.dadoExtra ? `+${o.dadoExtra}` : ''}${o.margem ? `+${o.margem} na margem` : ''}${o.mult ? `+${o.mult} no multiplicador` : ''}${o.rerrolar ? 'rolar de novo' : ''}${o.furtivoD8 ? 'furtivo em d8' : ''}${o.nota ? ` <small class="apagado">(${esc(o.nota)})</small>` : ''}</span></label>`).join('');
   const dadosAlvo = JSON.stringify(alvo).replace(/"/g, '&quot;');
   abrirModal(titulo, `<p class="apagado">Você tem <b>${d.atual[d.pd ? 'pd' : 'pe']} ${k}</b> (limite ${d.limitePE} por turno). Marque o que quer gastar nesta rolagem:</p><div class="lista-hab">${linhas}</div>`,
     `<button class="btn fantasma" data-acao="rolar-sem-gasto" data-alvo="${dadosAlvo}">Rolar sem gastar</button><button class="btn sangue" data-acao="rolar-com-gasto" data-alvo="${dadosAlvo}">Gastar e rolar</button>`);

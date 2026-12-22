@@ -1,8 +1,8 @@
 // mapa-palco.js — o mapa na tela: imagem, tokens, desenho por cima (névoa, visão, paredes, áreas, sinais) e os gestos de cada ferramenta.
 // O palco é um elemento só, que sobrevive ao redesenho da página: não pisca nem larga o token no meio do arraste.
 // De baixo para cima: chão (imagem, imagens soltas, grade) · tinta 1 (terreno, desenhos, névoa) · tokens · tinta 2 (visão, áreas, paredes, sinais) · o token de quem olha.
-import { numero } from './util.js?v=0.67';
-import { FORMAS, LUZES, MEIO_CONE, atingidos, cantoDe, casaEm, casasVistas, chave, comoVe, custo, dentroDoMapa, distanciaAoSegmento, escreverCasas, faixas, geometria, lerCasas, temParedeEntre, tokenVisto, verCena } from './cenario.js?v=0.67';
+import { numero } from './util.js?v=0.68';
+import { FORMAS, LUZES, MEIO_CONE, atingidos, cantoDe, casaEm, casasVistas, chave, comoVe, custo, dentroDoMapa, distanciaAoSegmento, escreverCasas, faixas, geometria, lerCasas, temParedeEntre, tokenVisto, verCena } from './cenario.js?v=0.68';
 
 // A ferramenta em uso e as opções dela. Vale só para este navegador.
 export const F = {

@@ -68,6 +68,13 @@ export const RESUMO_ITENS = {
   'Dedo Decepado': 'Elemento variável. Dá um poder paranormal que o dono do dedo tinha. Ao dormir ou relaxar, 1d4: resultado 1 = não recupera PV, PE nem Sanidade. –10 em Diplomacia se o virem. Funciona após 1 semana vestido.',
   // Arquivos Secretos #02
   'Bandagem': 'Ação padrão e o item: cura 2d4+2 PV e remove sangrando (você ou alguém adjacente).',
+  // #01
+  'Agrupador Ritualístico': 'Item paranormal. Ação padrão prende nele um componente ou catalisador (até quatro). Com o agrupador empunhado, tudo o que está preso conta como empunhado.',
+  'Amuleto Sinalizador': 'Item paranormal vestido. Escolha um elemento (menos Medo): ele dá um sinal quando uma criatura desse elemento entra em alcance longo, mesmo atrás de paredes.',
+  'Rubra': 'Droga paranormal. Ação de movimento sobre uma ferida: +5 em testes de For, Agi e Vig e 10 PV temporários até o fim da cena; depois perde 1d3 pontos de atributos físicos (voltam ao dormir). Vontade DT 15 (+2 por uso anterior) ou fica insano por 1d3 rodadas; falha por 10 ou mais destrói a mente.',
+  'Arpão do Pescador': 'Sangue. Arma simples, uma mão, arremessável (curto): 1d8 perfuração + 1d12 Sangue, 20/x3. Arremesso que acerta deixa o alvo lento até tirar o arpão (ação padrão e Atletismo DT For). Use "Adicionar arma" para rolar.',
+  'Combustível de Sangue': 'Sangue. Usado em lança-chamas ou galões: todo o dano vira Sangue e os dados sobem um passo (d6 vira d8).',
+  'Marreta Transtornada': 'Sangue. Arma tática, duas mãos: 2d10 impacto + 2d12 Sangue, 20/x4. Empunhar ou atacar custa 1d6 PV. Crítico: Fortitude (DT For) ou o alvo fica fraco (debilitado, na segunda vez). Use "Adicionar arma" para rolar.',
   'Dose de Álcool': 'Ação padrão e o item: +2 contra infecções e doenças de contato. Com bandagem, a cura vira 2d8+2. Inflamável.',
   'Bússola': 'Utensílio: +2 em Sobrevivência para se orientar.',
   'Caixa de Ferramentas': 'Utensílio: +2 em Profissão quando as ferramentas ajudam no teste.',
@@ -112,7 +119,8 @@ export const RESUMO_ITENS = {
   'Terço Maculado': 'Sangue. Vestido, herda uma súplica (mestre): +2d10 em testes a favor dela. Não pode ser retirado (tentar = –2d10 PV); agir contra a súplica = –2d10 PV. Sai cortando a parte do corpo ou cumprindo a súplica.',
   // #09
   'Boroscópio Articulado': 'Duas mãos. Câmera num cabo de 3 m com visão no escuro: permite Investigação e Percepção sem entrar no ambiente.',
-  'Drone de Combate Tático': 'Aliado drone (duas mãos para operar): deslocamento 6 m, voo 12 m, raio de 5 km. Escolha um tipo: Atirador, Espião, Hacker, Inteligente, Médico, Protetor ou Utilitário. Cada modificação adiciona outro tipo (+I de categoria).',
+  'Drone de Combate Tático': 'Aliado drone (uma mão no controle, raio de 5 km, câmera). Escolha um tipo: Atirador, Espião, Hacker, Inteligente, Médico, Protetor ou Utilitário. Modificações (+I de categoria cada): Cirurgião, Codificador, Eficiente, Fuzilador, Genial, Guardião e Observador melhoram um tipo; Versátil soma outro. Textos: AS #09, pp. 44–50.',
+  'Aríete Portátil': 'Duas mãos: +10 em testes para arrombar.',
   'Lançador de Granadas Portátil': 'Como o lançador de granadas do AS #04, mas comporta uma granada por vez.',
   'Dardos Condutores': 'Munição da pistola taser: pacote para 20 ataques; a pistola guarda 10 dardos.',
 };
@@ -144,6 +152,8 @@ export const MOD_ACESSORIOS = [
 ];
 
 export const ITENS_ARQUIVOS = [
+  [1, 54, 'Agrupador Ritualístico', 2, 1], [1, 54, 'Amuleto Sinalizador', 2, 1], [1, 54, 'Rubra', 2, 1],
+  [1, 55, 'Arpão do Pescador', 3, 1], [1, 55, 'Combustível de Sangue', 3, 1], [1, 55, 'Marreta Transtornada', 4, 2],
   [2, 21, 'Bandagem', 1, 0.5], [2, 21, 'Dose de Álcool', 1, 0.5],
   [2, 21, 'Bússola', 1, 1], [2, 21, 'Caixa de Ferramentas', 1, 2], [2, 21, 'Incenso', 1, 0.5], [2, 21, 'Pedra de Amolar', 1, 0.5], [2, 21, 'Kit de Escalada', 1, 2],
   [2, 41, 'Machado do Mutilador', 4, 1], [2, 47, 'Elmo do Colosso', 3, 2], [2, 47, 'Manoplas do Colosso', 4, 2],
@@ -161,7 +171,7 @@ export const ITENS_ARQUIVOS = [
   [7, 78, 'Carranca Caçadora', 2, 2], [7, 78, 'Cajado da Cruz de Sangue', 3, 2],
   [7, 79, 'Pé de Coelho', 1, 1], [7, 79, 'Sal Dourado', 1, 1], [7, 79, 'Terço Maculado', 2, 1],
   [9, 43, 'Boroscópio Articulado', 1, 1], [9, 44, 'Drone de Combate Tático', 3, 2],
-  [9, 47, 'Lançador de Granadas Portátil', 2, 1], [9, 48, 'Dardos Condutores', 1, 1],
+  [9, 42, 'Aríete Portátil', 0, 5], [9, 51, 'Lançador de Granadas Portátil', 2, 1], [9, 52, 'Dardos Condutores', 1, 1],
 ].map(([volume, paginaLivro, nome, categoria, espacos]) => ({
   nome, categoria, espacos, paginaLivro, fonte: `AS${String(volume).padStart(2, '0')}`,
   grupo: `Arquivos Secretos · ${String(volume).padStart(2, '0')}`, resumo: RESUMO_ITENS[nome] || 'Consulte as ações e os efeitos no acervo.',
@@ -171,7 +181,7 @@ export const ITENS_ARQUIVOS = [
 const MUNICAO_CONHECIDA = {
   'revólver compacto': 'Balas curtas', 'pistola pesada': 'Balas curtas', pistola: 'Balas curtas', revólver: 'Balas curtas', submetralhadora: 'Balas curtas',
   'fuzil de assalto': 'Balas longas', 'fuzil de precisão': 'Balas longas', 'fuzil de caça': 'Balas longas', metralhadora: 'Balas longas',
-  'designated marksman rifle': 'Balas longas', espingarda: 'Cartuchos', 'espingarda de cano duplo': 'Cartuchos', 'espingarda serrada': 'Cartuchos',
+  'designated marksman rifle': 'Balas longas', 'rifle de atirador designado': 'Balas longas', espingarda: 'Cartuchos', 'espingarda de cano duplo': 'Cartuchos', 'espingarda serrada': 'Cartuchos',
   'lança-nitrogênio': 'Combustível', 'pistola taser': 'Dardos Condutores',
 };
 
@@ -206,7 +216,8 @@ export const PASSIVOS_ITENS = {
 // ═══════════ catalogo-as ═══════════
 // catalogo-as.js — origens, trilhas e poderes dos Arquivos Secretos (#01, #03–#07, #09), selecionáveis na ficha.
 // Gerado a partir do texto dos PDFs enviados (dados/biblioteca.json). Resumos curtos; o texto completo está em dados/textos.json.
-// Não entram: poderes de Sacrifício (Hexatombe, #03), de Transmissão (#05) e os ganhos por itens (#01).
+// #01 e #09 seguem a versão 1.1. Poderes de Sacrifício (#03) e de Transmissão (#05): em PARANORMAIS_AS, fora da contagem de Transcender.
+// Não entram: os ganhos por itens (#01).
 // #02 (Hexatombe): poderes das seções "na sua mesa" incluídos na v0.21. Os poderes de intenção são das fichas de NPC e ficam de fora.
 
 export const ORIGENS_AS = [
@@ -221,8 +232,8 @@ export const ORIGENS_AS = [
   {"id": "seguranca-ex-panacea", "nome": "Segurança Ex-Panacea", "pericias": ["luta", "pontaria"], "poder": "Técnicas de Contenção", "resumo": "Quando faz uma manobra de combate, você pode gastar 2 PE para receber +5 no teste de manobra.", "fonte": "AS06"},
   {"id": "exorcizado", "nome": "Exorcizado", "pericias": ["fortitude", "ocultismo"], "poder": "O Que Restou", "resumo": "Escolha um elemento (menos Medo): RD 5 contra ele, mas perde 2 SAN no primeiro contato com esse elemento em cada cena.", "fonte": "AS07"},
   {"id": "sensitivo-rebelde", "nome": "Sensitivo Rebelde", "pericias": ["intuicao", "vontade"], "poder": "Sussurros e Vultos", "resumo": "Quando faz um teste de Diplomacia, Enganação, Intimidação ou Intuição, você pode escolher perder 2 SAN para receber +5 nesse teste.", "fonte": "AS07"},
-  {"id": "veterano-de-conflito-armado", "nome": "Veterano de Conflito Armado", "pericias": ["luta", "pontaria"], "poder": "Full Metal Jacket", "resumo": "Quando faz um teste de Luta ou Pontaria com alguma penalidade, você pode gastar 2 PE para ignorar a penalidade nesse teste.", "fonte": "AS09"},
-  {"id": "treinado-pela-hell-hunters", "nome": "Treinado pela Hell Hunters", "pericias": ["*", "*"], "poder": "Resistência do Treinamento", "resumo": "Com Luta e Fortitude: +2 PV no NEX 5% e +1 PV a cada 10% de NEX. Com Pontaria e Reflexos: +1 PE no NEX 5% e +1 PE a cada 10%.", "fonte": "AS09"},
+  {"id": "veterano-de-conflito-armado", "nome": "Veterano de Conflito Armado", "pericias": ["luta", "pontaria"], "poder": "Full Metal Jacket", "resumo": "Quando faz um teste de Luta ou Pontaria com uma ou mais penalidades, você pode gastar 2 PE para ignorar uma das penalidades nesse teste.", "fonte": "AS09"},
+  {"id": "treinado-pela-hell-hunters", "nome": "Treinado pela Hell Hunters", "pericias": ["*", "*"], "poder": "Treinamento com Arsenal", "resumo": "Proficiência com armas táticas e proteções leves. Se já tinha com armas táticas, recebe com armas pesadas; se já tinha com proteções leves, recebe com proteções pesadas. Perícias: Luta e Fortitude ou Pontaria e Reflexos.", "fonte": "AS09", "ef": {"profArsenal": true}},
 ];
 export const TRILHAS_AS = [
   {"id": "maledictologo", "nome": "Maledictólogo", "classe": "ocultista", "fonte": "AS01", "habilidades": [[2, "Identificação Macabra", "Quando faz um teste para identificar item amaldiçoado ou identificar ritual, você pode gastar 1 PE para receber +1d10 neste teste."], [8, "Compreensão de Maldições", "Ação de interlúdio e 3 PE, depois Ocultismo (DT 10 +5 por categoria) num item amaldiçoado. Falha: perde 2d4+2 SAN. Sucesso: perde 1d4+1 SAN e aprende o ritual do item (fora do limite) ou transfere as maldições para outro item ou uma tatuagem (o original é consumido)."], [13, "Reproduzir Maldição", "Você pode gastar uma ação de interlúdio e 3 PE para memorizar uma maldição de item com a qual já tenha lidado (por exemplo, um item que já estudou ou usou, ou mesmo um do qual já foi alvo)."], [20, "Maldição Suprema", "Ao Reproduzir Maldição, o item conta como três categorias a menos, permitindo aplicar mais maldições."]]},
@@ -233,8 +244,8 @@ export const TRILHAS_AS = [
   {"id": "criptologista", "nome": "Criptologista do Oculto", "classe": "ocultista", "fonte": "AS05", "habilidades": [[2, "Método Intuitivo", "Recebe Criar Selo (se já tiver, dobra o máximo de selos) e cria 2 selos por ação de interlúdio, +1 por habilidade desta trilha."], [8, "Caligrafia Eficiente", "O teste para usar o Selo de um ritual que o usuário não conhece muda para Ocultismo (DT 10 + custo em PE do ritual). Além disso, você recebe +5 em testes para identificar rituais."], [13, "Decifrar à Distância", "Usa um selo só lendo mentalmente, sem empunhar, desde que em alcance curto; +5 para extrair informação de sigilos e sinais do Outro Lado."], [20, "Selo Supremo", "Seus selos dispensam teste de Ocultismo; e os rituais deles têm +5 na DT, +3 dados de dano e formas avançadas sem custo extra para quem usa."]]},
   {"id": "monstruoso-especialista", "nome": "Monstruoso", "classe": "especialista", "fonte": "AS07", "habilidades": [[2, "Ser Experimentado", "Treina Ocultismo e escolhe um elemento (–2 em Diplomacia, Enganação e Intuição). Um experimento diário (ação completa + componente) recupera 1d8+1 PV e dá efeitos do elemento, inclusive trocar o atributo dos PE."], [8, "Ser Testado", "Penalidade social vira –5; o experimento cura 2d8+2 PV e permite sacrificar pontos de um atributo por bônus maiores, conforme o elemento."], [13, "Ser Expurgado", "Troca um braço por um braço paranormal do elemento (–1 de Presença, penalidade social –1 dado); o experimento cura 3d8+3 PV e libera os poderes do braço."], [20, "Ser Apavorante", "–1 de Presença e penalidade social –2 dados; o experimento cura 4d8+4 PV, os efeitos de Ser Experimentado ficam mais fortes, +1 no atributo do elemento e aprende um ritual."]], "aviso": "Variante do Monstruoso para especialistas (Arquivo Secreto #07): usa a Progressão de NEX do Sobrevivendo ao Horror (ligue a regra opcional na aba Notas)."},
   {"id": "monstruoso-ocultista", "nome": "Monstruoso", "classe": "ocultista", "fonte": "AS07", "habilidades": [[2, "Ser Escarificado", "+2 em Ocultismo e escolhe um elemento (–2 em Diplomacia, Enganação e Intuição). Uma escarificação diária recupera 1d4 PE e troca o atributo dos PE e da DT dos rituais pelo do elemento (+1 nele)."], [8, "Ser Perfurado", "Penalidade social vira –5; a escarificação recupera 1d6 PE e você ganha Tatuagem Ritualística ampliada para os rituais do elemento marcados na pele."], [13, "Ser Rasgado", "–1 de Presença e penalidade social –1 dado; a escarificação recupera 1d8 PE, +2 na DT dos rituais marcados e um efeito extra ao conjurar rituais do elemento."], [20, "Ser Mutilado", "–1 de Presença e penalidade social –2 dados; a escarificação recupera 1d12 PE, conjura rituais marcados sem fala, gestos ou componentes e aprende um ritual do elemento e um de Medo de 4º círculo."]], "aviso": "Variante do Monstruoso para ocultistas (Arquivo Secreto #07): usa a Progressão de NEX do Sobrevivendo ao Horror (ligue a regra opcional na aba Notas)."},
-  {"id": "incursor", "nome": "Incursor", "classe": "combatente", "fonte": "AS09", "habilidades": [[2, "CQB", "Você recebe treinamento em Pontaria. Se já for treinado, em vez disso, recebe treinamento em Luta. Se já for treinado em ambas, alternativamente, recebe +2 nas duas perícias."], [8, "Entrada Explosiva", "+5 em testes para implantar ou usar explosivos; 1 PE para implantar mina ou carga de arrombamento com ação de movimento."], [13, "Proteger Reféns", "Se estiver a até 3m de um refém que está protegendo e ele for alvo de qualquer efeito negativo, você pode gastar 2 PE como reação para se tornar o alvo do efeito negativo, no lugar do refém."], [20, "Alvo Prioritário", "O mestre informa o VD dos inimigos que você vê. 5 PE para marcar um alvo prioritário: com VD até 200, qualquer dano seu o leva a 0 PV; acima, +5 na margem de ameaça contra ele."]]},
-  {"id": "piloto-drone", "nome": "Piloto de Drone", "classe": "especialista", "fonte": "AS09", "habilidades": [[2, "Companheiro Drone", "Recebe um drone de combate tático como aliado (regras de aliados); se quebrar, 1 ação de interlúdio para consertar ou 2 para um novo."], [8, "Protetor dos Drones", "O drone ganha uma modificação (sem contar no limite) e você pode gastar 3 PE para impedir que ele sofra um efeito negativo."], [13, "Ás dos Drones", "Você pode aplicar duas modificações no seu drone (para um total de 3 modificações). Elas não contam para o limite de categoria de itens. Além disso, você domina o uso de drones como poucos."], [20, "Mestre dos Drones", "O drone ganha mais três modificações (total 6) ou você recebe um segundo drone com 3; proteger o drone passa a custar 1 PE."]]},
+  {"id": "incursor", "nome": "Incursor", "classe": "combatente", "fonte": "AS09", "habilidades": [[2, "Close Quarters Battle", "Treina Tática (ou +2). Dano com arma de fogo aumenta no valor do seu bônus em Tática, e você não sofre –1 dado contra alvo engajado em combate corpo a corpo.", {"treinaOuMais": "tatica"}], [8, "Especialista Tático", "Recebe o poder Tática de Abordagem, mesmo sem os pré-requisitos. Se escolhê-lo de novo como poder: 3 PE aumentam o dado de tática em um passo (d8, d10 com 6 PE, d12 com 9 PE)."], [13, "Proteger Reféns", "Reação e 2 PE: vira o alvo de um efeito negativo que atingiria um ser a até 3m (até três seres diferentes por rodada). Se for dano, mais 2 PE o reduzem à metade. Agarrando um alvo, pode anular os 50% de chance de acertar o alvo errado."], [20, "Alvo Prioritário", "O mestre informa o VD dos inimigos que você vê. 5 PE para marcar um alvo prioritário: com VD até 200, qualquer dano seu o leva a 0 PV; acima, +5 na margem de ameaça contra ele."]]},
+  {"id": "piloto-drone", "nome": "Piloto de Drone", "classe": "especialista", "fonte": "AS09", "habilidades": [[2, "Companheiro Drone", "Treina Pilotagem ou Tecnologia, à escolha (ou +2 nela). Recebe um drone de combate tático fora do limite de itens; se for danificado ou destruído, 1 ação de interlúdio conserta ou traz outro."], [8, "Drone em Combate", "3 PE garantem que o drone continue intacto quando correr risco. Ele recebe duas modificações que não aumentam a categoria."], [13, "Drone em Interlúdio", "3 PE no interlúdio: o drone vigia, nenhuma ameaça interrompe o descanso e dormir recupera +2 PV e +2 PE. Mais duas modificações (total 4); manter o drone intacto custa 2 PE."], [20, "Drone de Eficiência Máxima", "Ação padrão e 5 PE: o drone ajuda você e até cinco seres em alcance longo até o fim da cena. Mais três modificações (total 7); manter o drone intacto custa 1 PE."]]},
 ];
 export const PODERES_AS = [
   {"nome": "Ritual Intenso", "classe": "ocultista", "resumo": "Você soma sua Presença nas rolagens de dano e de cura de seus rituais.", "req": "Pre 2", "fonte": "AS01", "repete": false},
@@ -245,7 +256,7 @@ export const PODERES_AS = [
   {"nome": "Instintos Urbanos", "classe": "geral", "resumo": "Treina Crime (ou +2). Em lugares fechados, Crime DT 20 acha uma rota de fuga: ação de movimento extra ao fugir e +2 na Defesa.", "req": "Agi 2", "fonte": "AS01", "repete": false},
   {"nome": "Cicatrizes Expostas", "classe": "geral", "resumo": "Ação de movimento para expor suas cicatrizes: +1d8 no dano até o fim da cena, mas –1 dado em Vontade e em testes que exigem calma (também vale se outro expuser).", "req": "ter cicatrizes", "fonte": "AS01", "repete": false},
   {"nome": "Curiosidade Oculta", "classe": "geral", "resumo": "Você recebe treinamento em Ocultismo ou, se já for treinado nesta perícia, recebe +2 nela.", "req": "Int 2", "fonte": "AS01", "repete": false},
-  {"nome": "Especialista Exotérico", "classe": "geral", "resumo": "Ao conjurar um ritual, você pode combinar os efeitos de até três catalisadores ritualísticos diferentes ao mesmo tempo.", "req": "Int 3, conjurar ritual de 2° círculo, Domínio Esotérico", "fonte": "AS01", "repete": false},
+  {"nome": "Especialista Esotérico", "classe": "geral", "resumo": "Ao conjurar um ritual, você pode combinar os efeitos de até três catalisadores ritualísticos diferentes ao mesmo tempo.", "req": "Int 3, conjurar ritual de 2° círculo, Domínio Esotérico", "fonte": "AS01", "repete": false},
   {"nome": "Guardião da Tropa", "classe": "combatente", "resumo": "Se um aliado adjacente for alvo de um ataque ou habilidade que tenha ele como alvo único, você pode gastar uma reação e 2 PE para sofrer o ataque ou habilidade por ele.", "req": "Ataque Especial, Casca Grossa", "fonte": "AS03", "repete": false},
   {"nome": "Vitalidade Sofrida", "classe": "combatente", "resumo": "Seus pontos de vida iniciais e a cada novo nível de exposição mudam para 24 + Vigor e 6 PV (+Vig), respectivamente. Aplique aos níveis que já tem e aos níveis futuros.", "req": "Ataque Especial", "fonte": "AS03", "repete": false},
   {"nome": "Flagelo Bem Aproveitado", "classe": "ocultista", "resumo": "A taxa da habilidade Poder do Flagelo muda para 1 PV por PE pago.", "req": "Escolhido pelo Outro Lado, Poder do Flagelo", "fonte": "AS03", "repete": false},
@@ -313,10 +324,21 @@ export const PODERES_AS = [
   {"nome": "Sentido Tático (geral)", "classe": "geral", "resumo": "Poder geral do AS #02 (mesmo nome do poder de combatente do Livro de Regras, efeito diferente). Imune a desprevenido; ao causar dano, 2 PE para o alvo falhar automaticamente em Furtividade contra você por 1 rodada. (p. 86)", "req": "Pre 2, treinado em Percepção e Tática", "fonte": "AS02", "repete": false},
   {"nome": "Liturgia de Fortalecimento Ritualístico", "classe": "ocultista", "resumo": "Ação de interlúdio e 2 PE: a DT de um ritual que você conhece aumenta em +2 até o próximo interlúdio. (Juan, p. 93)", "req": "Int 2, Pre 2", "fonte": "AS02", "repete": false},
   {"nome": "Ripostar Ousado", "classe": "combatente", "resumo": "Quando for alvo de um ataque corpo a corpo, mas antes de saber se foi atingido ou não, você pode gastar sua reação especial de defesa e 2 PE para usar esse poder e fazer um contra-ataque.", "req": "Agi 2, treinado em Luta", "fonte": "AS09", "repete": false},
-  {"nome": "Tiro Intuitivo", "classe": "combatente", "resumo": "Quando faz um ataque à distância sem fazer a ação mirar, você pode gastar 2 PE para receber +2 na margem de ameaça desse ataque.", "req": "veterano em Pontaria", "fonte": "AS09", "repete": false},
-  {"nome": "Tática de Abordagem", "classe": "combatente", "resumo": "Nova ação de interlúdio: planeje contra uma ameaça e faça Tática (DT 10) para ganhar dados de tática (d6) que você e o grupo gastam em testes, dano ou cura nessa ameaça.", "req": "Int 1, veterano em Tática", "fonte": "AS09", "repete": false},
+  {"nome": "Tiro Intuitivo", "classe": "combatente", "resumo": "Quando faz um ataque à distância sem fazer a ação mirar, você recebe +2 na margem de ameaça. Você também pode gastar 2 PE para +1 no multiplicador de crítico e, se acertar, ignorar até 10 de RD do alvo.", "req": "veterano em Pontaria", "fonte": "AS09", "repete": false},
+  {"nome": "Tática de Abordagem", "classe": "combatente", "resumo": "Nova ação de interlúdio: planeje contra uma ameaça e faça Tática (DT 25) para ganhar 3 dados de tática (d6), +1 a cada 5 pontos acima da DT, que você e o grupo gastam em testes, dano ou cura nessa ameaça.", "req": "Int 1, veterano em Tática", "fonte": "AS09", "repete": false},
 ];
 export const PARANORMAIS_AS = [
+  {"nome": "Arrogância Diabólica", "elemento": "sacrificio", "resumo": "Sacrifício do Orgulho. Ação padrão e 3 PE: pessoa em alcance médio faz Vontade (DT Pre +5). Falha = ação extremamente imprudente no próximo turno; sucesso = 2d6 de dano mental que não pode ser reduzido.", "afinidade": "", "fonte": "AS03", "req": {}},
+  {"nome": "Causar Culpa", "elemento": "sacrificio", "resumo": "Sacrifício da Culpa. Ação padrão e 3 PE: pessoa em alcance curto fica indefesa de culpa até o fim da cena (Vontade DT Pre +5 evita; novo teste no início de cada turno).", "afinidade": "", "fonte": "AS03", "req": {}},
+  {"nome": "Despertar Obsessão", "elemento": "sacrificio", "resumo": "Sacrifício da Obsessão. Ação padrão e 3 PE para encarar uma pessoa em alcance curto. Se desviar o olhar, fica desprevenida por 1 rodada; se encarar, Vontade (DT Pre +5) ou gasta o turno adorando você, ou se fere.", "afinidade": "", "fonte": "AS03", "req": {}},
+  {"nome": "Estimular Hedonismo", "elemento": "sacrificio", "resumo": "Sacrifício do Prazer. Ação padrão e 3 PE: pessoa em alcance curto fica indefesa por 1 rodada, tomada de prazer (Vontade DT Pre +5 evita).", "afinidade": "", "fonte": "AS03", "req": {}},
+  {"nome": "Fruto da Ambição", "elemento": "sacrificio", "resumo": "Sacrifício do Desejo. Escolha um poder ou ritual que conhece: ao usá-lo, você também assume a forma suprema de As Máscaras (AS #02, p. 97), como se vestisse a máscara.", "afinidade": "", "fonte": "AS03", "req": {}},
+  {"nome": "Ódio Suprimido", "elemento": "sacrificio", "resumo": "Sacrifício do Rancor. Ação completa e 3 PE: seres em alcance curto fazem Fortitude (ou caem e sofrem seu dano corpo a corpo) e Reflexos (ou sofrem seu dano à distância), DT Pre +5. Depois você fica exausto até o fim da cena.", "afinidade": "", "fonte": "AS03", "req": {}},
+  {"nome": "Conexão Comunicativa", "elemento": "transmissao", "resumo": "Telepatia e localização com quem tem este poder num raio de 90m. +2 para resistir a efeitos da comunicação de Alheios por ser com o poder no raio (exceto você).", "afinidade": "", "fonte": "AS05", "req": {}},
+  {"nome": "Sincronia Conectiva", "elemento": "transmissao", "resumo": "Reação e 3 PE de cada um: até o fim da cena, os sincronizados dividem Iniciativa, sabem os itens e as ações uns dos outros, usam os PE uns dos outros e podem sofrer o dano no lugar do outro.", "afinidade": "", "fonte": "AS05", "req": {}},
+  {"nome": "Transmissão de Perícia", "elemento": "transmissao", "resumo": "Uma vez por cena, ação de movimento e 2 PE: até o fim da cena, usa os valores de uma perícia de outro ser em alcance curto que tenha este poder.", "afinidade": "", "fonte": "AS05", "req": {}},
+  {"nome": "Transmissão de Poder", "elemento": "transmissao", "resumo": "Uma vez por cena, ação de movimento e 3 PE: até o fim da cena, usa um poder (cujos pré-requisitos você atenda) de outro ser em alcance curto que tenha este poder.", "afinidade": "", "fonte": "AS05", "req": {}},
+  {"nome": "Transmissão de Ritual", "elemento": "transmissao", "resumo": "Uma vez por cena, ação de movimento e 3 PE: até o fim da cena, usa um ritual (cujos pré-requisitos você atenda) de outro ser em alcance curto que tenha este poder.", "afinidade": "", "fonte": "AS05", "req": {}},
   {"nome": "Ferro Maculado", "elemento": "sangue", "resumo": "Você pode gastar uma ação de movimento e 2 PV para amaldiçoar 1 projétil de munição. O projétil passa a causar +1d6 pontos de dano de Sangue uma única vez.", "afinidade": "O dano muda para +1d8 pontos de dano de Sangue.", "fonte": "AS01", "req": {}},
   {"nome": "Placas Sanguinolentas", "elemento": "sangue", "resumo": "Quando você conjura um ritual de Sangue, recebe um bônus na Defesa equivalente ao círculo do ritual até o início do seu próximo turno (se for de 3º círculo, por exemplo, recebe +3 na Defesa).", "afinidade": "O bônus na Defesa vira o círculo do ritual +2.", "fonte": "AS01", "req": {}},
   {"nome": "Sangue Corrosivo", "elemento": "sangue", "resumo": "Ação de movimento e 1 PE: até o fim da cena, quem estiver adjacente e causar dano a você sofre 1d10 de dano de Sangue.", "afinidade": "O dano muda para +2d10 pontos de dano de Sangue.", "fonte": "AS01", "req": {}},
@@ -622,7 +644,7 @@ Object.assign(ORIGENS.find(o => o.id === 'teorico'), { ef: { rdMentalInt: true }
 Object.assign(ORIGENS.find(o => o.id === 'experimento'), { ef: { rd: 2, experimento: true } });
 Object.assign(ORIGENS.find(o => o.id === 'operario'), { ef: { ferramenta: true } });
 // Arquivos Secretos (seção catalogo-as, acima)
-ORIGENS.push(...ORIGENS_AS.map(o => O(o.id, o.nome, o.pericias, o.poder, o.resumo, o.fonte)));
+ORIGENS.push(...ORIGENS_AS.map(o => O(o.id, o.nome, o.pericias, o.poder, o.resumo, o.fonte, o.ef)));
 for (const [id, g] of Object.entries(GASTOS_ORIGEM)) { const o = ORIGENS.find(x => x.id === id); if (o && !o.gasto) o.gasto = g; }
 export const ORIGEM = Object.fromEntries(ORIGENS.map(o => [o.id, o]));
 
@@ -769,7 +791,7 @@ export const TRILHAS = [
   ], 'SaH'),
   T('possuido', 'Possuído', 'ocultista', [
     [2, 'Poder Não Desejado', 'Todo novo poder de ocultista vira Transcender. Ganha pontos de possessão (3 + 2 por Transcender): cada PP recupera 10 PV ou 2 PE (até sua Presença por turno); recupera 1 PP ao dormir.', { possuido: true }],
-    [8, 'As Sombras Dentro de Mim', 'Recupera +2 PP ao dormir. 2 PE: a entidade guia seus músculos e você ganha +1 dado em Acrobacia, Atletismo e Furtividade por uma rodada (e ações chamam menos atenção em furtividade).'],
+    [8, 'As Sombras Dentro de Mim', 'Recupera 2 PP ao dormir (em vez de 1). 2 PE: a entidade guia seus músculos e você ganha +1 dado em Acrobacia, Atletismo e Furtividade por uma rodada (e ações chamam menos atenção em furtividade).'],
     [13, 'Ele Me Ensina', 'Escolha entre Transcender ou receber o primeiro poder de outra trilha de ocultista (cumprindo os pré-requisitos).', { transcenderExtra: 1 }],
     [20, 'Tornamo-nos Um', 'Ganha um “presente” do elemento de afinidade, por 6 PE: Sangue recupera 50 PV; Morte dá um turno extra; Conhecimento dá um poder qualquer na cena (custa Sanidade se falhar em Vontade); Energia teleporta em alcance médio.'],
   ], 'SaH', { aviso: 'Trilha com regras próprias (pontos de possessão): confira no livro Sobrevivendo ao Horror, p. 28.' }),
@@ -920,6 +942,7 @@ export const PODERES = [
 ];
 PODERES.push(...PODERES_AS.map(p => P(p.nome, p.classe, p.resumo, p.req, p.fonte, null, p.repete)));
 export const PODER = Object.fromEntries(PODERES.map(p => [p.id, p]));
+PODER['especialista-exoterico'] = PODER['especialista-esoterico']; // fichas salvas antes da 0.68
 // No SaH estes poderes de combatente passam a ser gerais
 export const VIRARAM_GERAIS = ['artista-marcial', 'combater-com-duas-armas', 'saque-rapido', 'tiro-certeiro'];
 
@@ -967,6 +990,8 @@ export const ARMAS = [
   A('Bazuca', 'pesadas', 'fogo', 3, '10d8', 'x2', 'Médio', 'I', 2, 2),
   A('Lança-chamas', 'pesadas', 'fogo', 3, '6d6', 'x2', 'Curto', 'F', 2, 2),
   A('Metralhadora', 'pesadas', 'fogo', 2, '2d12', '19/x3', 'Médio', 'B', 2, 2),
+  { ...A('Arpão do Pescador', 'simples', 'corpo', 3, '1d8+1d12', 'x3', 'Curto', 'P', 1), fonte: 'AS01', nota: 'Amaldiçoado de Sangue (+1d12). Arremesso que acerta: alvo lento até remover (ação padrão e Atletismo DT For). AS01 p. 55.' },
+  { ...A('Marreta Transtornada', 'taticas', 'corpo', 4, '2d10+2d12', 'x4', '—', 'I', 2, 2), fonte: 'AS01', nota: 'Amaldiçoada de Sangue (+2d12). Empunhar ou atacar custa 1d6 PV. Crítico: Fortitude DT For ou fraco. AS01 p. 55.' },
   { ...A('Machado do Mutilador', 'taticas', 'corpo', 4, '1d8+1d8', 'x3', '—', 'C', 1), extraMultiplica: true, fonte: 'AS02', nota: 'Item amaldiçoado de Sangue: +1d8 de Sangue (multiplica no crítico). 1 PE ao acertar: alvo sangrando (acumula). AS02 p. 41.' },
   { ...A('Manoplas do Colosso', 'taticas', 'corpo', 4, '1d6+1d10', 'x2', '—', 'I', 2), fonte: 'AS02', nota: 'Par amaldiçoado de Energia (+1d10 Energia). Seguem as regras de ataque desarmado. AS02 p. 47.' },
   { ...A('Punhal X', 'simples', 'corpo', 4, '1d4+1d6', '19', 'Curto', 'P', 1), fonte: 'AS02', nota: 'Ágil, amaldiçoado de Conhecimento (+1d6). 2 PE: alvo desprevenido; se acertar, cego 1 rodada (1x por cena). AS02 p. 53.' },
@@ -979,10 +1004,10 @@ export const ARMAS = [
   { ...A('Arcabuz dos Moretti', 'simples', 'fogo', 2, '2d8', 'x3', 'Curto', 'E', 1), fonte: 'LR', bonusAtaque: 2, nota: 'Item amaldiçoado de Energia: +2 no ataque, sem munição. A cada disparo role 1d6 para o dano: 2d4, 2d6, 2d8, 2d10, 2d12 ou 2d20 (ajuste a rolagem). LR p. 150.' },
   { ...A('Garra do Harpia', 'taticas', 'corpo', 1, '2d8', '19', 'Curto', 'C', 2, 2), fonte: 'AS03', nota: 'Ágil e arremessável. A manobra adicional depende da ação do usuário.' },
   { ...A('Lança-nitrogênio', 'pesadas', 'fogo', 3, '6d6', 'x2', 'Curto', 'Fr', 2, 2), fonte: 'AS06', municao: 'Combustível', nota: 'Ataque em linha; Fortitude pode reduzir a condição, conforme AS06 p. 73.' },
-  { ...A('Designated Marksman Rifle', 'taticas', 'fogo', 3, '2d10', '19/x3', 'Médio', 'B', 3, 2), fonte: 'AS09', municao: 'Balas longas', nota: 'Bônus de mira para Pontaria veterana segundo AS09 p. 43.' },
-  { ...A('Pistola Taser', 'taticas', 'disparo', 2, '2d6', 'x3', 'Curto', 'E', 1), fonte: 'AS09', nota: 'Em acerto, confira o teste de resistência e efeito de atordoamento no AS09 p. 48.' },
-  { ...A('Espingarda Serrada', 'taticas', 'fogo', 1, '3d6', 'x3', 'Curto', 'B', 1), fonte: 'AS09', nota: 'Metade do dano em alcance superior ao indicado no AS09 p. 46.' },
-  { ...A('Machado Tático', 'taticas', 'corpo', 2, '1d8', 'x3', 'Curto', 'C', 1), fonte: 'AS09', nota: 'Ágil. Contra-ataque e bloqueio têm opções extras no AS09 p. 47.' },
+  { ...A('Rifle de Atirador Designado', 'taticas', 'fogo', 3, '2d10', '19/x3', 'Médio', 'B', 3, 2), fonte: 'AS09', municao: 'Balas longas', nota: 'Veterano em Pontaria mirando: +5 na margem. Ataque Furtivo até alcance médio. Atira até o dobro do alcance com –5. AS09 p. 43.' },
+  { ...A('Pistola Taser', 'simples', 'disparo', 2, '2d6', 'x3', 'Curto', 'E', 1), fonte: 'AS09', nota: 'Alvo atingido fica atordoado por 1 rodada (Fortitude DT Agi evita; uma vez por cena). AS09 p. 52.' },
+  { ...A('Espingarda Serrada', 'taticas', 'fogo', 1, '3d6', 'x3', 'Curto', 'B', 1), fonte: 'AS09', nota: 'Metade do dano em alcance médio ou maior. AS09 p. 51.' },
+  { ...A('Machado Tático', 'taticas', 'corpo', 2, '1d8', 'x3', 'Curto', 'C', 1), fonte: 'AS09', nota: 'Ágil e arremessável. +2 no ataque do contra-ataque; no bloqueio, 2 PE e sacrificar o machado: +20 na RD. AS09 p. 51.' },
   ASaH('Pregador pneumático', 'simples', 'disparo', 0, '1d4', 'x4', 'Curto', 'P', 1),
   ASaH('Estilingue', 'simples', 'disparo', 0, '1d4', 'x2', 'Curto', 'I', 1, 2),
   ASaH('Revólver compacto', 'simples', 'fogo', 1, '2d4', '19/x3', 'Curto', 'P', 1),
@@ -1002,7 +1027,7 @@ export const PROTECOES = [
   { nome: 'Escudo', defesa: 2, categoria: 1, espacos: 2, peso: 'escudo' },
   { nome: 'Armadura dos Couraças', defesa: 10, categoria: 3, espacos: 0, peso: 'pesada', nota: 'RD B/I/P 5, Sangue 10. Vulnerável a Morte. +1 Defesa por semana, até +20. AS03 p. 115.' },
   { nome: 'Capacete Tático', defesa: 0, categoria: 2, espacos: 1, peso: 'pesada', nota: '25% de chance de ignorar dano extra de crítico ou furtivo. AS09 p. 43.' },
-  { nome: 'Escudo Balístico LED', defesa: 2, categoria: 2, espacos: 2, peso: 'escudo', nota: 'RD balístico 10 e efeitos de cobertura e luz. AS09 p. 46.' },
+  { nome: 'Escudo Balístico LED', defesa: 2, categoria: 2, espacos: 2, peso: 'escudo', nota: 'Conta como proteção pesada. RD balístico 10; ação de movimento: cobertura leve ou ofuscar com a lanterna. AS09 p. 50.' },
 ];
 export const ITENS_GERAIS = [
   { nome: 'Balas curtas', categoria: 0, espacos: 1 }, { nome: 'Balas longas', categoria: 1, espacos: 1 },
@@ -1336,7 +1361,7 @@ export const RITUAIS = [
   R('Hesitação Forçada', 'conhecimento', 1, 'Enche o alvo de dúvidas: ele rola de novo o maior dado dos testes.', 'AS06'),
   R('Vampirismo', 'sangue', 2, 'Transforma o corpo de uma pessoa numa refeição paranormal: quem comer recebe efeitos conforme a parte consumida.', 'AS07'),
   { ...R('Passagem de Conhecimento', 'conhecimento', 2, 'Permite trocar de corpo ou compartilhar o corpo do alvo.', 'AS01'), elementos: ['sangue', 'conhecimento'], execucao: 'completa', alcance: 'toque', alvo: '1 pessoa', duracao: 'cena', resistencia: 'Vontade evita' },
-  { ...R('Passagem de Conhecimento Expandido', 'conhecimento', 4, 'Troca consciências entre dois grupos de pessoas.', 'AS01'), elementos: ['sangue', 'conhecimento'], execucao: '1 dia', alcance: 'curto', alvo: 'até 10 pessoas', duracao: 'permanente', ritualExigido: 'Passagem de Conhecimento' },
+  { ...R('Passagem de Conhecimento Expandido', 'conhecimento', 4, 'Troca consciências entre dois grupos de pessoas.', 'AS01'), elementos: ['sangue', 'conhecimento'], execucao: '1 dia', alcance: 'curto', alvo: '10 pessoas', duracao: 'veja texto', ritualExigido: 'Passagem de Conhecimento' },
   // Sobrevivendo ao Horror
   R('Esfolar', 'sangue', 1, 'Lâminas de sangue cortam o alvo, que sangra.', 'SaH'),
   R('Sede de Adrenalina', 'sangue', 2, 'Reação: refaz um teste físico ou reduz dano de impacto.', 'SaH'),
@@ -1430,6 +1455,8 @@ export const PODERES_PARANORMAIS = [
   PP('Valer-se do Caos', 'energia', 'Num teste, rola +1 dado (de outra cor). Se falhar ou esse dado der 5 ou menos, perde 1d4 de Sanidade.', 'Só perde Sanidade se falhar ou se o dado extra der 1 ou 2.', { fonte: 'SaH' }),
 ];
 PODERES_PARANORMAIS.push(...PARANORMAIS_AS.map(p => PP(p.nome, p.elemento, p.resumo, p.afinidade, { fonte: p.fonte, req: p.req })));
+// Vêm do estigma (Hexatombe) ou do Sino de Transmissão, nunca de Transcender: não ocupam vaga
+export const FORA_DO_TRANSCENDER = ['sacrificio', 'transmissao'];
 export const PODER_PARANORMAL = Object.fromEntries(PODERES_PARANORMAIS.map(p => [p.id, p]));
 
 // ---------- Habilidades USÁVEIS (botão "Usar") ----------
@@ -1788,13 +1815,13 @@ Object.assign(RITUAIS.find(r => r.id === 'cicatrizacao').verdadeiro, { circulo: 
 // ═══════════ biblioteca ═══════════
 export const LIVROS_DIGITALIZADOS = [
   { id: 'base', titulo: 'Livro de Regras v1.3', paginas: 332 },
-  { id: 'as01', titulo: 'Arquivos Secretos #01', paginas: 74 },
+  { id: 'as01', titulo: 'Arquivos Secretos #01 (v1.1)', paginas: 74 },
   { id: 'as02', titulo: 'Arquivos Secretos #02', paginas: 108 },
   { id: 'as03', titulo: 'Arquivos Secretos #03', paginas: 142 },
   { id: 'as04', titulo: 'Arquivos Secretos #04', paginas: 79 },
   { id: 'as05', titulo: 'Arquivos Secretos #05', paginas: 72 },
   { id: 'as06', titulo: 'Arquivos Secretos #06', paginas: 84 },
   { id: 'as07', titulo: 'Arquivos Secretos #07', paginas: 93 },
-  { id: 'as09', titulo: 'Arquivos Secretos #09', paginas: 66 },
+  { id: 'as09', titulo: 'Arquivos Secretos #09 (v1.1)', paginas: 74 },
   { id: 'sah', titulo: 'Sobrevivendo ao Horror · OCR', paginas: 226 },
 ];

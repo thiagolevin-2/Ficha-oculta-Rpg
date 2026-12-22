@@ -1,7 +1,7 @@
 // sw.js — guarda o site inteiro no aparelho, para abrir sem internet e como aplicativo.
 // MARCA e ARQUIVOS são escritos por ferramentas/nova-versao.cjs: rode-o depois de mudar QUALQUER arquivo do site,
 // senão quem já visitou continua vendo a cópia guardada.
-const MARCA = '0.67-57f5131e';
+const MARCA = '0.68-987d9f74';
 const ARQUIVOS = ["assets/icone-192.png","assets/icone-512.png","assets/icone-apple.png","assets/icone-cheio-512.png","dados/bestiario.json","dados/biblioteca.json","dados/textos.json","desenhos.css","estilo.css","index.html","js/amaldicoados.js","js/app.js","js/armazenamento.js","js/atualizar-fichas.js","js/backup.js","js/campanha.js","js/catalogo.js","js/cenario.js","js/combate.js","js/compartilhar.js","js/contaminacao.js","js/criador.js","js/cris-homebrew.js","js/cris.js","js/dados3d.js","js/entrega.js","js/ficha-agente.js","js/ficha-base.js","js/ficha-combate.js","js/ficha-homebrews.js","js/ficha-inventario.js","js/ficha-macros.js","js/ficha-mecanica.js","js/ficha-notas.js","js/ficha-poderes.js","js/ficha-rituais.js","js/fichaUI.js","js/homebrew.js","js/instalar.js","js/mapa-palco.js","js/mapa.js","js/mecanica.js","js/mesa.js","js/mestre.js","js/missao.js","js/modificacao.js","js/natureza.js","js/regras.js","js/rolagem.js","js/simbolos.js","js/util.js","manifest.webmanifest"];
 const CACHE = `ficha-oculta-${MARCA}`, FONTES = 'ficha-oculta-fontes', EXTRAS = 'ficha-oculta-extras';
 const LETRAS = ['fonts.googleapis.com', 'fonts.gstatic.com'];

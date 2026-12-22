@@ -1,11 +1,11 @@
-import { condicoesEfetivas } from './combate.js?v=0.67';
-import { comMecanica, doLivroHb, passivosMecanica, temQuando } from './mecanica.js?v=0.67';
-import { avisosNatureza, classeDaFicha, classeNova, herdaBase, limparClasse, limparHabilidade, limparPoder, nivelAlcancado, ocupaVaga, semNatureza } from './natureza.js?v=0.67';
-import { comModsProprias, modsDe } from './modificacao.js?v=0.67';
-import { OPCIONAIS_LIVRES } from './catalogo.js?v=0.67';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, nivelDoNex, CLASSES, ORIGEM, TRILHA, PODER, PODERES, VIRARAM_GERAIS, PATENTES, patenteDosPP, PROG_PATENTE, CIRCULOS, DESLOCAMENTO_BASE, EFEITO_CONDICAO, CRIACAO_ATRIBUTOS, PROTECOES, ALTERACOES_GERAIS, ALTERACOES_ELEMENTO, PODERES_PARANORMAIS, PODER_PARANORMAL, USAVEIS, TROCAS_PERICIA, MODIFICACAO, RITUAIS } from './catalogo.js?v=0.67';
-import { CAPACIDADE_ARMAS, MOD_ACESSORIOS, PASSIVOS_ITENS } from './catalogo.js?v=0.67';
-import { passivosDeItens, passivoAmaldicoado, AMALDICOADOS, CONJURACAO, ELEMENTOS_MALDICAO } from './amaldicoados.js?v=0.67';
+import { condicoesEfetivas } from './combate.js?v=0.68';
+import { comMecanica, doLivroHb, passivosMecanica, temQuando } from './mecanica.js?v=0.68';
+import { avisosNatureza, classeDaFicha, classeNova, herdaBase, limparClasse, limparHabilidade, limparPoder, nivelAlcancado, ocupaVaga, semNatureza } from './natureza.js?v=0.68';
+import { comModsProprias, modsDe } from './modificacao.js?v=0.68';
+import { OPCIONAIS_LIVRES } from './catalogo.js?v=0.68';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, nivelDoNex, CLASSES, ORIGEM, TRILHA, PODER, PODERES, VIRARAM_GERAIS, PATENTES, patenteDosPP, PROG_PATENTE, CIRCULOS, DESLOCAMENTO_BASE, EFEITO_CONDICAO, CRIACAO_ATRIBUTOS, PROTECOES, ALTERACOES_GERAIS, ALTERACOES_ELEMENTO, PODERES_PARANORMAIS, PODER_PARANORMAL, FORA_DO_TRANSCENDER, USAVEIS, TROCAS_PERICIA, MODIFICACAO, RITUAIS } from './catalogo.js?v=0.68';
+import { CAPACIDADE_ARMAS, MOD_ACESSORIOS, PASSIVOS_ITENS } from './catalogo.js?v=0.68';
+import { passivosDeItens, passivoAmaldicoado, AMALDICOADOS, CONJURACAO, ELEMENTOS_MALDICAO } from './amaldicoados.js?v=0.68';
 // ═══════════ aprendizado ═══════════
 export const RITUAIS_DE_TRILHA = {
   'canalizar-o-medo': 'conduite',
@@ -29,7 +29,7 @@ export function problemaAoAprender(ficha, derivada, ritual) {
   if (trilha) return ficha.trilha === trilha && derivada.trilhaHabs.some(h => h.nivel === 20 && h.liberada)
     ? '' : 'Este ritual exige a habilidade final da trilha correspondente.';
   if (ritual.ritualExigido && !ficha.rituais.some(r => r.nome === ritual.ritualExigido)) return `Exige conhecer ${ritual.ritualExigido}.`;
-  if (ritual.requerAfinidades && !ritual.requerAfinidades.every(el => derivada.afinidade === el)) return 'Falta afinidade com os elementos exigidos.';
+  if (ritual.requerAfinidades && !ritual.requerAfinidades.some(el => derivada.afinidade === el)) return 'Falta afinidade com um dos elementos exigidos.';
   if (derivada.vagasEspecificas.includes(ritual.id)) return '';
   const niveis = ficha.rituais.filter(r => !r.proprio && !derivada.vagasEspecificas.includes(r.idCatalogo)).map(r => r.circulo);
   return cabemNosLimites([...niveis, ritual.circulo], derivada.vagasRituais)
@@ -585,6 +585,7 @@ export function derivar(f, { armaUid, periciaAtaque, atributoDano, ritualExtra, 
   if (tem('profTaticas')) prof.taticas = true;
   if (tem('profPesadas')) prof.pesadas = true;
   if (f.poderes.some(p => p.id === 'armamento-pesado')) prof.pesadas = true;
+  if (tem('profArsenal')) { prof[prof.taticas ? 'pesadas' : 'taticas'] = true; prof[prof.leve ? 'pesada' : 'leve'] = true; }
   
 
   // --- proteção / Defesa ---
@@ -717,6 +718,7 @@ export function derivar(f, { armaUid, periciaAtaque, atributoDano, ritualExtra, 
     danoExtra += at[atrDano] || 0;
     if (a.uso === 'corpo') { danoExtra += soma('danoCorpo'); dadosExtras += soma('dadoCorpo'); }
     if (a.uso === 'fogo') danoExtra += soma('danoFogo');
+    if (a.uso === 'fogo' && f.trilha === 'incursor' && trilhaNv(2)) { danoExtra += PER.tatica.bonus; notas.push('Close Quarters Battle +Tática'); }
     if (temPoder('ninja-urbano') && (a.uso === 'corpo' || a.uso === 'disparo')) { danoExtra += 2; notas.push('Ninja Urbano +2'); }
     // Maldição Predadora (Livro de Regras p. 146): a margem de ameaça dobra antes de qualquer aumento (19 vira 17).
     const margemBase = (a.mods || []).some(m => MODIFICACAO[m]?.ef?.margemDobro) ? 21 - (21 - a.margem) * 2 : a.margem;
@@ -775,7 +777,7 @@ export function derivar(f, { armaUid, periciaAtaque, atributoDano, ritualExtra, 
   const paranormalDaOrigem = ORIGEM[f.origem]?.id === 'cultista' && origemAtiva(f) ? 1 : 0;
   const limiteParanormais = transcenderes + paranormalDaOrigem + (f.bonus.paranormais || 0);
   const paranormaisProprios = f.poderes.filter(p => p.conta === 'paranormal');
-  const paranormaisUsados = f.paranormais.length + paranormaisProprios.length;
+  const paranormaisUsados = f.paranormais.filter(p => !FORA_DO_TRANSCENDER.includes(PODER_PARANORMAL[p.id].elemento)).length + paranormaisProprios.length;
   if (transcenderes > limiteTranscender) avisos.push(`Transcender: ${transcenderes} de ${limiteTranscender} permitidos${transcenderSeparado ? ' (um a cada faixa de NEX 25/35/50/60/75/90%)' : ''}.`);
   if (paranormaisUsados > limiteParanormais) avisos.push(`Poderes paranormais: ${paranormaisUsados} de ${limiteParanormais} permitidos.`);
   const porElemento = {};
@@ -1042,7 +1044,8 @@ export function opcoesGasto(f, d, alvo) {
     // Especialista em Matar (AS02): +4 no ataque ou dano por passo; 2 PE (+4), NEX 25% 3 PE (+8), 55% 4 PE (+12), 85% 5 PE (+16)
     if (temPoderA('especialista-em-matar') && !ops.some(o => o.id === 'ataque-especial'))
       ops.push({ id: 'ataque-especial', nome: 'Especialista em Matar', maxPassos: n >= 17 ? 4 : n >= 11 ? 3 : n >= 5 ? 2 : 1, custoPorPassos: k => k + 1, valorPasso: 4, nota: 'cada +4 vai no ataque ou no dano' });
-    if (temPoderA('tiro-intuitivo') && a.uso !== 'corpo') ops.push({ id: 'tiro-intuitivo', nome: 'Tiro Intuitivo', custo: 2, margem: 2, nota: 'ataque à distância sem mirar: +2 na margem de ameaça' });
+    if (temPoderA('tiro-intuitivo') && a.uso !== 'corpo') ops.push({ id: 'tiro-intuitivo', nome: 'Tiro Intuitivo', custo: 0, margem: 2, nota: 'ataque à distância sem mirar' },
+      { id: 'tiro-intuitivo-pe', nome: 'Tiro Intuitivo: crítico', custo: 2, mult: 1, nota: 'junto com o Tiro Intuitivo; se acertar, ignora até 10 de RD' });
     if (f.trilha === 'durao' && trilhaLiberada(f, 4)) ops.push({ id: 'pancada', nome: 'Pancada Forte', custo: 1, dados: 1 });
     if (f.trilha === 'infiltrador' && trilhaLiberada(f, 2)) {
       const nd = (trilhaLiberada(f, 20) ? 4 : trilhaLiberada(f, 13) ? 3 : trilhaLiberada(f, 8) ? 2 : 1) + (f.poderes.some(x => x.id === 'assassinato-furtivo') ? 1 : 0); // Assassinato Furtivo: +1d6

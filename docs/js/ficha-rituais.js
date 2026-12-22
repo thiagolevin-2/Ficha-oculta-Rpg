@@ -1,15 +1,15 @@
 // Aba RITUAIS: grimório, prévia, cartões e a janela de conjurar (conjuração complexa, reter, ritual desconhecido) em etapas.
 
-import { perfilRitual, podeResolverRitual, problemaAoAprender, derivar, normalizar, temOpcional, opcoesGasto } from './regras.js?v=0.67';
-import { sofrerDano, recuperar, manterSustentado, marcarCondicao, adicionarMarcador, pararSustentado, rolar, analisar } from './combate.js?v=0.67';
-import { ATRIBUTOS, ELEMENTOS, CIRCULOS, CONDICOES, RITUAIS } from './catalogo.js?v=0.67';
-import { esc, sigilo, semAcento, inteiro, uid, botaoAbrir, recolhida } from './util.js?v=0.67';
-import { botoesMecanica } from './ficha-mecanica.js?v=0.67';
-import { estado } from './ficha-base.js?v=0.67';
-import { rolarTesteUI, rolarDanoUI, oferecerEfeitoRitual, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.67';
-import { ELEM, miniatura, campoImagem, abrirPaginaSah, alvoDeFicha, blocoOcr, fonteTag, comBonusRitual, formulaDaForma, gastar, janelaEscolha, nomesElementos, opcoesAlvos, textoCompleto, textoOcr } from './ficha-base.js?v=0.67';
-import { estaEquipado, temConjuracao } from './ficha-inventario.js?v=0.67';
-import { acoesFicha } from './fichaUI.js?v=0.67';
+import { perfilRitual, podeResolverRitual, problemaAoAprender, derivar, normalizar, temOpcional, opcoesGasto } from './regras.js?v=0.68';
+import { sofrerDano, recuperar, manterSustentado, marcarCondicao, adicionarMarcador, pararSustentado, rolar, analisar } from './combate.js?v=0.68';
+import { ATRIBUTOS, ELEMENTOS, CIRCULOS, CONDICOES, RITUAIS } from './catalogo.js?v=0.68';
+import { esc, sigilo, semAcento, inteiro, uid, botaoAbrir, recolhida } from './util.js?v=0.68';
+import { botoesMecanica } from './ficha-mecanica.js?v=0.68';
+import { estado } from './ficha-base.js?v=0.68';
+import { rolarTesteUI, rolarDanoUI, oferecerEfeitoRitual, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.68';
+import { ELEM, miniatura, campoImagem, abrirPaginaSah, alvoDeFicha, blocoOcr, fonteTag, comBonusRitual, formulaDaForma, gastar, janelaEscolha, nomesElementos, opcoesAlvos, textoCompleto, textoOcr } from './ficha-base.js?v=0.68';
+import { estaEquipado, temConjuracao } from './ficha-inventario.js?v=0.68';
+import { acoesFicha } from './fichaUI.js?v=0.68';
 
 // ═══════════ rituais-regras ═══════════
 // Regras de RITUAIS que não dependem da tela: requisitos das formas, versões e modos (dano e resistência),
@@ -20,7 +20,7 @@ const ELEM_FORMA = Object.fromEntries(ELEMENTOS.map(e => [e.id, e]));
 
 // ===== Regras únicas usadas pela prévia, pela janela de conjurar, pela atualização ao vivo e pelo botão Conjurar =====
 // O que falta para usar uma forma (aprimoramento): círculo (e se extrapolar alcança) e afinidade
-export const temAfinidadeRitual = (r, d) => (r.elementos?.length ? r.elementos : [r.elemento]).every(el => d.afinidade === el);
+export const temAfinidadeRitual = (r, d) => (r.elementos?.length ? r.elementos : [r.elemento]).includes(d.afinidade); // ritual de vários elementos: basta um (AS #01, p. 49)
 export const faltasDaForma = (fo, r, d) => ({
   circulo: !!fo.circulo && d.circuloMax < fo.circulo,
   extrapola: !!fo.circulo && d.circuloMax + 1 >= fo.circulo,
@@ -34,7 +34,7 @@ export function formaLiberada(falta, { extrapolar = false, ignora = false } = {}
 // Proteção vestida: 0 nenhuma, 1 leve, 2 pesada (conjurar de proteção = condição ruim/terrível, Livro de Regras)
 export const protecaoVestida = f => { const v = f.protecoes.filter(p => p.vestida); return v.some(p => p.peso === 'pesada') ? 2 : v.some(p => p.peso === 'leve') ? 1 : 0; };
 // Requisito de uma forma (aprimoramento) como o livro escreve; sem "Requer" = sem requisito adicional
-export const requisitoForma = (fo, r) => [fo.circulo ? `${fo.circulo}º círculo` : '', fo.afinidade ? `afinidade com ${(r.elementos?.length ? r.elementos : [r.elemento]).map(e => ELEM_FORMA[e]?.nome || e).join(' + ')}` : ''].filter(Boolean).join(' e ');
+export const requisitoForma = (fo, r) => [fo.circulo ? `${fo.circulo}º círculo` : '', fo.afinidade ? `afinidade com ${(r.elementos?.length ? r.elementos : [r.elemento]).map(e => ELEM_FORMA[e]?.nome || e).join(' ou ')}` : ''].filter(Boolean).join(' e ');
 
 export function formaRitual(r, cat, id) {
   if (cat[id]) return cat[id];
@@ -244,7 +244,7 @@ export function janelaPreviaRitual(f, d, r) {
   const conhecido = f.rituais.some(x => chaveRitual(x) === chaveRitual(r));
   const custo = CIRCULOS[r.circulo - 1]?.custo ?? 0;
   const texto = textoCompleto('rituais', r.nome), ocr = !texto ? textoOcr('rituais', r.nome) : null;
-  const afinidade = (r.elementos?.length ? r.elementos : [r.elemento]).every(el => d.afinidade === el);
+  const afinidade = temAfinidadeRitual(r, d);
   const lim = d.limiteRituais, qtd = f.rituais.length;
   const ficha = [['Execução', r.execucao], ['Alcance', r.alcance], ['Alvo', r.alvo], ['Área', r.area], ['Efeito', r.efeitoArea], ['Duração', r.duracao], ['Resistência', r.resistencia]].filter(([, v]) => v);
   const formas = [['discente', 'Discente'], ['verdadeiro', 'Verdadeiro']].filter(([id]) => r[id]).map(([id, nome]) => {

@@ -1,15 +1,15 @@
 // Abas HABILIDADES e PODERES: classe, trilha, origem, Versatilidade, afinidade, Transcender e poderes paranormais.
 
-import { classeDaFicha, daClasse, habilidadeVale, herdaBase, ocupaVaga, textoNatureza } from './natureza.js?v=0.67';
-import { botoesMecanica } from './ficha-mecanica.js?v=0.67';
-import { colocarNaFicha, noLivro, opcoesDoLivro } from './homebrew.js?v=0.67';
-import { viaPoder, circuloDeAprender, origemAtiva, aumentoPermitido, derivar, normalizar, poderesParaFicha, cumpreRequisito, ehSobrevivente, temOpcional, poderesDeOutrasClasses } from './regras.js?v=0.67';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, CLASSES, ORIGEM, TRILHAS, TRILHA, PODER, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, ORIGENS, TREINAMENTO_ESPECIAL } from './catalogo.js?v=0.67';
-import { esc, sigilo, semAcento, uid } from './util.js?v=0.67';
-import { estado } from './ficha-base.js?v=0.67';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.67';
-import { ELEM, campoImagem, ELEMENTOS_OPCOES, alfa, botaoUsar, botoesDados, fonteTag, hab, janelaEscolha, janelaMultipla, textoCompleto } from './ficha-base.js?v=0.67';
-import { acoesFicha } from './fichaUI.js?v=0.67';
+import { classeDaFicha, daClasse, habilidadeVale, herdaBase, ocupaVaga, textoNatureza } from './natureza.js?v=0.68';
+import { botoesMecanica } from './ficha-mecanica.js?v=0.68';
+import { colocarNaFicha, noLivro, opcoesDoLivro } from './homebrew.js?v=0.68';
+import { viaPoder, circuloDeAprender, origemAtiva, aumentoPermitido, derivar, normalizar, poderesParaFicha, cumpreRequisito, ehSobrevivente, temOpcional, poderesDeOutrasClasses } from './regras.js?v=0.68';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, CLASSES, ORIGEM, TRILHAS, TRILHA, PODER, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, FORA_DO_TRANSCENDER, ORIGENS, TREINAMENTO_ESPECIAL } from './catalogo.js?v=0.68';
+import { esc, sigilo, semAcento, uid } from './util.js?v=0.68';
+import { estado } from './ficha-base.js?v=0.68';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.68';
+import { ELEM, campoImagem, ELEMENTOS_OPCOES, alfa, botaoUsar, botoesDados, fonteTag, hab, janelaEscolha, janelaMultipla, textoCompleto } from './ficha-base.js?v=0.68';
+import { acoesFicha } from './fichaUI.js?v=0.68';
 
 // ---------- Versatilidade (NEX 50%): quadro com o que foi escolhido ----------
 export function versatilidadeEscolhida(f, d) {
@@ -176,7 +176,7 @@ export function secaoParanormais(f, d, transcender) {
     const el = def.elemento === 'variavel' ? (semAcento(p.escolha) || 'variavel') : def.elemento;
     const brilha = !p.afinidade && poderParaAfinidade(f, def, elementoAfinidadeDisponivel(f, d, 'transcender')) === p;
     return `<div class="hab el-${ELEM_COR[el] || 'variavel'}${brilha ? ' brilho-afinidade' : ''}" style="border-left-color:var(--el)"${brilha ? ` title="Afinidade disponível: 'escolha este poder de novo no próximo poder paranormal (Transcender ou + Poder paranormal)'"` : ''}><span class="meta">${sigilo(ELEM_COR[el] || 'variavel', 'var(--el)')}<span class="etiqueta">${p.fonte === 'transcender' ? 'Transcender' : p.fonte === 'origem' ? 'Origem' : 'Outro'}</span>${p.afinidade ? '<span class="etiqueta">afinidade</span>' : ''}${def.fonte === 'SaH' ? '<span class="etiqueta sah">SaH</span>' : ''}${estado.dAtual ? botaoUsar(def.nome, estado.dAtual) : ''}<button class="icone-btn" data-acao="remover-paranormal" data-i="${i}" aria-label="Remover ${esc(def.nome)}">✕</button></span>
-      <b>${esc(def.nome)}${p.escolha ? ` (${esc(p.escolha)})` : ''}</b><p>${esc(p.afinidade ? 'Afinidade: ' + def.afinidade : def.resumo)}</p>${brilha ? `<p class="aviso-afinidade"><b>Afinidade disponível.</b> No próximo poder paranormal (Transcender ou + Poder paranormal), escolha este de novo para ganhar: ${esc(def.afinidade)}</p>` : ''}${(() => { const b = botoesDados(def.nome, def.resumo + ' ' + (p.afinidade ? def.afinidade : '') + ' ' + (textoCompleto('habilidades', def.nome) || '')); return b ? `<div class="linha" style="margin-top:6px">${b}</div>` : ''; })()}</div>`;
+      <b>${esc(def.nome)}${p.escolha ? ` (${esc(p.escolha)})` : ''}</b>${!p.afinidade && textoCompleto('habilidades', def.nome) ? `<div class="texto-completo">${esc(textoCompleto('habilidades', def.nome))}</div>` : `<p>${esc(p.afinidade ? 'Afinidade: ' + def.afinidade : def.resumo)}</p>`}${brilha ? `<p class="aviso-afinidade"><b>Afinidade disponível.</b> No próximo poder paranormal (Transcender ou + Poder paranormal), escolha este de novo para ganhar: ${esc(def.afinidade)}</p>` : ''}${(() => { const b = botoesDados(def.nome, def.resumo + ' ' + (p.afinidade ? def.afinidade : '') + ' ' + (textoCompleto('habilidades', def.nome) || '')); return b ? `<div class="linha" style="margin-top:6px">${b}</div>` : ''; })()}</div>`;
   }).join('');
   const T = d.transcenderes, LT = d.limiteTranscender;
   return `<section class="painel" style="margin-top:14px"><div class="titulo-secao"><h2 class="faixa sangue">Poderes paranormais</h2>
@@ -194,11 +194,11 @@ export function secaoParanormais(f, d, transcender) {
 }
 // Janela com a lista de poderes paranormais, por elemento, com pré-requisitos
 export function janelaParanormal(f, d, fonte) {
-  const ordem = ['variavel', 'conhecimento', 'energia', 'morte', 'sangue'];
-  const nomesEl = { variavel: 'Qualquer elemento', conhecimento: 'Conhecimento', energia: 'Energia', morte: 'Morte', sangue: 'Sangue' };
+  const ordem = ['variavel', 'conhecimento', 'energia', 'morte', 'sangue', ...(fonte === 'transcender' ? [] : FORA_DO_TRANSCENDER)];
+  const nomesEl = { variavel: 'Qualquer elemento', conhecimento: 'Conhecimento', energia: 'Energia', morte: 'Morte', sangue: 'Sangue', sacrificio: 'Sacrifício (Hexatombe) · não ocupa vaga', transmissao: 'Transmissão (Sino) · não ocupa vaga' };
   const grupos = ordem.map(el => {
     const ps = PODERES_PARANORMAIS.filter(p => p.elemento === el && (p.fonte !== 'SaH' || f.modo === 'sah')).sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
-    return `<h3 class="titulo-vermelho">${sigilo(el, 'var(--el)')} ${nomesEl[el]}</h3><div class="cartoes">${ps.map(p => {
+    return `<h3 class="titulo-vermelho">${sigilo(FORA_DO_TRANSCENDER.includes(el) ? 'variavel' : el, 'var(--el)')} ${nomesEl[el]}</h3><div class="cartoes">${ps.map(p => {
       const tem = f.paranormais.filter(x => x.id === p.id);
       const baseAfin = poderParaAfinidade(f, p, elementoAfinidadeDisponivel(f, d, fonte));
       const afin = !!baseAfin;

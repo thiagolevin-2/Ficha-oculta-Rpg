@@ -1,5 +1,5 @@
 // instalar.js — o site como aplicativo: liga o sw.js (abrir sem internet), avisa de versão nova e oferece a instalação.
-import { abrirModal } from './rolagem.js?v=0.67';
+import { abrirModal } from './rolagem.js?v=0.68';
 let registro = null, convite = null, versaoNova = false, pediu = false, pronto = false, falhou = false, redesenhar = () => {};
 const jaInstalado = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const ehApple = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

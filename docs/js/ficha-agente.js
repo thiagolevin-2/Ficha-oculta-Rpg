@@ -1,18 +1,18 @@
 // Aba AGENTE: sinais vitais, Status operacional (condições e efeitos), defesa, pendências e níveis. Ações gerais da ficha.
 
-import { textoMecanica } from './mecanica.js?v=0.67';
-import { registrarMaldições } from './amaldicoados.js?v=0.67';
-import { abrirOrigem, pentagramaAtributos } from './criador.js?v=0.67';
-import { ESTADOS_FOTO, faixaEtaria, temPeso, origemAtiva, aumentoPermitido, tetoEtario, derivar, normalizar, ehSobrevivente, temOpcional, nexSeparado, opcoesGasto, periciaComAtributo } from './regras.js?v=0.67';
-import { sofrerDano, recuperar, resolverCondicoesDoTurno, marcarCondicao, perderFoco, iniciarTurno, encerrarTurno, fimDeCena, lembreteSustentados, textoTeste, d as dado, rolar } from './combate.js?v=0.67';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, ORIGEM, PODER, ITENS_CATALOGO, CONDICOES, PATENTES, FERIMENTOS, EXPOSICOES, PODER_PARANORMAL, USAVEIS, CRIACAO_ATRIBUTOS, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.67';
-import { esc, inteiro, uid, reduzirImagem, escolherArquivo, baixarArquivo, abertos, botaoAbrir, recolhida } from './util.js?v=0.67';
-import { estado } from './ficha-base.js?v=0.67';
-import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.67';
-import { DURA, campoImagem, HABILIDADES_MANUAIS, ICONE_D20, botaoUsar, consumirProximas, descreverEf, gastar, janelaEscolha, janelaGasto, janelaMultipla } from './ficha-base.js?v=0.67';
-import { acoesFicha, imprimirFicha } from './fichaUI.js?v=0.67';
-import { janelaDano } from './ficha-combate.js?v=0.67';
-import { registrosTranscender } from './ficha-poderes.js?v=0.67';
+import { textoMecanica } from './mecanica.js?v=0.68';
+import { registrarMaldições } from './amaldicoados.js?v=0.68';
+import { abrirOrigem, pentagramaAtributos } from './criador.js?v=0.68';
+import { ESTADOS_FOTO, faixaEtaria, temPeso, origemAtiva, aumentoPermitido, tetoEtario, derivar, normalizar, ehSobrevivente, temOpcional, nexSeparado, opcoesGasto, periciaComAtributo } from './regras.js?v=0.68';
+import { sofrerDano, recuperar, resolverCondicoesDoTurno, marcarCondicao, perderFoco, iniciarTurno, encerrarTurno, fimDeCena, lembreteSustentados, textoTeste, d as dado, rolar } from './combate.js?v=0.68';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, ORIGEM, PODER, ITENS_CATALOGO, CONDICOES, PATENTES, FERIMENTOS, EXPOSICOES, PODER_PARANORMAL, USAVEIS, CRIACAO_ATRIBUTOS, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.68';
+import { esc, inteiro, uid, reduzirImagem, escolherArquivo, baixarArquivo, abertos, botaoAbrir, recolhida } from './util.js?v=0.68';
+import { estado } from './ficha-base.js?v=0.68';
+import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.68';
+import { DURA, campoImagem, HABILIDADES_MANUAIS, ICONE_D20, botaoUsar, consumirProximas, descreverEf, gastar, janelaEscolha, janelaGasto, janelaMultipla } from './ficha-base.js?v=0.68';
+import { acoesFicha, imprimirFicha } from './fichaUI.js?v=0.68';
+import { janelaDano } from './ficha-combate.js?v=0.68';
+import { registrosTranscender } from './ficha-poderes.js?v=0.68';
 
 // ---------- Aba AGENTE ----------
 export function recurso(sigla, nome, cor, atual, max, campo, extra = '') {
@@ -263,7 +263,7 @@ export function acoesAgente(ctx, h) {
       if (alvo.id === 'reflexos' && d.reflexosFalha) return ctx.avisar('Falha automática em Reflexos.');
       const ops = opcoesGasto(ficha, d, alvo);
       const partesGasto = [];
-      let custo = 0, minimo = 0, bonus = 0, dados = 0, danoExtra = 0, troca = null, atr = null, caos = 0, carga = false, margemExtra = 0, rerrolar = false, furtivoD8 = false; const extras = [], danoDados = [], nomes = [];
+      let custo = 0, minimo = 0, bonus = 0, dados = 0, danoExtra = 0, troca = null, atr = null, caos = 0, carga = false, margemExtra = 0, rerrolar = false, furtivoD8 = false, multExtra = 0; const extras = [], danoDados = [], nomes = [];
       for (const o of ops) {
         if (o.id === 'ataque-especial') {
           const at = inteiro(document.getElementById('ae-ataque')?.value, 0, 8, 0), dn = inteiro(document.getElementById('ae-dano')?.value, 0, 8, 0);
@@ -272,7 +272,7 @@ export function acoesAgente(ctx, h) {
         } else if (document.getElementById('gasto-' + o.id)?.checked) {
           custo += o.custo; minimo = Math.max(minimo, o.custo); partesGasto.push([o.nome.replace(/ \(.*\)$/, ''), o.custo]); bonus += o.bonus || 0; dados += o.dados || 0; nomes.push(o.nome.replace(/ \(.*\)$/, ''));
           if (o.dadoExtra) extras.push(o.dadoExtra); if (o.danoDados) danoDados.push(o.danoDados);
-          if (o.troca) troca = o.troca; if (o.atr) atr = o.atr; if (o.caos) caos = o.caos; if (o.carga) carga = true; if (o.margem) margemExtra += o.margem; if (o.rerrolar) rerrolar = true; if (o.furtivoD8) furtivoD8 = true;
+          if (o.troca) troca = o.troca; if (o.atr) atr = o.atr; if (o.caos) caos = o.caos; if (o.carga) carga = true; if (o.margem) margemExtra += o.margem; if (o.mult) multExtra += o.mult; if (o.rerrolar) rerrolar = true; if (o.furtivoD8) furtivoD8 = true;
         }
       }
       const k = d.pd ? 'PD' : 'PE';
@@ -300,7 +300,7 @@ export function acoesAgente(ctx, h) {
       } else {
         const a = d.ataques[alvo.i];
         const dadosFurtivos = danoDados.map(x => (furtivoD8 ? x.replace(/d6$/, 'd8') : x));
-        item = await rolarTesteUI({ titulo: `Ataque · ${a.nome}${sufixo}`, quem: quem(), dados: pool(a.dados, dados), bonus: a.bonus + bonus, margem: Math.max(2, a.margem - margemExtra), mult: a.mult, gruposCritico: a.gruposCritico, tipo: 'ataque', criticoExtra: a.criticoExtra, formulaDano: a.formula + (danoExtra ? `+${danoExtra}` : '') + dadosFurtivos.map(x => '+' + x).join('') });
+        item = await rolarTesteUI({ titulo: `Ataque · ${a.nome}${sufixo}`, quem: quem(), dados: pool(a.dados, dados), bonus: a.bonus + bonus, margem: Math.max(2, a.margem - margemExtra), mult: a.mult + multExtra, gruposCritico: a.gruposCritico, tipo: 'ataque', criticoExtra: a.criticoExtra, formulaDano: a.formula + (danoExtra ? `+${danoExtra}` : '') + dadosFurtivos.map(x => '+' + x).join('') });
       }
       // Valer-se do Caos: o dado extra é o último rolado
       if (caos && item?.valores) {

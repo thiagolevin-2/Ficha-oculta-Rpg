@@ -1,11 +1,11 @@
 // campanha.js — Minhas campanhas: cartões, trocar de campanha, jogadores, sessões, lixeira, exportar e importar.
 // A campanha ABERTA é a própria Área do Mestre (mestre.campanha diz qual é). As fechadas ficam guardadas à parte.
 // O Livro de homebrews é um só: não troca com a campanha.
-import { esc, uid, avisar, baixarArquivo, escolherArquivo, reduzirImagem } from './util.js?v=0.67';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.67';
-import { imagensDoMapa } from './cenario.js?v=0.67';
-import { cartoesCru, lerCartoes, salvarCartoes, lerFechada, temFechada, trocarMestre, copiaDeAntes, lerCopiaDeAntes, apagarCopiaDeAntes, lerCopia, salvarCopia, lerImagens, guardarImagens, novaImagemId } from './armazenamento.js?v=0.67';
-import { codigoGuardadoDoMestre, fecharMesa, imagemDeMapa, imagemValida, linkConvite, mesa, normalizarCodigo, resumoRecebido, rolagemRecebida } from './mesa.js?v=0.67';
+import { esc, uid, avisar, baixarArquivo, escolherArquivo, reduzirImagem } from './util.js?v=0.68';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.68';
+import { imagensDoMapa } from './cenario.js?v=0.68';
+import { cartoesCru, lerCartoes, salvarCartoes, lerFechada, temFechada, trocarMestre, copiaDeAntes, lerCopiaDeAntes, apagarCopiaDeAntes, lerCopia, salvarCopia, lerImagens, guardarImagens, novaImagemId } from './armazenamento.js?v=0.68';
+import { codigoGuardadoDoMestre, fecharMesa, imagemDeMapa, imagemValida, linkConvite, mesa, normalizarCodigo, resumoRecebido, rolagemRecebida } from './mesa.js?v=0.68';
 
 const DIA = 86_400_000, LIMITE = 50, TIPO = 'fichaoculta-campanha';
 const ROLAGENS_SESSAO = 150, SESSOES_COM_ROLAGENS = 20; // o navegador guarda cerca de 5 MB: sessão antiga fica com o resumo e os totais
