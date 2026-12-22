@@ -1,10 +1,10 @@
-import { OPCIONAIS_LIVRES, ORIGEM, PERICIA, MODOS, OPCIONAIS, ATRIBUTOS, CRIACAO_ATRIBUTOS, CLASSES, ORIGENS, PERICIAS, NEX, TREINAMENTO_ESPECIAL } from './catalogo.js?v=0.70';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.70';
-import { esc, semAcento, sigilo, imagemOpcional, inteiro, lerTextos } from './util.js?v=0.70';
-import { classeDaFicha, classeNova, limparClasse } from './natureza.js?v=0.70';
-import { noLivro, paraFicha } from './homebrew.js?v=0.70';
-import { simboloDaRoda } from './simbolos.js?v=0.70';
-import { novaFicha, normalizar, derivar, faixaEtaria, PESOS_IDADE, tetoEtario } from './regras.js?v=0.70';
+import { OPCIONAIS_LIVRES, ORIGEM, PERICIA, MODOS, OPCIONAIS, ATRIBUTOS, CRIACAO_ATRIBUTOS, CLASSES, ORIGENS, PERICIAS, NEX, TREINAMENTO_ESPECIAL } from './catalogo.js?v=0.74';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.74';
+import { esc, semAcento, sigilo, imagemOpcional, inteiro, lerTextos } from './util.js?v=0.74';
+import { classeDaFicha, classeNova, limparClasse } from './natureza.js?v=0.74';
+import { noLivro, paraFicha } from './homebrew.js?v=0.74';
+import { simboloDaRoda } from './simbolos.js?v=0.74';
+import { novaFicha, normalizar, derivar, faixaEtaria, PESOS_IDADE, tetoEtario } from './regras.js?v=0.74';
 // ═══════════ origens-ui ═══════════
 const carregarOrigens = async () => (await lerTextos()).origens || {};
 
@@ -63,20 +63,21 @@ const fonteTag = f => f === 'SaH' ? '<span class="etiqueta sah">SaH</span>' : '<
 
 const TAG_LIVRO = '<span class="etiqueta">Homebrew</span>';
 // A classe e a origem escolhidas, do livro de regras ou do livro de homebrews
-const classeDo = f => { const n = classeNova(f), c = classeDaFicha(f); return n ? { ...c, pericias: { fixas: n.pericias.fixas.map(p => [p]), livres: n.pericias.livres } } : c; };
+const classeDo = classeDaFicha;
 const origemDo = f => ORIGEM[f.origem] || (f.origem === 'propria' && f.origemPropria.pericias?.length ? f.origemPropria : null);
 
 // ---------- Cálculo das perícias treinadas no criador ----------
 export function periciasDoRascunho(r) {
-  const f = r.ficha, cls = classeDo(f), o = origemDo(f);
+  const f = r.ficha, cls = classeDo(comOpcoes(r)), o = origemDo(f);
   const faixa = faixaEtaria(comOpcoes(r));
   const daOrigem = o ? o.pericias.map((p, i) => !faixa?.origem || f.beneficiosOrigem.includes(String(i)) ? (p === '*' ? r.origemLivres[i] : p) : '').filter(Boolean) : [];
   const daClasse = cls.pericias.fixas.map((grupo, i) => (grupo.length === 1 ? grupo[0] : r.fixas[i])).filter(Boolean);
   const repetidas = daClasse.filter(p => daOrigem.includes(p)).length;
-  const qtdLivres = Math.max(0, cls.pericias.livres + f.atributos.int + repetidas);
+  const daPropria = f.origem === 'propria' && !o && !faixa?.origem ? 2 : 0; // origem própria sem perícias definidas: as duas são escolhidas aqui
+  const qtdLivres = Math.max(0, cls.pericias.livres + f.atributos.int + repetidas + daPropria);
   const base = new Set([...daOrigem, ...daClasse]);
   const livres = r.livres.filter(p => !base.has(p)).slice(0, qtdLivres);
-  return { daOrigem, daClasse, livres, qtdLivres, todas: new Set([...base, ...livres]), repetidas };
+  return { daOrigem, daClasse, livres, qtdLivres, todas: new Set([...base, ...livres]), repetidas, daPropria };
 }
 
 function aplicarNaFicha(r) {
@@ -116,7 +117,7 @@ export function problemasDoPasso(r, indice = r.passo) {
   if (passo === 'origem' && faixa?.origem && f.beneficiosOrigem.length !== faixa.origem) p.push(`Escolha ${faixa.origem} benefício(s) da origem.`);
   if (passo === 'origem' && ORIGEM[f.origem]) ORIGEM[f.origem].pericias.forEach((x, i) => { if (x === '*' && (!faixa?.origem || f.beneficiosOrigem.includes(String(i))) && !r.origemLivres[i]) p.push('Escolha as perícias da origem.'); });
   if (passo === 'pericias') {
-    const cls = classeDo(f);
+    const cls = classeDo(comOpcoes(r));
     cls.pericias.fixas.forEach((g, i) => { if (g.length > 1 && !r.fixas[i]) p.push(`Escolha ${g.map(x => PERICIA[x].nome).join(' ou ')}.`); });
     const s = periciasDoRascunho(r);
     if (s.livres.length < s.qtdLivres) p.push(`Escolha mais ${s.qtdLivres - s.livres.length} perícia(s).`);
@@ -248,14 +249,14 @@ function passoClasse(r) {
 }
 
 function passoPericias(r) {
-  const f = r.ficha, cls = classeDo(f);
+  const f = r.ficha, cls = classeDo(comOpcoes(r));
   const s = periciasDoRascunho(r);
   const fixas = cls.pericias.fixas.map((g, i) => g.length === 1 ? `<span class="etiqueta">${PERICIA[g[0]].nome} (classe)</span>` : `<label class="campo"><span>Classe: escolha uma</span><select data-cri-fixa="${i}">${['<option value="">Escolha…</option>', ...g.map(x => `<option value="${x}" ${r.fixas[i] === x ? 'selected' : ''}>${PERICIA[x].nome}</option>`)].join('')}</select></label>`).join('');
   return `<div class="painel"><div class="linha">${fixas}</div>
     <p style="margin-top:10px">Da origem: ${s.daOrigem.map(p => `<span class="etiqueta">${PERICIA[p].nome}</span>`).join(' ') || '<span class="apagado">nenhuma</span>'}</p>
     ${s.repetidas ? `<p class="apagado">Uma perícia da classe repete a da origem: você ganha ${s.repetidas} escolha(s) a mais.</p>` : ''}
     <div class="titulo-secao" style="margin-top:12px"><h3>Perícias à escolha</h3><span class="contador ${s.livres.length > s.qtdLivres ? 'erro' : ''}">${s.livres.length} / ${s.qtdLivres}</span></div>
-    <p class="apagado">${cls.pericias.livres} + Intelecto (${f.atributos.int})${s.repetidas ? ` + ${s.repetidas}` : ''}. Cada perícia treinada dá +5.</p>
+    <p class="apagado">${cls.pericias.livres} + Intelecto (${f.atributos.int})${s.repetidas ? ` + ${s.repetidas}` : ''}${s.daPropria ? ` + ${s.daPropria} da origem` : ''}. Cada perícia treinada dá +5.</p>
     <div class="cartoes" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr))">${PERICIAS.map(p => {
       const fixa = s.daOrigem.includes(p.id) || s.daClasse.includes(p.id);
       const marcada = fixa || s.livres.includes(p.id);

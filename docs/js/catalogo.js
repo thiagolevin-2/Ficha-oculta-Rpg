@@ -240,12 +240,12 @@ export const TRILHAS_AS = [
   {"id": "performatico", "nome": "Combatente Performático", "classe": "combatente", "fonte": "AS03", "habilidades": [[2, "Ensaio", "Nova ação de interlúdio, ensaiar combate: +1 na margem de ameaça até o próximo interlúdio (+2 em NEX 40%, +3 em 65%, +4 em 99%); aliados podem ensaiar junto."], [8, "Frase de Efeito", "Quando você ou um aliado em alcance curto obter um acerto crítico, você pode gastar 2 PE para exclamar sua grande frase e mudar o multiplicador de crítico do ataque para um valor igual a sua Presença."], [13, "Mosh Pit", "Quando está flanqueando um alvo, você e todos os seus aliados flanqueando ou adjacentes ao mesmo alvo recebem +1d6 nas rolagens de dano contra ele para cada aliado cercando-o (até o limite de +5d6)."], [20, "Ritmo Contagiante", "No início do combate, você e aliados em alcance médio recebem +5 na Defesa até o fim dele; cada acerto crítico seu aumenta esse bônus em +1."]], "aviso": "Regra opcional do Arquivo Secreto #03: trilha geral; especialistas e ocultistas também podem escolhê-la (com o nome adaptado)."},
   {"id": "performatico-especialista", "nome": "Especialista Performático", "classe": "especialista", "fonte": "AS03", "habilidades": [[2, "Ensaio", "Nova ação de interlúdio, ensaiar combate: +1 na margem de ameaça até o próximo interlúdio (+2 em NEX 40%, +3 em 65%, +4 em 99%); aliados podem ensaiar junto."], [8, "Frase de Efeito", "Quando você ou um aliado em alcance curto obter um acerto crítico, você pode gastar 2 PE para exclamar sua grande frase e mudar o multiplicador de crítico do ataque para um valor igual a sua Presença."], [13, "Mosh Pit", "Quando está flanqueando um alvo, você e todos os seus aliados flanqueando ou adjacentes ao mesmo alvo recebem +1d6 nas rolagens de dano contra ele para cada aliado cercando-o (até o limite de +5d6)."], [20, "Ritmo Contagiante", "No início do combate, você e aliados em alcance médio recebem +5 na Defesa até o fim dele; cada acerto crítico seu aumenta esse bônus em +1."]], "aviso": "Regra opcional do Arquivo Secreto #03: trilha geral; especialistas e ocultistas também podem escolhê-la (com o nome adaptado)."},
   {"id": "performatico-ocultista", "nome": "Ocultista Performático", "classe": "ocultista", "fonte": "AS03", "habilidades": [[2, "Ensaio", "Nova ação de interlúdio, ensaiar combate: +1 na margem de ameaça até o próximo interlúdio (+2 em NEX 40%, +3 em 65%, +4 em 99%); aliados podem ensaiar junto."], [8, "Frase de Efeito", "Quando você ou um aliado em alcance curto obter um acerto crítico, você pode gastar 2 PE para exclamar sua grande frase e mudar o multiplicador de crítico do ataque para um valor igual a sua Presença."], [13, "Mosh Pit", "Quando está flanqueando um alvo, você e todos os seus aliados flanqueando ou adjacentes ao mesmo alvo recebem +1d6 nas rolagens de dano contra ele para cada aliado cercando-o (até o limite de +5d6)."], [20, "Ritmo Contagiante", "No início do combate, você e aliados em alcance médio recebem +5 na Defesa até o fim dele; cada acerto crítico seu aumenta esse bônus em +1."]], "aviso": "Regra opcional do Arquivo Secreto #03: trilha geral; especialistas e ocultistas também podem escolhê-la (com o nome adaptado)."},
-  {"id": "granadeiro", "nome": "Granadeiro Blaster", "classe": "especialista", "fonte": "AS04", "habilidades": [[2, "Meus Bebês", "Você recebe treinamento em Profissão (químico), se já for treinado nessas perícia, recebe +5 nela. Além disso, começa a missão com 1 explosivo autoral (não conta para o seu limite de itens)."], [8, "Fogo Amigo", "Recebe Perito em Explosivos (ou dobra os efeitos dele se já tiver) e a área dos seus explosivos aumenta em +6m."], [13, "O Calor do Momento", "Ação completa e 4 PE para fabricar um explosivo autoral às pressas, com 25% de chance de explodir na sua mão ao usar."], [20, "Memória Muscular", "Explosivos autorais fabricados por você podem ser empunhados por qualquer pessoa como ação livre, e você pode gastar 4 PE para usar um explosivo autoral como uma ação de movimento (mesmo em um lança-granadas)."]]},
+  {"id": "granadeiro", "nome": "Granadeiro Blaster", "classe": "especialista", "fonte": "AS04", "habilidades": [[2, "Meus Bebês", "Você recebe treinamento em Profissão (químico), se já for treinado nessas perícia, recebe +5 nela. Além disso, começa a missão com 1 explosivo autoral (não conta para o seu limite de itens).", {"treinaOuMais": "profissao", "treinaMais": 5, "soSe": "quimic"}], [8, "Fogo Amigo", "Recebe Perito em Explosivos (ou dobra os efeitos dele se já tiver) e a área dos seus explosivos aumenta em +6m."], [13, "O Calor do Momento", "Ação completa e 4 PE para fabricar um explosivo autoral às pressas, com 25% de chance de explodir na sua mão ao usar."], [20, "Memória Muscular", "Explosivos autorais fabricados por você podem ser empunhados por qualquer pessoa como ação livre, e você pode gastar 4 PE para usar um explosivo autoral como uma ação de movimento (mesmo em um lança-granadas)."]]},
   {"id": "criptologista", "nome": "Criptologista do Oculto", "classe": "ocultista", "fonte": "AS05", "habilidades": [[2, "Método Intuitivo", "Recebe Criar Selo (se já tiver, dobra o máximo de selos) e cria 2 selos por ação de interlúdio, +1 por habilidade desta trilha."], [8, "Caligrafia Eficiente", "O teste para usar o Selo de um ritual que o usuário não conhece muda para Ocultismo (DT 10 + custo em PE do ritual). Além disso, você recebe +5 em testes para identificar rituais."], [13, "Decifrar à Distância", "Usa um selo só lendo mentalmente, sem empunhar, desde que em alcance curto; +5 para extrair informação de sigilos e sinais do Outro Lado."], [20, "Selo Supremo", "Seus selos dispensam teste de Ocultismo; e os rituais deles têm +5 na DT, +3 dados de dano e formas avançadas sem custo extra para quem usa."]]},
-  {"id": "monstruoso-especialista", "nome": "Monstruoso", "classe": "especialista", "fonte": "AS07", "habilidades": [[2, "Ser Experimentado", "Treina Ocultismo e escolhe um elemento (–2 em Diplomacia, Enganação e Intuição). Um experimento diário (ação completa + componente) recupera 1d8+1 PV e dá efeitos do elemento, inclusive trocar o atributo dos PE."], [8, "Ser Testado", "Penalidade social vira –5; o experimento cura 2d8+2 PV e permite sacrificar pontos de um atributo por bônus maiores, conforme o elemento."], [13, "Ser Expurgado", "Troca um braço por um braço paranormal do elemento (–1 de Presença, penalidade social –1 dado); o experimento cura 3d8+3 PV e libera os poderes do braço."], [20, "Ser Apavorante", "–1 de Presença e penalidade social –2 dados; o experimento cura 4d8+4 PV, os efeitos de Ser Experimentado ficam mais fortes, +1 no atributo do elemento e aprende um ritual."]], "aviso": "Variante do Monstruoso para especialistas (Arquivo Secreto #07): usa a Progressão de NEX do Sobrevivendo ao Horror (ligue a regra opcional na aba Notas)."},
-  {"id": "monstruoso-ocultista", "nome": "Monstruoso", "classe": "ocultista", "fonte": "AS07", "habilidades": [[2, "Ser Escarificado", "+2 em Ocultismo e escolhe um elemento (–2 em Diplomacia, Enganação e Intuição). Uma escarificação diária recupera 1d4 PE e troca o atributo dos PE e da DT dos rituais pelo do elemento (+1 nele)."], [8, "Ser Perfurado", "Penalidade social vira –5; a escarificação recupera 1d6 PE e você ganha Tatuagem Ritualística ampliada para os rituais do elemento marcados na pele."], [13, "Ser Rasgado", "–1 de Presença e penalidade social –1 dado; a escarificação recupera 1d8 PE, +2 na DT dos rituais marcados e um efeito extra ao conjurar rituais do elemento."], [20, "Ser Mutilado", "–1 de Presença e penalidade social –2 dados; a escarificação recupera 1d12 PE, conjura rituais marcados sem fala, gestos ou componentes e aprende um ritual do elemento e um de Medo de 4º círculo."]], "aviso": "Variante do Monstruoso para ocultistas (Arquivo Secreto #07): usa a Progressão de NEX do Sobrevivendo ao Horror (ligue a regra opcional na aba Notas)."},
+  {"id": "monstruoso-especialista", "nome": "Monstruoso", "classe": "especialista", "fonte": "AS07", "habilidades": [[2, "Ser Experimentado", "Treina Ocultismo e escolhe um elemento (–2 em Diplomacia, Enganação e Intuição). Um experimento diário (ação completa + componente) recupera 1d8+1 PV e dá efeitos do elemento, inclusive trocar o atributo dos PE.", { treinaOuMais: 'ocultismo', pericia: { diplomacia: -2, enganacao: -2, intuicao: -2 } }], [8, "Ser Testado", "Penalidade social vira –5; o experimento cura 2d8+2 PV e permite sacrificar pontos de um atributo por bônus maiores, conforme o elemento.", { pericia: { diplomacia: -3, enganacao: -3, intuicao: -3 } }], [13, "Ser Expurgado", "Troca um braço por um braço paranormal do elemento (–1 de Presença, penalidade social –1 dado); o experimento cura 3d8+3 PV e libera os poderes do braço.", { pericia: { diplomacia: 5, enganacao: 5, intuicao: 5 }, dadosPericia: { diplomacia: -1, enganacao: -1, intuicao: -1 } }], [20, "Ser Apavorante", "–1 de Presença e penalidade social –2 dados; o experimento cura 4d8+4 PV, os efeitos de Ser Experimentado ficam mais fortes, +1 no atributo do elemento e aprende um ritual.", { dadosPericia: { diplomacia: -1, enganacao: -1, intuicao: -1 } }]], "aviso": "Variante do Monstruoso para especialistas (Arquivo Secreto #07): usa a Progressão de NEX do Sobrevivendo ao Horror (ligue a regra opcional na aba Notas)."},
+  {"id": "monstruoso-ocultista", "nome": "Monstruoso", "classe": "ocultista", "fonte": "AS07", "habilidades": [[2, "Ser Escarificado", "+2 em Ocultismo e escolhe um elemento (–2 em Diplomacia, Enganação e Intuição). Uma escarificação diária recupera 1d4 PE e troca o atributo dos PE e da DT dos rituais pelo do elemento (+1 nele).", { pericia: { ocultismo: 2, diplomacia: -2, enganacao: -2, intuicao: -2 } }], [8, "Ser Perfurado", "Penalidade social vira –5; a escarificação recupera 1d6 PE e você ganha Tatuagem Ritualística ampliada para os rituais do elemento marcados na pele.", { pericia: { diplomacia: -3, enganacao: -3, intuicao: -3 } }], [13, "Ser Rasgado", "–1 de Presença e penalidade social –1 dado; a escarificação recupera 1d8 PE, +2 na DT dos rituais marcados e um efeito extra ao conjurar rituais do elemento.", { pericia: { diplomacia: 5, enganacao: 5, intuicao: 5 }, dadosPericia: { diplomacia: -1, enganacao: -1, intuicao: -1 } }], [20, "Ser Mutilado", "–1 de Presença e penalidade social –2 dados; a escarificação recupera 1d12 PE, conjura rituais marcados sem fala, gestos ou componentes e aprende um ritual do elemento e um de Medo de 4º círculo.", { dadosPericia: { diplomacia: -1, enganacao: -1, intuicao: -1 } }]], "aviso": "Variante do Monstruoso para ocultistas (Arquivo Secreto #07): usa a Progressão de NEX do Sobrevivendo ao Horror (ligue a regra opcional na aba Notas)."},
   {"id": "incursor", "nome": "Incursor", "classe": "combatente", "fonte": "AS09", "habilidades": [[2, "Close Quarters Battle", "Treina Tática (ou +2). Dano com arma de fogo aumenta no valor do seu bônus em Tática, e você não sofre –1 dado contra alvo engajado em combate corpo a corpo.", {"treinaOuMais": "tatica"}], [8, "Especialista Tático", "Recebe o poder Tática de Abordagem, mesmo sem os pré-requisitos. Se escolhê-lo de novo como poder: 3 PE aumentam o dado de tática em um passo (d8, d10 com 6 PE, d12 com 9 PE)."], [13, "Proteger Reféns", "Reação e 2 PE: vira o alvo de um efeito negativo que atingiria um ser a até 3m (até três seres diferentes por rodada). Se for dano, mais 2 PE o reduzem à metade. Agarrando um alvo, pode anular os 50% de chance de acertar o alvo errado."], [20, "Alvo Prioritário", "O mestre informa o VD dos inimigos que você vê. 5 PE para marcar um alvo prioritário: com VD até 200, qualquer dano seu o leva a 0 PV; acima, +5 na margem de ameaça contra ele."]]},
-  {"id": "piloto-drone", "nome": "Piloto de Drone", "classe": "especialista", "fonte": "AS09", "habilidades": [[2, "Companheiro Drone", "Treina Pilotagem ou Tecnologia, à escolha (ou +2 nela). Recebe um drone de combate tático fora do limite de itens; se for danificado ou destruído, 1 ação de interlúdio conserta ou traz outro."], [8, "Drone em Combate", "3 PE garantem que o drone continue intacto quando correr risco. Ele recebe duas modificações que não aumentam a categoria."], [13, "Drone em Interlúdio", "3 PE no interlúdio: o drone vigia, nenhuma ameaça interrompe o descanso e dormir recupera +2 PV e +2 PE. Mais duas modificações (total 4); manter o drone intacto custa 2 PE."], [20, "Drone de Eficiência Máxima", "Ação padrão e 5 PE: o drone ajuda você e até cinco seres em alcance longo até o fim da cena. Mais três modificações (total 7); manter o drone intacto custa 1 PE."]]},
+  {"id": "piloto-drone", "nome": "Piloto de Drone", "classe": "especialista", "fonte": "AS09", "habilidades": [[2, "Companheiro Drone", "Treina Pilotagem ou Tecnologia, à escolha (ou +2 nela). Recebe um drone de combate tático fora do limite de itens; se for danificado ou destruído, 1 ação de interlúdio conserta ou traz outro.", {"treinaEscolha": "drone"}], [8, "Drone em Combate", "3 PE garantem que o drone continue intacto quando correr risco. Ele recebe duas modificações que não aumentam a categoria."], [13, "Drone em Interlúdio", "3 PE no interlúdio: o drone vigia, nenhuma ameaça interrompe o descanso e dormir recupera +2 PV e +2 PE. Mais duas modificações (total 4); manter o drone intacto custa 2 PE."], [20, "Drone de Eficiência Máxima", "Ação padrão e 5 PE: o drone ajuda você e até cinco seres em alcance longo até o fim da cena. Mais três modificações (total 7); manter o drone intacto custa 1 PE."]]},
 ];
 export const PODERES_AS = [
   {"nome": "Ritual Intenso", "classe": "ocultista", "resumo": "Você soma sua Presença nas rolagens de dano e de cura de seus rituais.", "req": "Pre 2", "fonte": "AS01", "repete": false},
@@ -253,9 +253,9 @@ export const PODERES_AS = [
   {"nome": "Acostumado à Maldição", "classe": "ocultista", "resumo": "Escolha um elemento (menos Medo): falhar no teste do preço de itens amaldiçoados desse elemento não custa Sanidade (os outros efeitos negativos continuam).", "req": "Int 2, conjurar ritual de 2º círculo do elemento escolhido", "fonte": "AS01", "repete": false},
   {"nome": "Reter Ritual de Combate", "classe": "ocultista", "resumo": "Reação: quando um alvo sai da linha de um ritual retido que o prejudica, a duração vira cena. Se uma condição o impedir de reter rituais, reação e 1 PE por ritual para mantê-los até o fim da cena. Só com a regra opcional Reter Ritual.", "req": "Int 2, conjurar ritual de 1º círculo. Este poder só pode ser escolhido se estiver usando a regra opcional de Reter Ritual (p. 58)", "fonte": "AS01", "repete": false},
   {"nome": "Habilidade Aprimorada", "classe": "geral", "resumo": "Escolha uma habilidade ou ritual com DT: a DT aumenta em +2. Pode repetir para outras, ou duas vezes na mesma (total +5).", "req": "", "fonte": "AS01", "repete": true},
-  {"nome": "Instintos Urbanos", "classe": "geral", "resumo": "Treina Crime (ou +2). Em lugares fechados, Crime DT 20 acha uma rota de fuga: ação de movimento extra ao fugir e +2 na Defesa.", "req": "Agi 2", "fonte": "AS01", "repete": false},
+  {"nome": "Instintos Urbanos", "classe": "geral", "resumo": "Treina Crime (ou +2). Em lugares fechados, Crime DT 20 acha uma rota de fuga: ação de movimento extra ao fugir e +2 na Defesa.", "req": "Agi 2", "fonte": "AS01", "repete": false, "ef": {"treinaOuMais": "crime"}},
   {"nome": "Cicatrizes Expostas", "classe": "geral", "resumo": "Ação de movimento para expor suas cicatrizes: +1d8 no dano até o fim da cena, mas –1 dado em Vontade e em testes que exigem calma (também vale se outro expuser).", "req": "ter cicatrizes", "fonte": "AS01", "repete": false},
-  {"nome": "Curiosidade Oculta", "classe": "geral", "resumo": "Você recebe treinamento em Ocultismo ou, se já for treinado nesta perícia, recebe +2 nela.", "req": "Int 2", "fonte": "AS01", "repete": false},
+  {"nome": "Curiosidade Oculta", "classe": "geral", "resumo": "Você recebe treinamento em Ocultismo ou, se já for treinado nesta perícia, recebe +2 nela.", "req": "Int 2", "fonte": "AS01", "repete": false, "ef": {"treinaOuMais": "ocultismo"}},
   {"nome": "Especialista Esotérico", "classe": "geral", "resumo": "Ao conjurar um ritual, você pode combinar os efeitos de até três catalisadores ritualísticos diferentes ao mesmo tempo.", "req": "Int 3, conjurar ritual de 2º círculo, Domínio Esotérico", "fonte": "AS01", "repete": false},
   {"nome": "Guardião da Tropa", "classe": "combatente", "resumo": "Se um aliado adjacente for alvo de um ataque ou habilidade que tenha ele como alvo único, você pode gastar uma reação e 2 PE para sofrer o ataque ou habilidade por ele.", "req": "Ataque Especial, Casca Grossa", "fonte": "AS03", "repete": false},
   {"nome": "Vitalidade Sofrida", "classe": "combatente", "resumo": "Seus pontos de vida iniciais e a cada novo nível de exposição mudam para 24 + Vigor e 6 PV (+Vig), respectivamente. Aplique aos níveis que já tem e aos níveis futuros.", "req": "Ataque Especial", "fonte": "AS03", "repete": false},
@@ -285,11 +285,11 @@ export const PODERES_AS = [
   {"nome": "Catálogo de Criaturas Ambulante", "classe": "ocultista", "resumo": "Identifica criaturas com ação de movimento (em vez de completa) e sem vê-las, só por vestígios deixados no ambiente.", "req": "Identificação Paranormal", "fonte": "AS05", "repete": false},
   {"nome": "Meditação Ocultista", "classe": "ocultista", "resumo": "Nova ação de interlúdio, Meditação (1 por interlúdio): recupera PE igual ao dobro do seu limite de PE (metade em condição precária; ×3 confortável; ×4 luxuosa).", "req": "", "fonte": "AS05", "repete": false},
   {"nome": "Ruído de Comunicação", "classe": "ocultista", "resumo": "Uma vez por rodada, reação e 3 PE quando um ser em alcance curto recebe bônus ou penalidade em dados: inverte o efeito (bônus vira penalidade e vice-versa), até o fim do efeito ou da cena. Não vale para penalidades autoimpostas.", "req": "", "fonte": "AS05", "repete": false},
-  {"nome": "Apaixonado por Veículos", "classe": "geral", "resumo": "Você recebe treinamento em Pilotagem ou, se já for treinado nesta perícia, recebe +2 nela.", "req": "Agi 2", "fonte": "AS05", "repete": false},
+  {"nome": "Apaixonado por Veículos", "classe": "geral", "resumo": "Você recebe treinamento em Pilotagem ou, se já for treinado nesta perícia, recebe +2 nela.", "req": "Agi 2", "fonte": "AS05", "repete": false, "ef": {"treinaOuMais": "pilotagem"}},
   {"nome": "Desafiar o Ego", "classe": "geral", "resumo": "Uma vez por rodada, reação e 1 PE quando um aliado ataca: se acertar, causa dano extra igual à sua Presença; se errar, você recupera o PE.", "req": "Pre 2", "fonte": "AS05", "repete": false},
-  {"nome": "Direção Defensiva", "classe": "geral", "resumo": "Treina Pilotagem (ou +2); dirigindo, todos no veículo recebem +2 na Defesa e em resistências.", "req": "", "fonte": "AS05", "repete": false},
+  {"nome": "Direção Defensiva", "classe": "geral", "resumo": "Treina Pilotagem (ou +2); dirigindo, todos no veículo recebem +2 na Defesa e em resistências.", "req": "", "fonte": "AS05", "repete": false, "ef": {"treinaOuMais": "pilotagem"}},
   {"nome": "Análise Combativa", "classe": "combatente", "resumo": "Quando faz um teste usando Ciente das Cicatrizes, você recebe +5 nesse teste.", "req": "Ciente das Cicatrizes", "fonte": "AS06", "repete": false},
-  {"nome": "Especialista em Proteção Leve", "classe": "combatente", "resumo": "Se estiver usando uma proteção leve, você recebe +2 na Defesa e em Reflexos.", "req": "", "fonte": "AS06", "repete": false},
+  {"nome": "Especialista em Proteção Leve", "classe": "combatente", "resumo": "Se estiver usando uma proteção leve, você recebe +2 na Defesa e em Reflexos.", "req": "", "fonte": "AS06", "repete": false, "ef": {"comLeve": true, "defesa": 2, "pericia": {"reflexos": 2}}},
   {"nome": "Médico da Salvação", "classe": "especialista", "resumo": "Os dados de sua habilidade de médico de campo Paramédico aumentam de d10 para d12.", "req": "Paramédico", "fonte": "AS06", "repete": false},
   {"nome": "Resgatar da Morte", "classe": "especialista", "resumo": "Quando faz um teste de primeiros socorros (OPRPG, p. 46), você pode gastar 2 PE para obter sucesso automático nesse teste. Você só pode usar essa habilidade no mesmo ser uma vez por cena.", "req": "veterano em Medicina", "fonte": "AS06", "repete": false},
   {"nome": "Veterano da Equipe de Trauma", "classe": "especialista", "resumo": "Quando usa a habilidade de médico de campo Equipe de Trauma, você remove até três condições negativas (exceto morrendo), em vez de apenas uma.", "req": "Paramédico, Equipe de Trauma", "fonte": "AS06", "repete": false},
@@ -297,9 +297,9 @@ export const PODERES_AS = [
   {"nome": "Farmacêutico de Campo", "classe": "especialista", "resumo": "Uma vez por cena de interlúdio em que tenha um kit de medicina, escolha um cicatrizante ou medicamento e gaste 2 PE, mais 2 PE por categoria do item escolhido. Você cria o item.", "req": "treinado em Medicina e Profissão (químico ou similar)", "fonte": "AS06", "repete": false},
   {"nome": "Barreira do Oculto", "classe": "ocultista", "resumo": "Ao conjurar um ritual do elemento escolhido, gaste PE (até seu limite): +2 na Defesa por PE durante 1 rodada.", "req": "Especialista em Elemento no elemento escolhido, NEX 30%", "fonte": "AS06", "repete": false},
   {"nome": "Grão-Mestre em Elemento", "classe": "ocultista", "resumo": "Ao conjurar um ritual do elemento escolhido, 1 PE para um efeito extra num alvo até o fim da cena: bônus num aliado ou condição num inimigo (debilitado, enjoado, esmorecido ou desprevenido, conforme o elemento).", "req": "Mestre em Elemento no elemento escolhido, NEX 60%", "fonte": "AS06", "repete": false},
-  {"nome": "Adaptação Climática", "classe": "geral", "resumo": "Você recebe +2 em Fortitude e não sofre dano por clima muito quente, muito frio, calor extremo ou frio extremo.", "req": "Vig 2", "fonte": "AS06", "repete": false},
+  {"nome": "Adaptação Climática", "classe": "geral", "resumo": "Você recebe +2 em Fortitude e não sofre dano por clima muito quente, muito frio, calor extremo ou frio extremo.", "req": "Vig 2", "fonte": "AS06", "repete": false, "ef": {"pericia": {"fortitude": 2}}},
   {"nome": "Especialista em Armas Improvisadas", "classe": "geral", "resumo": "Sem penalidade por usar armas improvisadas, e elas causam +1 dado de dano do mesmo tipo.", "req": "For 2 ou Agi 2, treinado em Luta", "fonte": "AS06", "repete": false},
-  {"nome": "Muito Sorrateiro", "classe": "geral", "resumo": "No início de cenas de furtividade, role 1d4 e reduza sua visibilidade inicial nesse valor; +3 em Furtividade.", "req": "Sorrateiro", "fonte": "AS06", "repete": false},
+  {"nome": "Muito Sorrateiro", "classe": "geral", "resumo": "No início de cenas de furtividade, role 1d4 e reduza sua visibilidade inicial nesse valor; +3 em Furtividade.", "req": "Sorrateiro", "fonte": "AS06", "repete": false, "ef": {"pericia": {"furtividade": 3}}},
   {"nome": "Municiador Ambulante", "classe": "combatente", "resumo": "Você recebe uma nova ação de interlúdio: municiar. Prepare uma quantidade de pacotes de munição que está com você equivalente a 1d6 para cada ponto em Intelecto que tiver.", "req": "Int 2", "fonte": "AS09", "repete": false},
   {"nome": "Revidar Violento", "classe": "geral", "resumo": "Você pode fazer uma segunda reação especial de defesa na mesma rodada, desde que seja um contra-ataque. (Aguiar, p. 41)", "req": "For 2 ou Agi 2", "fonte": "AS02", "repete": false},
   {"nome": "Predador Perfeito", "classe": "combatente", "resumo": "Uma vez por rodada, 5 PE para uma ação padrão adicional, que precisa ser para causar dano (atacar, armar armadilha, conjurar ritual de dano etc.). (p. 41)", "req": "veterano em Luta ou Pontaria, treinado em Sobrevivência", "fonte": "AS02", "repete": false},
@@ -393,6 +393,28 @@ export const OPCIONAIS = {
   limiteAliados: { nome: 'Limite de Aliados', pagina: 'AS #09 p. 48', resumo: 'Quantos aliados (drones incluídos) ajudam você ao mesmo tempo: 1 até NEX 20%, 2 até NEX 75% e 3 de NEX 80% em diante.' },
   dronesComplexos: { nome: 'Drones Complexos', pagina: 'AS #09 pp. 49–50', resumo: 'O drone tem deslocamento, Defesa, RD e PV próprios, pela categoria e pelas modificações, e pode ser destruído.' },
   ferimentos: { nome: 'Ferimentos Debilitantes', pagina: 'SaH p. 105', resumo: 'Falhar contra dano massivo causa um ferimento num atributo (–1 dado nos testes dele) em vez de cair a 0 PV.' },
+};
+
+// Habilidades que uma regra opcional (ou a classe Sobrevivente) muda. O texto daqui aparece no lugar do texto padrão.
+export const TEXTOS_DA_REGRA = {
+  conjuracaoComplexa: { nome: 'Conjuração Complexa', pagina: 'SaH p. 117', habilidades: {
+    'Acelerar Ritual': 'Quando conjura um ritual, você pode gastar 4 PE para reduzir seu tempo de conjuração em 1 rodada (considere que as etapas 2 e 3 são resolvidas na segunda rodada).',
+    'Mesclar Elemento': 'Você aprende a combinar outros elementos em seus rituais. Se adicionar um elemento ao seu ritual na 1ª etapa de conjuração, você pode incluir o efeito de um segundo elemento.',
+    'Camuflar Ocultismo': 'Este poder não tem efeito em conjuração complexa.',
+    'Conjuração Marcial': 'Você pode preparar rituais com tempo de conjuração de uma ação padrão ou menor, e armazená-los em suas armas (uma mesma arma pode armazenar um único ritual). Uma vez por rodada, quando faz um ataque corpo a corpo com a arma, você pode gastar o ritual armazenado nela para conjurá-lo como uma ação livre.',
+    'Tatuagem Ritualística': 'Você possui um ritual específico tatuado em sua pele. Seu custo para conjurar esse ritual é reduzido em –1 PE (cumulativo com outras reduções de custo). Além disso, quando conjura esse ritual, você pode pular a 1ª etapa mas, se fizer isso, não pode adicionar o efeito de um elemento a ele.',
+  } },
+  determinacao: { nome: 'Jogando sem Sanidade', pagina: 'SaH p. 104', habilidades: {
+    'Cicatrizes Psicológicas': 'Você recebe +1d20 em testes de Vontade contra efeitos de medo (incluindo Presença Perturbadora e dano mental de criaturas de Medo).',
+  } },
+  patentes: { nome: 'Evolução por Patentes', pagina: 'SaH pp. 110–112', habilidades: {
+    'Ataque Especial': 'Quando faz um ataque, você pode gastar 1 PD para receber +5 no teste de ataque ou na rolagem de dano. Conforme sobe de patente, você pode gastar +1 PD para receber mais bônus de +5: agente especial 2 PD (+10), oficial de operações 3 PD (+15) e agente de elite 4 PD (+20). Você pode aplicar cada bônus de +5 em ataque ou dano.',
+    'Perito': 'Escolha duas perícias nas quais você é treinado (exceto Luta e Pontaria). Quando faz um teste de uma dessas perícias, você pode gastar 1 PD para somar +1d6 no resultado do teste. Conforme avança de patente, você pode gastar +1 PD para aumentar o dado de bônus: agente especial 2 PD (+1d8), oficial de operações 3 PD (+1d10) e agente de elite 4 PD (+1d12).',
+    'Escolhido pelo Outro Lado': 'Você teve uma experiência paranormal e foi marcado pelo Outro Lado, absorvendo o conhecimento e poder necessários para realizar rituais. Você pode lançar rituais de 1º círculo. À medida que sobe de patente, pode lançar rituais de círculos maiores (2º círculo como agente especial, 3º círculo como oficial de operações e 4º círculo como agente de elite). Você começa com três rituais de 1º círculo. Sempre que avança de patente, aprende dois rituais de qualquer círculo que possa lançar. Esses rituais não contam no seu limite de rituais conhecidos.',
+  } },
+  sobrevivente: { nome: 'Sobrevivente', pagina: 'SaH p. 31', habilidades: {
+    'Aumento de atributo': 'No 3º estágio, aumente um atributo a sua escolha em +1. Você não pode aumentar um atributo desta forma além de 3. Note que, se você aumentar Vigor, aumentará seus PV; se aumentar Presença, aumentará seus PE, e, se aumentar Intelecto, ganhará uma nova perícia treinada.',
+  } },
 };
 
 // ---------- Atributos ----------
@@ -599,7 +621,7 @@ export const ORIGENS = [
   O('servidor', 'Servidor Público', ['intuicao', 'vontade'], 'Espírito Cívico', 'Ao ajudar um aliado (facilitar), gaste 1 PE para aumentar o bônus em +2.'),
   O('teorico', 'Teórico da Conspiração', ['investigacao', 'ocultismo'], 'Eu Já Sabia', 'Resistência a dano mental igual ao seu Intelecto.'),
   O('ti', 'T.I.', ['investigacao', 'tecnologia'], 'Motor de Busca', 'Com internet, gaste 2 PE para trocar um teste de perícia por Tecnologia.'),
-  O('rural', 'Trabalhador Rural', ['adestramento', 'sobrevivencia'], 'Desbravador', 'Em Adestramento ou Sobrevivência, gaste 2 PE para +5; ignora terreno difícil natural.'),
+  O('rural', 'Trabalhador Rural', ['adestramento', 'sobrevivencia'], 'Desbravador', 'Em Adestramento ou Sobrevivência, gaste 2 PE para +5; terreno difícil não reduz seu deslocamento.'),
   O('trambiqueiro', 'Trambiqueiro', ['crime', 'enganacao'], 'Impostor', 'Uma vez por cena, gaste 2 PE para trocar um teste de perícia por Enganação.'),
   O('universitario', 'Universitário', ['atualidades', 'investigacao'], 'Dedicação', '+1 PE, e mais +1 PE a cada NEX ímpar (15%, 25%…).', 'LR', { peDedicacao: true }),
   O('vitima', 'Vítima', ['reflexos', 'vontade'], 'Cicatrizes Psicológicas', '+1 de Sanidade para cada 5% de NEX.', 'LR', { sanPorNivel: 1 }),
@@ -687,19 +709,19 @@ export const TRILHAS = [
   ]),
   // Combatente (SaH)
   T('agente-secreto', 'Agente Secreto', 'combatente', [
-    [2, 'Carteirada', 'Treina Diplomacia ou Enganação (ou +2 se já for treinado) e recebe documentos com privilégios especiais a cada missão.'],
+    [2, 'Carteirada', 'Treina Diplomacia ou Enganação (ou +2 se já for treinado) e recebe documentos com privilégios especiais a cada missão.', { treinaEscolha: 'carteirada' }],
     [8, 'O Sorriso', '+2 em Diplomacia e Enganação; 2 PE para repetir uma falha nelas. Pode se acalmar com Diplomacia uma vez por cena.', { pericia: { diplomacia: 2, enganacao: 2 } }],
     [13, 'Método Investigativo', 'A urgência das investigações aumenta em 1 rodada; 2 PE (crescente) para anular um evento de investigação.'],
     [20, 'Multifacetado', 'Uma vez por cena, 5 de Sanidade para ganhar as habilidades até NEX 65% de outra trilha de combatente ou especialista.'],
   ], 'SaH'),
   T('cacador', 'Caçador', 'combatente', [
-    [2, 'Rastrear o Paranormal', 'Treina Sobrevivência (ou +2) e a usa para identificar criaturas e achar rastros paranormais.'],
+    [2, 'Rastrear o Paranormal', 'Treina Sobrevivência (ou +2) e a usa para identificar criaturas e achar rastros paranormais.', { treinaOuMais: 'sobrevivencia' }],
     [8, 'Estudar Fraquezas', 'Ação de interlúdio estudando uma pista de um ser: descobre uma informação útil sobre ele, e cada pista dá +1 nos testes contra ele até o fim da missão.'],
     [13, 'Atacar das Sombras', 'Menos penalidades de Furtividade ao se mover e atacar em silêncio; começa as cenas de furtividade menos visível.'],
     [20, 'Estudar a Presa', 'Transforma um tipo de ser em sua "presa": +1 dado em perícias, +1 na margem e no multiplicador de crítico e RD 5 contra ele.'],
   ], 'SaH'),
   T('monstruoso', 'Monstruoso', 'combatente', [
-    [2, 'Ser Amaldiçoado', 'Treina Ocultismo (ou +2) e escolhe um elemento; um ritual diário desse elemento dá benefícios (e mudanças) no corpo.'],
+    [2, 'Ser Amaldiçoado', 'Treina Ocultismo (ou +2) e escolhe um elemento; um ritual diário desse elemento dá benefícios (e mudanças) no corpo.', { treinaOuMais: 'ocultismo' }],
     [8, 'Ser Macabro', 'A transformação avança: RD da etapa ritualística sobe para 10 e a penalidade para –2 dados; novos efeitos ligados ao elemento.'],
     [13, 'Ser Assustador', 'RD da etapa ritualística sobe para 15, mas perde 1 de Presença para sempre; novos efeitos do elemento (mordida, voltar de morrendo, dados de bônus ou recarregar PE em eletricidade).'],
     [20, 'Ser Aterrorizante', 'Os efeitos da etapa ritualística ficam permanentes, RD 20 e você conta como criatura paranormal; muda atributos e ganha o efeito final do elemento (inclui aprender um ritual). Em NEX 75% a Ordem o bane; em 99% a Sanidade cai para 1.'],
@@ -719,9 +741,9 @@ export const TRILHAS = [
   ]),
   T('medico', 'Médico de Campo', 'especialista', [
     [2, 'Paramédico', 'Ação padrão e 2 PE para curar 2d10 PV de um ser adjacente (melhora com o NEX). Exige kit de medicina e treino em Medicina.'],
-    [8, 'Equipe de Trauma', 'Ação padrão e 2 PE para remover uma condição negativa (não paranormal) de um ser adjacente.'],
+    [8, 'Equipe de Trauma', 'Ação padrão e 2 PE para remover uma condição negativa (menos morrendo) de um aliado adjacente.'],
     [13, 'Resgate', 'Uma vez por rodada, se um aliado em alcance curto estiver machucado ou morrendo, se aproxima dele como ação livre; ao curar alguém, ele ganha +5 na Defesa.'],
-    [20, 'Reanimação', 'Uma vez por cena, ação completa e 10 PE para trazer de volta um aliado que morreu na mesma rodada.'],
+    [20, 'Reanimação', 'Uma vez por cena, ação completa e 10 PE para trazer de volta à vida quem morreu na mesma cena (menos por dano massivo).'],
   ]),
   T('negociador', 'Negociador', 'especialista', [
     [2, 'Eloquência', 'Ação completa e 1 PE por alvo: pessoas que o ouvem podem ficar fascinadas (Vontade resiste).'],
@@ -731,9 +753,9 @@ export const TRILHAS = [
   ]),
   T('tecnico', 'Técnico', 'especialista', [
     [2, 'Inventário Otimizado', 'Soma o Intelecto na Força para calcular a carga.', { cargaInt: true }],
-    [8, 'Remendão', 'Ação completa e 1 PE para consertar um item quebrado; com um kit, conserta e melhora equipamentos.'],
+    [8, 'Remendão', 'Ação completa e 1 PE para consertar um item quebrado até o fim da cena; equipamentos gerais contam como uma categoria abaixo para você.'],
     [13, 'Improvisar', 'Gaste PE para improvisar um equipamento geral que precise na hora.'],
-    [20, 'Preparado para Tudo', 'Uma vez por rodada, ação de movimento e PE para "já ter" qualquer item de categoria permitida.'],
+    [20, 'Preparado para Tudo', 'Ação de movimento e 3 PE por categoria para "já ter" na bolsa um item qualquer (menos armas).'],
   ]),
   // Especialista (SaH)
   T('bibliotecario', 'Bibliotecário', 'especialista', [
@@ -749,16 +771,16 @@ export const TRILHAS = [
     [20, 'Só Mais um Passo', 'Uma vez por rodada, 5 PE deixam você com 1 PV quando um dano o reduziria a 0. Dano massivo ignora esta habilidade. SaH p. 24.'],
   ], 'SaH'),
   T('muambeiro', 'Muambeiro', 'especialista', [
-    [2, 'Mascate', 'Treina uma Profissão (armeiro, engenheiro ou químico), +5 de carga e a DT para fabricar itens improvisados cai em 10 (em vez de 5).', { carga: 5 }],
+    [2, 'Mascate', 'Treina uma Profissão (armeiro, engenheiro ou químico), +5 de carga e a DT para fabricar itens improvisados cai em 10 (em vez de 5).', { carga: 5, treinaOuMais: 'profissao', treinaMais: 0 }],
     [8, 'Fabricação Própria', 'Fabrica itens mundanos na metade do tempo.'],
-    [13, 'Laboratório de Campo', 'Escolha treinamento em Profissão (armeiro, engenheiro ou químico), ou +5 numa delas se já tiver treino. Pode fabricar e consertar itens paranormais. A fabricação usa três ações de interlúdio, inclusive não consecutivas. SaH p. 25.'],
+    [13, 'Laboratório de Campo', 'Escolha treinamento em Profissão (armeiro, engenheiro ou químico), ou +5 numa delas se já tiver treino. Pode fabricar e consertar itens paranormais. A fabricação usa três ações de interlúdio, inclusive não consecutivas. SaH p. 25.', { treinaOuMais: 'profissao', treinaMais: 5 }],
     [20, 'Achado Conveniente', 'Ação completa e 5 PE produzem um item não paranormal de até categoria III, com justificativa aprovada pelo mestre. O item deixa de funcionar ao fim da cena. SaH p. 25.'],
   ], 'SaH'),
   // Ocultista (LR)
   T('conduite', 'Conduíte', 'ocultista', [
-    [2, 'Ampliar Ritual', '+2 PE para aumentar alcance ou alvos de um ritual.'],
-    [8, 'Acelerar Ritual', 'Uma vez por rodada, +4 PE para conjurar um ritual mais rápido (ação de movimento).'],
-    [13, 'Anular Ritual', 'Reação e PE para tentar anular um ritual sendo conjurado perto de você.'],
+    [2, 'Ampliar Ritual', 'Ao conjurar, +2 PE para aumentar o alcance em um passo ou dobrar a área de efeito.'],
+    [8, 'Acelerar Ritual', 'Uma vez por rodada, +4 PE para conjurar um ritual como ação livre.'],
+    [13, 'Anular Ritual', 'Quando for alvo de um ritual, gaste PE igual ao custo dele e faça Ocultismo contra o conjurador: se vencer, anula o ritual.'],
     [20, 'Canalizar o Medo', 'Aprende o ritual Canalizar o Medo.'],
   ]),
   T('flagelador', 'Flagelador', 'ocultista', [
@@ -776,7 +798,7 @@ export const TRILHAS = [
   T('intuitivo', 'Intuitivo', 'ocultista', [
     [2, 'Mente Sã', 'Resistência paranormal +5 (bônus em testes contra efeitos paranormais).'],
     [8, 'Presença Poderosa', 'Soma a Presença no limite de PE por turno, só para conjurar rituais.'],
-    [13, 'Inabalável', 'Resistência a dano mental e paranormal 10; ao passar numa resistência que reduz à metade, não sofre dano.'],
+    [13, 'Inabalável', 'Resistência a dano mental e paranormal 10; ao passar em Vontade contra efeito paranormal que reduziria o dano à metade, não sofre dano.'],
     [20, 'Presença do Medo', 'Aprende o ritual Presença do Medo.'],
   ]),
   T('lamina', 'Lâmina Paranormal', 'ocultista', [
@@ -787,8 +809,8 @@ export const TRILHAS = [
   ]),
   // Ocultista (SaH)
   T('exorcista', 'Exorcista', 'ocultista', [
-    [2, 'Revelação do Mal', 'Treina Religião (ou +2) e a usa no lugar de Investigação, Percepção e Ocultismo para coisas paranormais.'],
-    [8, 'Poder da Fé', 'Veterano em Religião; 2 PE para repetir uma resistência falha usando Religião.'],
+    [2, 'Revelação do Mal', 'Treina Religião (ou +2) e a usa no lugar de Investigação, Percepção e Ocultismo para coisas paranormais.', { treinaOuMais: 'religiao' }],
+    [8, 'Poder da Fé', 'Veterano em Religião (ou +1 dado, se já for); 2 PE para repetir uma resistência falha usando Religião.', { veteranoOuDado: 'religiao' }],
     [13, 'Parareligiosidade', 'Ao conjurar, +2 PE para dar ao ritual o efeito de um catalisador ritualístico à sua escolha.'],
     [20, 'Chagas da Resistência', 'Quando a Sanidade chegaria a 0, gaste 10 PV para ficar com SAN 1.'],
   ], 'SaH'),
@@ -799,7 +821,7 @@ export const TRILHAS = [
     [20, 'Tornamo-nos Um', 'Ganha um “presente” do elemento de afinidade, por 6 PE: Sangue recupera 50 PV; Morte dá um turno extra; Conhecimento dá um poder qualquer na cena (custa Sanidade se falhar em Vontade); Energia teleporta em alcance médio.'],
   ], 'SaH', { aviso: 'Trilha com regras próprias (pontos de possessão): confira no livro Sobrevivendo ao Horror, p. 28.' }),
   T('parapsicologo', 'Parapsicólogo', 'ocultista', [
-    [2, 'Terapia', 'Usa Profissão (psicólogo) como Diplomacia; 2 PE para trocar uma resistência falha contra dano mental (sua ou de aliado em alcance curto) por um teste de Profissão (psicólogo). Se já tiver pela origem: –1 PE no custo e +2 em Profissão (psicólogo).'],
+    [2, 'Terapia', 'Usa Profissão (psicólogo) como Diplomacia; 2 PE para trocar uma resistência falha contra dano mental (sua ou de aliado em alcance curto) por um teste de Profissão (psicólogo). Se já tiver pela origem: –1 PE no custo e +2 em Profissão (psicólogo).', { seOrigem: 'psicologo', pericia: { profissao: 2 } }],
     [8, 'Palavras-chave', 'Ao passar num teste para acalmar alguém, gaste PE (até seu limite): cada PE recupera 1 de Sanidade da pessoa (ou 1 PD com Determinação).'],
     [13, 'Reprogramação Mental', '5 PE e uma ação de interlúdio: outra pessoa voluntária ganha um poder geral, um da própria classe ou o 1º poder de outra trilha até o próximo interlúdio.'],
     [20, 'A Sanidade Está Lá Fora', 'Ação de movimento e 5 PE: remove todas as condições de medo e mentais de uma pessoa adjacente (ou de você).'],
@@ -823,7 +845,8 @@ export const TRILHA = Object.fromEntries(TRILHAS.map(t => [t.id, t]));
 
 // ---------- Poderes ----------
 // classe: combatente | especialista | ocultista | geral. req: texto do pré-requisito. ef: efeito automático.
-// ef.treinaOuMais: 'pericia' => vira treinado nela ou, se já era, +2.
+// ef.treinaOuMais: 'pericia' => vira treinado nela ou, se já era, +2 (treinaMais troca o 2). treinaEscolha: a perícia sai de TREINO_ESCOLHA.
+export const TREINO_ESCOLHA = { carteirada: { nome: 'Carteirada', opcoes: ['diplomacia', 'enganacao'] }, drone: { nome: 'Companheiro Drone', opcoes: ['pilotagem', 'tecnologia'] } };
 const P = (nome, classe, resumo, req = '', fonte = 'LR', ef = null, repete = false) => ({ id: nome.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-'), nome, classe, resumo, req, fonte, ef, repete });
 export const PODERES = [
   // Combatente (LR)
@@ -868,7 +891,7 @@ export const PODERES = [
   P('Identificação Paranormal', 'ocultista', '+10 em Ocultismo para identificar criaturas, objetos ou rituais.'),
   P('Improvisar Componentes', 'ocultista', 'Uma vez por cena, ação completa e teste de Investigação (DT 15) para achar componentes de um elemento.'),
   P('Intuição Paranormal', 'ocultista', 'Ao facilitar a investigação, soma Intelecto ou Presença no teste.'),
-  P('Mestre em Elemento', 'ocultista', 'Rituais do elemento escolhido custam –1 PE.', 'Especialista em Elemento no elemento, NEX 45%', 'LR', null, true),
+  P('Mestre em Elemento', 'ocultista', 'Rituais do elemento escolhido custam –1 PE.', 'Especialista em Elemento no elemento escolhido, NEX 45%', 'LR', null, true),
   P('Ritual Potente', 'ocultista', 'Soma o Intelecto no dano ou na cura dos seus rituais.', 'Int 2'),
   P('Ritual Predileto', 'ocultista', 'Escolha um ritual conhecido: o custo dele cai em –1 PE.', '', 'LR', null, true),
   P('Tatuagem Ritualística', 'ocultista', 'Rituais pessoais que têm você como alvo custam –1 PE.'),
@@ -943,7 +966,7 @@ export const PODERES = [
   P('Vitalidade Reforçada', 'geral', '+1 PV para cada 5% de NEX e +2 em Fortitude.', 'Vig 2', 'SaH', { pvPorNivel: 1, pericia: { fortitude: 2 } }),
   P('Vontade Inabalável', 'geral', '+1 PE para cada 10% de NEX e +2 em Vontade.', 'Pre 2', 'SaH', { pePor2Niveis: 1, pericia: { vontade: 2 } }),
 ];
-PODERES.push(...PODERES_AS.map(p => P(p.nome, p.classe, p.resumo, p.req, p.fonte, null, p.repete)));
+PODERES.push(...PODERES_AS.map(p => P(p.nome, p.classe, p.resumo, p.req, p.fonte, p.ef || null, p.repete)));
 export const PODER = Object.fromEntries(PODERES.map(p => [p.id, p]));
 PODER['especialista-exoterico'] = PODER['especialista-esoterico']; // fichas salvas antes da 0.68
 // No SaH estes poderes de combatente passam a ser gerais
@@ -1397,27 +1420,36 @@ export const ALTERACOES_GERAIS = [
   { nex: 35, nome: 'Escolhido pelo Outro Lado', resumo: 'Soma um atributo (menos Presença) no total de PE. Mas sofre −5 em uma perícia à escolha: Atletismo, Fortitude ou Reflexos.', escolha: 'pen35', opcoes: ['atletismo', 'fortitude', 'reflexos'], escolhaAtr: 'atr35' },
   { nex: 50, nome: 'Mais Outro Lado que Realidade', resumo: 'Na próxima vez que Transcender, ganha afinidade com Conhecimento, Energia, Morte ou Sangue, e passa a sofrer as alterações desse elemento.' },
 ];
+// ritual: o que a alteração deixa conjurar, fora das vagas de rituais conhecidos (se já conhecia, −1 PE). permanente: só o efeito, não ensina o ritual.
 export const ALTERACOES_ELEMENTO = {
   sangue: [
     { nex: 60, resumo: '+1 dado em Sobrevivência; imune a calor e frio extremos; não pode "escolher 10".', ef: { sobrevivencia: 1 } },
-    { nex: 75, resumo: 'Pode conjurar Aprimorar Físico em si mesmo (−1 PE se já conhece). −1 dado em Ciências, Medicina e Tecnologia.', ef: { ciencias: -1, medicina: -1, tecnologia: -1 } },
-    { nex: 90, resumo: 'A penalidade vira −2 dados. Pode conjurar Forma Monstruosa (−1 PE se já conhece).', ef: { ciencias: -1, medicina: -1, tecnologia: -1 } },
+    { nex: 75, ritual: 'aprimorar-fisico', resumo: 'Pode conjurar Aprimorar Físico, mas só em si mesmo (se já conhece, −1 PE quando o alvo é você). −1 dado em Ciências, Medicina e Tecnologia.', ef: { ciencias: -1, medicina: -1, tecnologia: -1 } },
+    { nex: 90, ritual: 'forma-monstruosa', resumo: 'A penalidade vira −2 dados. Pode conjurar Forma Monstruosa (−1 PE se já conhece) e, com +2 PE, ficar sem as penalidades das alterações de Sangue enquanto durar.', ef: { ciencias: -1, medicina: -1, tecnologia: -1 } },
   ],
   morte: [
     { nex: 60, resumo: '+1 dado em Iniciativa e Reflexos; −1 dado em Diplomacia e Intuição.', ef: { iniciativa: 1, reflexos: 1, diplomacia: -1, intuicao: -1 } },
-    { nex: 75, resumo: 'Ganha um ritual de Morte; a penalidade vira −2 dados e passa a valer também em Enganação e Intimidação.', ef: { diplomacia: -1, intuicao: -1, enganacao: -2, intimidacao: -2 } },
-    { nex: 90, resumo: 'O tempo se distorce ainda mais (veja o Sobrevivendo ao Horror, p. 101).' },
+    { nex: 75, ritual: 'velocidade-mortal', resumo: 'Pode conjurar Velocidade Mortal (−1 PE se já conhece); a penalidade vira −2 dados e passa a valer também em Enganação e Intimidação.', ef: { diplomacia: -1, intuicao: -1, enganacao: -2, intimidacao: -2 } },
+    { nex: 90, resumo: 'Não pode mais ser surpreendido e, em cenas com rodadas, pode esperar quem tem Iniciativa menor declarar as ações antes de agir. Mas perde 3 PE na primeira interação social com cada pessoa na cena.' },
   ],
   conhecimento: [
-    { nex: 60, resumo: 'Vê auras paranormais o tempo todo (como Terceiro Olho; −1 PE se já conhece), mas a luz forte o deixa ofuscado.' },
-    { nex: 75, resumo: 'Sente perigos o tempo todo (como Detecção de Ameaças; −1 PE se já conhece).' },
-    { nex: 90, resumo: 'Na luz fica cego em vez de ofuscado. Pode conjurar Vidência.' },
+    { nex: 60, ritual: 'terceiro-olho', permanente: true, resumo: 'Vê auras paranormais o tempo todo (como Terceiro Olho; −1 PE se já conhece), mas fica permanentemente ofuscado: −1 dado em ataques e Percepção.' },
+    { nex: 75, ritual: 'deteccao-de-ameacas', permanente: true, resumo: 'Sente perigos o tempo todo (como Detecção de Ameaças; −1 PE se já conhece). A penalidade de ofuscado vira −2 dados.' },
+    { nex: 90, ritual: 'videncia', resumo: 'Fora da escuridão fica cego em vez de ofuscado (marque a condição Cego). Pode conjurar Vidência sem superfície reflexiva (−1 PE se já conhece).' },
   ],
   energia: [
-    { nex: 60, resumo: 'Pode conjurar Coincidência Forçada. O mestre rola um efeito colateral caótico (tiques, convulsões, sorte…), que piora em 75% e 90%.' },
-    { nex: 75, resumo: 'Os efeitos colaterais de Energia ficam mais fortes.' },
-    { nex: 90, resumo: 'Os efeitos colaterais de Energia ficam no máximo.' },
+    { nex: 60, ritual: 'coincidencia-forcada', resumo: 'Pode conjurar Coincidência Forçada (−1 PE se já conhece). No início de cada cena, role 1d6 para um efeito colateral caótico (tiques, convulsões, sorte…), que piora em 75% e 90%.' },
+    { nex: 75, ritual: 'tela-de-ruido', resumo: 'Pode conjurar Tela de Ruído (−1 PE se já conhece). Os efeitos colaterais ficam mais fortes.' },
+    { nex: 90, ritual: 'salto-fantasma', resumo: 'Pode conjurar Salto Fantasma (−1 PE se já conhece). Não precisa falar para conjurar e, digitando o ritual num aparelho eletrônico, a DT aumenta em +2. Os efeitos colaterais ficam no máximo.' },
   ],
+};
+
+// Rituais que as trilhas Monstruoso ensinam, pelo elemento escolhido no 1º poder: id do ritual, ou [círculo, elemento] = à escolha. Não ocupam vaga.
+export const QUATRO_ELEMENTOS = ['conhecimento', 'energia', 'morte', 'sangue'];
+export const RITUAIS_DO_MONSTRUOSO = {
+  monstruoso: { 20: { sangue: ['forma-monstruosa'], morte: ['fim-inevitavel'], conhecimento: [[4, 'conhecimento']], energia: ['deflagracao-de-energia'] } },
+  'monstruoso-especialista': { 20: { sangue: ['vinculo-de-sangue'], morte: ['distorcao-temporal'], conhecimento: ['controle-mental'], energia: ['teletransporte'] } },
+  'monstruoso-ocultista': { 13: { morte: ['cicatrizacao'] }, 20: Object.fromEntries(QUATRO_ELEMENTOS.map(el => [el, [[4, el], [4, 'medo']]])) },
 };
 
 // ---------- Poderes paranormais (Transcender; Livro de Regras p. 114–116; Sobrevivendo ao Horror p. 46–47) ----------
@@ -1425,7 +1457,7 @@ export const ALTERACOES_ELEMENTO = {
 // ef: efeitos automáticos (por: 'nivel' = vezes o nível/NEX). repete: pode escolher várias vezes.
 const PP = (nome, elemento, resumo, afinidade, extra = {}) => ({ id: nome.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-'), nome, elemento, resumo, afinidade, fonte: 'LR', req: {}, ...extra });
 export const PODERES_PARANORMAIS = [
-  PP('Aprender Ritual', 'variavel', 'Aprende um ritual de 1º círculo (2º a partir de NEX 45%, 3º a partir de 75%) e pode trocar um ritual conhecido. Conta como poder do elemento do ritual.', '', { repete: true, acao: 'aprender-ritual' }),
+  PP('Aprender Ritual', 'variavel', 'Aprende um ritual de 1º círculo (2º a partir de NEX 45%, 3º a partir de 75%) e pode trocar um ritual conhecido. Conta como poder do elemento do ritual.', '', { repete: true, escolheElemento: true, acao: 'aprender-ritual' }),
   PP('Resistir a Elemento', 'variavel', 'Resistência 10 contra Conhecimento, Energia, Morte ou Sangue (escolha). Conta como poder desse elemento.', 'A resistência sobe para 20.', { repete: true, escolheElemento: true }),
   PP('Expansão de Conhecimento', 'conhecimento', 'Aprende um poder de classe de outra classe (cumprindo os pré-requisitos).', 'Aprende um segundo poder de outra classe.', { req: { conhecimento: 1 } }),
   PP('Percepção Paranormal', 'conhecimento', 'Ao procurar pistas, pode rolar de novo um dado abaixo de 10 (fica com o novo).', 'Até dois dados.'),

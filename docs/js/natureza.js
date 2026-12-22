@@ -1,8 +1,8 @@
 // natureza.js — o que cada homebrew É para as regras (poder de classe, habilidade de trilha, classe nova…): opções, contas e avisos.
-import { CLASSES, NEX, PERICIAS, TRILHA, TRILHAS } from './catalogo.js?v=0.70';
-import { cumpreRequisito, ehSobrevivente, faixaEtaria, nivelEquivalente, nivelProgressao, temOpcional, trilhaDaFicha, trilhaLiberada } from './regras.js?v=0.70';
-import { cabeMod } from './modificacao.js?v=0.70';
-import { comMecanica, doLivroHb } from './mecanica.js?v=0.70';
+import { CLASSES, NEX, PERICIAS, TRILHA, TRILHAS } from './catalogo.js?v=0.74';
+import { cumpreRequisito, ehSobrevivente, nivelEquivalente, nivelProgressao, temOpcional, trilhaDaFicha, trilhaLiberada } from './regras.js?v=0.74';
+import { cabeMod } from './modificacao.js?v=0.74';
+import { comMecanica, doLivroHb } from './mecanica.js?v=0.74';
 
 const txt = (v, m) => (typeof v === 'string' ? v : '').slice(0, m), int = (v, min, max, p) => { const n = Math.round(Number(v)); return Number.isFinite(n) && v !== '' && v != null ? Math.min(max, Math.max(min, n)) : p; };
 const um = (ops, v) => (ops.some(([k]) => k === String(v ?? '')) ? String(v ?? '') : ''), nomeDe = (ops, v) => ops.find(([k]) => k === String(v ?? ''))?.[1] || '';
@@ -55,10 +55,11 @@ export function limparClasse(c) {
 export const classeNova = f => (f.classePropria && f.classePropria.base === f.classe ? f.classePropria : null);
 export const herdaBase = f => classeNova(f)?.herda ?? true; // Ataque Especial, Perito, rituais do ocultista…
 export function classeDaFicha(f) {
-  const b = CLASSES[f.classe], c = classeNova(f); if (!c) return b;
+  const b = CLASSES[f.classe], c = classeNova(f);
+  if (!c) return f.classe === 'ocultista' && temOpcional(f, 'patentes') ? { ...b, pericias: { fixas: [['ocultismo', 'vontade']], livres: 3 } } : b; // SaH p. 113: com patentes, só uma das duas
   const suas = c.habilidades.filter(h => h.nome), prog = {};
   for (let i = 1; i <= 20; i++) prog[i] = [...[b.prog?.[i] || []].flat().filter(x => c.herda || ['trilha', 'poder', 'atributo', 'grau', 'versatilidade'].includes(x)), ...suas.filter(h => h.nivel === i).map(h => h.nome)];
-  return { ...b, nome: c.nome, lema: c.resumo, pv: c.pv, pe: c.pe, san: c.san, pd: c.pd, grauTreinamento: c.grau, prog, prof: { simples: true, ...(c.armas !== 'simples' ? { taticas: true } : {}), ...(c.armas === 'pesadas' ? { pesadas: true } : {}), ...(c.protecoes ? { leve: true } : {}), ...(c.protecoes === 'pesada' ? { pesada: true } : {}) },
+  return { ...b, nome: c.nome, lema: c.resumo, pericias: { fixas: c.pericias.fixas.map(p => [p]), livres: c.pericias.livres }, pv: c.pv, pe: c.pe, san: c.san, pd: c.pd, grauTreinamento: c.grau, prog, prof: { simples: true, ...(c.armas !== 'simples' ? { taticas: true } : {}), ...(c.armas === 'pesadas' ? { pesadas: true } : {}), ...(c.protecoes ? { leve: true } : {}), ...(c.protecoes === 'pesada' ? { pesada: true } : {}) },
     proficiencias: [`Armas: ${nomeDe(ARMAS_PROF, c.armas).toLowerCase()}`, `Proteções: ${nomeDe(PROTECOES_PROF, c.protecoes).toLowerCase()}`], habilidades: [...(c.herda ? b.habilidades : []), ...suas] };
 }
 // ---------- contas ----------
@@ -90,8 +91,6 @@ export function avisosNatureza(f, d) {
     if (h.requisito && cumpreRequisito(f, d, h.requisito) === false) l.push(`"${h.nome}": pré-requisito não cumprido (${h.requisito}).`);
     if (h.fonte === 'classe' && !daClasse(f, h)) l.push(`"${h.nome}" é habilidade de ${nomeDe(CLASSE, h.classe)}, e o agente é ${agente}: ela não está valendo.`);
   }
-  for (const p of classeNova(f)?.pericias.fixas || []) if (!f.pericias[p]) l.push(`A classe "${agente}" treina ${PERICIAS.find(x => x.id === p).nome}, que não está treinada.`);
   const t = f.trilha === 'propria' && f.trilhaPropria; if (t && t.classe && t.classe !== f.classe) l.push(`A trilha "${t.nome}" é de ${CLASSES[t.classe].nome}, e o agente é ${agente}.`);
-  if (f.origem === 'propria' && !faixaEtaria(f)?.origem) for (const p of f.origemPropria.pericias || []) if (!f.pericias[p]) l.push(`A origem "${f.origemPropria.nome}" treina ${PERICIAS.find(x => x.id === p).nome}, que não está treinada.`);
   return l;
 }

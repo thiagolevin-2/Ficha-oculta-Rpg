@@ -1,10 +1,10 @@
 // cris.js — traz agentes do C.R.I.S. (crisordemparanormal.com, encerra em 23/12/2026).
 // Dois caminhos: o link público (enquanto o C.R.I.S. estiver no ar) ou a cópia .json baixada por este site.
-import { ARMAS, ATRIBUTOS, CLASSES, ELEMENTOS, ITENS_CATALOGO, NEX, nivelDoNex, ORIGENS, PATENTES, patenteDosPP, PERICIAS, PODERES, PODERES_PARANORMAIS, PROTECOES, RITUAIS, TIPOS_DANO, TRILHAS } from './catalogo.js?v=0.70';
-import { normalizar, derivar } from './regras.js?v=0.70';
-import { baixarArquivo, esc, escolherArquivo, reduzirImagem, semAcento } from './util.js?v=0.70';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.70';
-import { homebrewsDaFicha } from './cris-homebrew.js?v=0.70';
+import { ARMAS, ATRIBUTOS, CLASSES, ELEMENTOS, ITENS_CATALOGO, NEX, nivelDoNex, ORIGENS, PATENTES, patenteDosPP, PERICIAS, PODERES, PODERES_PARANORMAIS, PROTECOES, RITUAIS, TIPOS_DANO, TRILHAS } from './catalogo.js?v=0.74';
+import { normalizar, derivar } from './regras.js?v=0.74';
+import { baixarArquivo, esc, escolherArquivo, reduzirImagem, semAcento } from './util.js?v=0.74';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.74';
+import { homebrewsDaFicha } from './cris-homebrew.js?v=0.74';
 
 const API = 'https://firestore.googleapis.com/v1/projects/cris-ordem-paranormal/databases/(default)/documents/';
 const FOTOS = { sheetPictureURL: 'retrato', sheetPictureHurtURL: 'machucado', sheetPictureDyingURL: 'morrendo', sheetPictureDisturbedURL: 'perturbado', sheetPictureCrazyURL: 'enlouquecendo' };
@@ -125,10 +125,10 @@ export function converterAgente({ dados: c, foto = '', fotos = {} }) {
 
   // --- rituais ---
   for (const r of lista(c.rituals)) {
-    const cat = achar(RITUAIS, r.name), dado = v => (ehFormula(v || '') ? v : '');
+    const cat = achar(RITUAIS, r.name), els = ELEMENTOS.filter(e => chave(r.element).includes(e.id)), dado = v => (ehFormula(v || '') ? v : '');
     if (!cat) proprio('ritual', r.name);
     f.rituais.push({
-      nome: cat?.nome || r.name, elemento: ELEMENTOS.find(e => chave(r.element).includes(e.id))?.id || cat?.elemento || 'variavel', circulo: num(r.circle) || 1,
+      nome: cat?.nome || r.name, elemento: els.length === 1 ? els[0].id : cat?.elemento || els[0]?.id || 'variavel', circulo: num(r.circle) || 1,
       execucao: r.execution, alcance: r.range, alvo: r.target, duracao: r.duration, resistencia: r.save, efeito: semHtml(r.description),
       formula: dado(r.normalDice), formulasAvancadas: { discente: dado(r.discenteDice), verdadeiro: dado(r.verdadeiroDice) },
       discente: dado(r.discenteDice) ? '' : r.discenteDice, verdadeiro: dado(r.verdadeiroDice) ? '' : r.verdadeiroDice,

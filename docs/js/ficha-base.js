@@ -1,12 +1,12 @@
 // Peças comuns da ficha: textos dos livros, cartões de habilidade, janelas de escolha, gasto de PE e as ferramentas das ações.
 
-import { registrarMaldições, cobrarMaldição } from './amaldicoados.js?v=0.70';
-import { perfilRitual, temPeso, derivar, temOpcional } from './regras.js?v=0.70';
-import { sofrerDano, recuperar, rolar } from './combate.js?v=0.70';
-import { PERICIA, ELEMENTOS, USAVEIS } from './catalogo.js?v=0.70';
-import { esc, romano, semAcento, lerTextos } from './util.js?v=0.70';
-import { rolarTesteUI, abrirModal } from './rolagem.js?v=0.70';
-import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.70';
+import { registrarMaldições, cobrarMaldição } from './amaldicoados.js?v=0.74';
+import { perfilRitual, temPeso, derivar, temOpcional, textoDaRegra } from './regras.js?v=0.74';
+import { sofrerDano, recuperar, rolar } from './combate.js?v=0.74';
+import { PERICIA, ELEMENTOS, USAVEIS } from './catalogo.js?v=0.74';
+import { esc, romano, semAcento, lerTextos } from './util.js?v=0.74';
+import { rolarTesteUI, abrirModal } from './rolagem.js?v=0.74';
+import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.74';
 
 // ═══════════ ficha-estado ═══════════
 // Estado da tela da ficha que precisa ser lido e alterado por mais de um arquivo (abas, janelas e ações).
@@ -78,6 +78,7 @@ export const HABILIDADES_MANUAIS = new Set([
   'Remendão', 'Revidar', 'Só Mais um Passo', 'Surto de Adrenalina',
 ]);
 export function botaoUsar(nome, d) {
+  if (d.complexa && nome === 'Conjuração Marcial') return ''; // na conjuração complexa não custa PE: gasta o ritual guardado na arma
   if (HABILIDADES_MANUAIS.has(nome)) return '<span class="etiqueta">Resolva na mesa</span>';
   if (BOTOES_JANELA[nome]) return `<button class="btn pequeno usar" data-acao="${BOTOES_JANELA[nome][0]}">${BOTOES_JANELA[nome][1]}</button>`;
   const u = USAVEIS[nome]; if (!u) return '';
@@ -133,11 +134,12 @@ export function hab(nome, resumo, meta = '', chave = '', f = null, trancada = fa
   const nota = chave && f ? f.notasHabilidade[chave] || '' : '';
   const base = String(nome).replace(/ \(.*\)$/, '');
   const usar = !trancada && estado.dAtual ? botaoUsar(base, estado.dAtual) : '';
-  const dadosBtn = !trancada ? botoesDados(base, resumo + ' ' + (textoCompleto('habilidades', base) || textoOcr('habilidades', base)?.texto || '')) : '';
-  const completo = textoCompleto('habilidades', base);
+  const regra = f ? textoDaRegra(f, base) : null;
+  const dadosBtn = !trancada ? botoesDados(base, regra ? regra.texto : resumo + ' ' + (textoCompleto('habilidades', base) || textoOcr('habilidades', base)?.texto || '')) : '';
+  const completo = regra?.texto || textoCompleto('habilidades', base);
   const ocr = !completo ? textoOcr('habilidades', base) : null;
   const pendente = !completo && Object.hasOwn(TEXTOS?.habilidades || {},base);
-  return `<div class="hab ${trancada ? 'trancada' : ''}"><span class="meta">${meta}${usar}${dadosBtn}</span>${miniatura(chave && f ? f.imagensHabilidade[chave] : '', nome)}<b>${esc(nome)}</b>${completo ? `<div class="texto-completo">${esc(completo)}</div>` : ocr ? blocoOcr(ocr) : pendente ? `<p class="apagado">Descrição ainda não conferida palavra por palavra. O livro digitalizado pode conter erros de OCR.</p>${abrirPaginaSah('habilidades',base)}` : (resumo ? `<p>${esc(resumo)}</p>` : '')}
+  return `<div class="hab ${trancada ? 'trancada' : ''}"><span class="meta">${meta}${usar}${dadosBtn}</span>${miniatura(chave && f ? f.imagensHabilidade[chave] : '', nome)}<b>${esc(nome)}</b>${regra ? ` <span class="etiqueta">${esc(regra.regra)} · ${esc(regra.pagina)}</span>` : ''}${completo ? `<div class="texto-completo">${esc(completo)}</div>` : ocr ? blocoOcr(ocr) : pendente ? `<p class="apagado">Descrição ainda não conferida palavra por palavra. O livro digitalizado pode conter erros de OCR.</p>${abrirPaginaSah('habilidades',base)}` : (resumo ? `<p>${esc(resumo)}</p>` : '')}
     ${chave && !trancada ? `<details${nota ? ' open' : ''}><summary class="apagado" style="cursor:pointer;font-size:.85rem">Anotação e imagem</summary><textarea data-campo="notasHabilidade.${esc(chave)}" id="nota-${esc(chave)}" placeholder="Texto do livro, custo, detalhes…">${esc(nota)}</textarea>${f ? campoImagem(f, 'imagensHabilidade', chave, nome) : ''}</details>` : ''}</div>`;
 }
 if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('toggle', ev => {

@@ -1,13 +1,13 @@
 // Aba NOTAS: anotações e ações de interlúdio (fabricação).
 
-import { zerarUsos } from './mecanica.js?v=0.70';
-import { parametrosFabricacao, faixaEtaria, temPeso, PESOS_IDADE, derivar, nexSeparado, temOpcional } from './regras.js?v=0.70';
-import { OPCIONAIS_LIVRES, MODOS, OPCIONAIS, ELEMENTOS } from './catalogo.js?v=0.70';
-import { esc, inteiro, uid } from './util.js?v=0.70';
+import { zerarUsos } from './mecanica.js?v=0.74';
+import { parametrosFabricacao, faixaEtaria, temPeso, PESOS_IDADE, derivar, nexSeparado, temOpcional } from './regras.js?v=0.74';
+import { OPCIONAIS_LIVRES, MODOS, OPCIONAIS, ELEMENTOS } from './catalogo.js?v=0.74';
+import { esc, inteiro, uid } from './util.js?v=0.74';
 
 
-import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.70';
-import { cat } from './ficha-base.js?v=0.70';
+import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.74';
+import { cat } from './ficha-base.js?v=0.74';
 
 // ---------- Aba NOTAS ----------
 export const ACOES_INTERLUDIO = {
@@ -29,7 +29,7 @@ export function abaNotas(f) {
   const area = (k, rot, ph, alto = 140) => `<label class="campo"><span>${rot}</span><textarea data-campo="${k}" id="f-${k}" placeholder="${esc(ph)}" style="min-height:${alto}px">${esc(f[k])}</textarea></label>`;
   return `<section class="painel"><h2 class="faixa">Dossiê do agente</h2>
     <div class="grade c2"><label class="campo"><span>Jogador(a)</span><input data-campo="jogador" id="f-jogador" value="${esc(f.jogador)}"></label><label class="campo"><span>Conceito</span><input data-campo="conceito" id="f-conceito" value="${esc(f.conceito)}"></label><label class="campo"><span>Idade</span><input data-campo="idade" id="f-idade" value="${esc(f.idade)}"></label>
-    <label class="campo"><span>Elemento de conexão (NEX 50%)</span><select data-campo="elementoAfinidade"><option value="">Nenhum</option>${ELEMENTOS.filter(e => e.id !== 'variavel').map(e => `<option value="${e.id}" ${f.elementoAfinidade === e.id ? 'selected' : ''}>${e.nome}</option>`).join('')}</select></label></div>
+    <label class="campo"><span>Elemento de conexão (NEX 50%)</span><select data-campo="elementoAfinidade"><option value="">Nenhum</option>${ELEMENTOS.filter(e => e.id !== 'variavel' && (e.id !== 'medo' || f.elementoAfinidade === 'medo')).map(e => `<option value="${e.id}" ${f.elementoAfinidade === e.id ? 'selected' : ''}>${e.nome}</option>`).join('')}</select></label></div>
     <div class="grade" style="margin-top:12px">${area('aparencia', 'Aparência', 'Como o agente se parece, marcas, roupas…', 90)}${area('personalidade', 'Personalidade', 'Como age, manias, medos, o que valoriza…', 90)}${area('objetivo', 'Objetivo', 'O que o agente quer, por que está na Ordem…', 90)}${area('historia', 'História', 'O que fazia antes, o primeiro contato com o paranormal…')}${area('notas', 'Anotações da missão', 'Pistas, nomes, lugares…', 220)}</div>
   </section>${blocoInterludio(f)}
   <section class="painel" style="margin-top:14px"><h2 class="faixa">Regras desta ficha</h2>
@@ -107,9 +107,9 @@ export function acoesNotas(ctx, h) {
         if (risco?.total === 1) return ctx.avisar('O Dedo Decepado impediu a recuperação deste descanso.', true);
       } else ficha.interludio.acoes.push(id);
       const qualidade = ficha.interludio.descanso - (temPeso(ficha, 'sono') ? 1 : 0);
-      const qtd = Math.floor(d.limitePE * ([0.5, 1, 2, 3][qualidade] ?? 0));
+      const qtd = Math.floor((temOpcional(ficha, 'patentes') ? d.patente.n : d.limitePE) * ([0.5, 1, 2, 3][qualidade] ?? 0));
       const recuperar = (k, max) => { ficha.recursos[k] = Math.min(max, d.atual[k] + qtd); };
-      if (id === 'dormir') { recuperar('pv', d.pv); recuperar(d.pd ? 'pd' : 'pe', d.pd ? d.pdMax : d.pe); if (ficha.recursos.pv > 0) ficha.recursos.morrendo = 0; }
+      if (id === 'dormir') { recuperar('pv', d.pv); if (!d.pd) recuperar('pe', d.pe); if (ficha.recursos.pv > 0) ficha.recursos.morrendo = 0; }
       if (id === 'relaxar') recuperar(d.pd ? 'pd' : 'san', d.pd ? d.pdMax : d.san);
       salvar();
       ctx.avisar(['dormir', 'relaxar'].includes(id) ? `${ACOES_INTERLUDIO[id]} · recuperação de até ${qtd} por recurso.` : `${ACOES_INTERLUDIO[id]} registrada.`);

@@ -1,15 +1,15 @@
 // Aba RITUAIS: grimório, prévia, cartões e a janela de conjurar (conjuração complexa, reter, ritual desconhecido) em etapas.
 
-import { perfilRitual, podeResolverRitual, problemaAoAprender, derivar, normalizar, temOpcional, opcoesGasto } from './regras.js?v=0.70';
-import { sofrerDano, recuperar, manterSustentado, marcarCondicao, adicionarMarcador, pararSustentado, rolar, analisar } from './combate.js?v=0.70';
-import { ATRIBUTOS, ELEMENTOS, CIRCULOS, CONDICOES, RITUAIS } from './catalogo.js?v=0.70';
-import { esc, sigilo, semAcento, inteiro, uid, botaoAbrir, recolhida } from './util.js?v=0.70';
-import { botoesMecanica } from './ficha-mecanica.js?v=0.70';
-import { estado } from './ficha-base.js?v=0.70';
-import { rolarTesteUI, rolarDanoUI, oferecerEfeitoRitual, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.70';
-import { ELEM, miniatura, campoImagem, abrirPaginaSah, alvoDeFicha, blocoOcr, fonteTag, comBonusRitual, formulaDaForma, gastar, janelaEscolha, nomesElementos, opcoesAlvos, textoCompleto, textoOcr } from './ficha-base.js?v=0.70';
-import { estaEquipado, temConjuracao } from './ficha-inventario.js?v=0.70';
-import { acoesFicha } from './fichaUI.js?v=0.70';
+import { vagaAberta, perfilRitual, podeResolverRitual, problemaAoAprender, derivar, normalizar, temOpcional, opcoesGasto } from './regras.js?v=0.74';
+import { sofrerDano, recuperar, manterSustentado, marcarCondicao, adicionarMarcador, pararSustentado, rolar, analisar } from './combate.js?v=0.74';
+import { ATRIBUTOS, ELEMENTOS, CIRCULOS, CONDICOES, RITUAIS } from './catalogo.js?v=0.74';
+import { esc, sigilo, semAcento, inteiro, uid, botaoAbrir, recolhida } from './util.js?v=0.74';
+import { botoesMecanica } from './ficha-mecanica.js?v=0.74';
+import { estado } from './ficha-base.js?v=0.74';
+import { rolarTesteUI, rolarDanoUI, oferecerEfeitoRitual, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.74';
+import { ELEM, ELEMENTOS_OPCOES, miniatura, campoImagem, abrirPaginaSah, alvoDeFicha, blocoOcr, fonteTag, comBonusRitual, formulaDaForma, gastar, janelaEscolha, nomesElementos, opcoesAlvos, textoCompleto, textoOcr } from './ficha-base.js?v=0.74';
+import { estaEquipado, temConjuracao } from './ficha-inventario.js?v=0.74';
+import { acoesFicha } from './fichaUI.js?v=0.74';
 
 // ═══════════ rituais-regras ═══════════
 // Regras de RITUAIS que não dependem da tela: requisitos das formas, versões e modos (dano e resistência),
@@ -20,7 +20,9 @@ const ELEM_FORMA = Object.fromEntries(ELEMENTOS.map(e => [e.id, e]));
 
 // ===== Regras únicas usadas pela prévia, pela janela de conjurar, pela atualização ao vivo e pelo botão Conjurar =====
 // O que falta para usar uma forma (aprimoramento): círculo (e se extrapolar alcança) e afinidade
-export const temAfinidadeRitual = (r, d) => (r.elementos?.length ? r.elementos : [r.elemento]).includes(d.afinidade); // ritual de vários elementos: basta um (AS #01, p. 49)
+// Ritual de vários elementos: basta um (AS #01, p. 49). Elemento ainda por escolher (Amaldiçoar Arma): serve qualquer um dos quatro
+export const temAfinidadeRitual = (r, d) => (r.elemento === 'variavel' ? !!d.afinidade && d.afinidade !== 'medo' : (r.elementos?.length ? r.elementos : [r.elemento]).includes(d.afinidade));
+const foraDasVagas = (d, r) => d.vagasEspecificas.includes(r.id) || vagaAberta(d, r);
 export const faltasDaForma = (fo, r, d) => ({
   circulo: !!fo.circulo && d.circuloMax < fo.circulo,
   extrapola: !!fo.circulo && d.circuloMax + 1 >= fo.circulo,
@@ -34,7 +36,7 @@ export function formaLiberada(falta, { extrapolar = false, ignora = false } = {}
 // Proteção vestida: 0 nenhuma, 1 leve, 2 pesada (conjurar de proteção = condição ruim/terrível, Livro de Regras)
 export const protecaoVestida = f => { const v = f.protecoes.filter(p => p.vestida); return v.some(p => p.peso === 'pesada') ? 2 : v.some(p => p.peso === 'leve') ? 1 : 0; };
 // Requisito de uma forma (aprimoramento) como o livro escreve; sem "Requer" = sem requisito adicional
-export const requisitoForma = (fo, r) => [fo.circulo ? `${fo.circulo}º círculo` : '', fo.afinidade ? `afinidade com ${(r.elementos?.length ? r.elementos : [r.elemento]).map(e => ELEM_FORMA[e]?.nome || e).join(' ou ')}` : ''].filter(Boolean).join(' e ');
+export const requisitoForma = (fo, r) => [fo.circulo ? `${fo.circulo}º círculo` : '', fo.afinidade ? r.elemento === 'variavel' ? 'afinidade com o elemento escolhido' : `afinidade com ${(r.elementos?.length ? r.elementos : [r.elemento]).map(e => ELEM_FORMA[e]?.nome || e).join(' ou ')}` : ''].filter(Boolean).join(' e ');
 
 export function formaRitual(r, cat, id) {
   if (cat[id]) return cat[id];
@@ -147,7 +149,8 @@ export function versoesDoRitual(r, cat, formulaDe = () => '') {
   const t = VERSOES_RITUAL[cat.id], out = {};
   for (const forma of ['basica', 'discente', 'verdadeiro']) {
     if (forma !== 'basica' && !formaRitual(r, cat, forma)) continue;
-    const e = t?.[forma];
+    let e = t?.[forma];
+    if (e?.dano?.includes('variavel') && r.elemento !== 'variavel') e = { ...e, dano: [r.elemento] };
     out[forma] = e ? (e.modos ? Object.entries(e.modos) : [['', e]]) : [['', versaoPadrao(r, cat, forma, formulaDe(forma))]];
   }
   return out;
@@ -198,9 +201,9 @@ export const DESASTRES = {
 // Pedido do projeto: cada ritual tem a SUA caixinha de seleção na cor do elemento.
 export function abaRituais(f, d, ui) {
   const filtro = ui.ritFiltro || { busca: '', elemento: '', circulo: '' };
-  const conhecidos = new Set(f.rituais.map(r => semAcento(r.nome) + '|' + r.elemento));
+  const conhecidos = new Set(f.rituais.map(chaveRitual));
   const lista = RITUAIS.filter(r => (r.fonte !== 'SaH' || f.modo === 'sah')
-    && (!filtro.elemento || (r.elementos || [r.elemento]).includes(filtro.elemento)) && (!filtro.circulo || r.circulo === Number(filtro.circulo))
+    && (!filtro.elemento || (r.elementos || [r.elemento]).includes(filtro.elemento) || r.elemento === 'variavel' && filtro.elemento !== 'medo') && (!filtro.circulo || r.circulo === Number(filtro.circulo))
     && (!filtro.busca || semAcento(r.nome + ' ' + r.resumo).includes(semAcento(filtro.busca)))).sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
   const podeConjurar = f.classe === 'ocultista' || f.rituais.length > 0 || (f.trilha === 'esoterico');
   const porCirculo = [1, 2, 3, 4].map(c => ({ c, itens: f.rituais.map((r, i) => [r, i]).filter(([r]) => r.circulo === c) }));
@@ -226,8 +229,8 @@ export function abaRituais(f, d, ui) {
     </div>
     ${filtro.busca || filtro.elemento || filtro.circulo ? '' : botaoAbrir('grimorio', `Mostrar os ${lista.length} rituais`, 'Recolher a lista')}
     <div class="caixas-ritual${recolhida('grimorio', !!(filtro.busca || filtro.elemento || filtro.circulo))}">${lista.map(r => {
-      const marcado = conhecidos.has(semAcento(r.nome) + '|' + r.elemento);
-      const acima = r.circulo > d.circuloMax;
+      const marcado = conhecidos.has(chaveRitual(r));
+      const acima = r.circulo > d.circuloMax && !foraDasVagas(d, r);
       return `<label class="caixa-ritual el-${r.elemento} ${marcado ? 'marcada' : ''} ${acima ? 'acima' : ''}">
         <input type="checkbox" data-acao-check="ritual-catalogo" data-id="${r.id}" data-elemento="${r.elemento}" ${marcado ? 'checked' : ''} aria-label="${esc(r.nome)} (${nomesElementos(r)}, ${r.circulo}º círculo)">
         <span class="caixa-check" aria-hidden="true"></span>
@@ -238,7 +241,7 @@ export function abaRituais(f, d, ui) {
   </section>`;
 }
 // Janela de PRÉ-VISUALIZAÇÃO (grimório): tocar num ritual mostra tudo antes de ele entrar nos rituais conhecidos.
-export const chaveRitual = r => semAcento(r.nome) + '|' + r.elemento;
+export const chaveRitual = r => semAcento(r.nome); // sem o elemento: em Amaldiçoar Arma ele muda depois da escolha
 export function janelaPreviaRitual(f, d, r) {
   const k = d.pd ? 'PD' : 'PE';
   const conhecido = f.rituais.some(x => chaveRitual(x) === chaveRitual(r));
@@ -255,10 +258,10 @@ export function janelaPreviaRitual(f, d, r) {
   const problema = conhecido ? '' : problemaAoAprender(f, d, r);
   const avisos = [
     problema,
-    r.circulo > d.circuloMax ? `Este ritual é de ${r.circulo}º círculo e seu acesso hoje vai até o ${d.circuloMax}º.` : '',
+    r.circulo > d.circuloMax && !foraDasVagas(d, r) ? `Este ritual é de ${r.circulo}º círculo e seu acesso hoje vai até o ${d.circuloMax}º.` : '',
     r.ritualExigido && !f.rituais.some(x => x.nome === r.ritualExigido) ? `Exige conhecer ${r.ritualExigido}.` : '',
-    !conhecido && lim && qtd >= lim ? `Você já conhece ${qtd} de ${lim} rituais possíveis.` : '',
-    r.elemento === 'variavel' ? 'Elemento variável: escolha o elemento no cartão do ritual depois de aprender.' : '',
+    !conhecido && lim && qtd >= lim && !foraDasVagas(d, r) ? `Você já conhece ${qtd} de ${lim} rituais possíveis.` : '',
+    r.elemento === 'variavel' ? 'Ao aprender, você escolhe o elemento: Conhecimento, Energia, Morte ou Sangue. O ritual passa a ser dele.' : '',
   ].filter(Boolean);
   const corpo = `<div class="previa-ritual el-${r.elemento}">
     <div class="cab-previa">${sigilo(r.elemento, 'var(--el)')}<div><b>${esc(nomesElementos(r))} · ${r.circulo}º círculo</b>${fonteTag(r.fonte)}
@@ -278,9 +281,13 @@ export function janelaPreviaRitual(f, d, r) {
     : `<button class="btn fantasma" data-acao="fechar-modal">Cancelar</button>${troca}<button class="btn sangue" data-acao="ritual-aprender" data-id="${r.id}" ${problema ? 'disabled' : ''}>Aprender ritual</button>`;
   abrirModal(`Ritual · ${r.nome}`, corpo, rodape, true);
 }
-export function adicionarRitualCatalogo(ficha, r) {
+// Amaldiçoar Arma (LR): ao aprender, escolhe um elemento e o ritual passa a ser dele
+const elementoEmAberto = r => RITUAIS.find(x => x.id === r?.idCatalogo)?.elemento === 'variavel';
+const janelaElementoRitual = (r, aoEscolher) => janelaEscolha({ titulo: `${r.nome}: elemento`, intro: 'O ritual passa a ser do elemento escolhido: o dano é desse tipo, e a forma verdadeira pede afinidade com ele.', ordenar: false,
+  opcoes: ELEMENTOS_OPCOES.map(([v, n, x]) => ({ valor: v, nome: n, desc: x, classe: `el-${v}`, estilo: 'border-left:4px solid var(--el)' })), aoEscolher });
+export function adicionarRitualCatalogo(ficha, r, elemento = r.elemento) {
   if (ficha.rituais.some(x => chaveRitual(x) === chaveRitual(r))) return false;
-  ficha.rituais.push({ uid: uid(), elementos: r.elementos || [], nome: r.nome, elemento: r.elemento === 'variavel' ? 'variavel' : r.elemento, circulo: r.circulo, efeito: r.resumo,
+  ficha.rituais.push({ uid: uid(), elementos: r.elementos || [], nome: r.nome, elemento, circulo: r.circulo, efeito: r.resumo,
     execucao: r.execucao || '', alcance: r.alcance || '', alvo: r.alvo || r.area || r.efeitoArea || '', duracao: r.duracao || '', resistencia: r.resistencia || '', formula: r.dados || '' });
   return true;
 }
@@ -300,7 +307,7 @@ export function cartaoRitual(f, d, r, i) {
     <summary><span class="cab">${sigilo(r.elemento, 'var(--el)')}${miniatura(r.imagem, r.nome)}<b>${esc(r.nome)}</b></span>
       <span class="linha resumo-rit"><span class="etiqueta">${custo} ${k}</span>${formula ? `<span class="etiqueta">${r.tipoDados === 'cura' ? 'cura' : 'dano'} ${esc(formula)}</span>` : ''}<span class="etiqueta">DT ${calc.dt ?? d.dtRitual}</span></span>
       <small class="apagado texto-disp">${texto ? 'Descrição disponível abaixo' : ocr ? 'Texto do OCR abaixo (conferir no livro)' : 'Transcrição ainda não revisada'}</small>
-      <span class="linha" style="margin-top:6px"><button class="btn pequeno sangue" data-acao="conjurar" data-i="${i}">Conjurar</button>${/sustentad/i.test(r.duracao) ? `<button class="btn pequeno" data-acao="sustentar-ritual" data-i="${i}">Sustentar</button>` : ''}${formula ? `<button class="btn pequeno" data-acao="rolar-ritual" data-i="${i}">Rolar ${esc(formula)}</button>` : ''}</span></summary>
+      <span class="linha" style="margin-top:6px"><button class="btn pequeno sangue" data-acao="conjurar" data-i="${i}">Conjurar</button>${elementoEmAberto(r) ? `<button class="btn pequeno" data-acao="ritual-elemento" data-i="${i}">${r.elemento === 'variavel' ? 'Escolher elemento' : `Elemento: ${esc(ELEM[r.elemento]?.nome || r.elemento)}`}</button>` : ''}${/sustentad/i.test(r.duracao) ? `<button class="btn pequeno" data-acao="sustentar-ritual" data-i="${i}">Sustentar</button>` : ''}${formula ? `<button class="btn pequeno" data-acao="rolar-ritual" data-i="${i}">Rolar ${esc(formula)}</button>` : ''}</span></summary>
     <div class="detalhes-rit">
       ${especial}
       ${!texto && !ocr ? `<p class="apagado">Descrição integral pendente de conferência: compare os dados com o PDF original.</p>${abrirPaginaSah('rituais',r.nome)}` : ''}
@@ -321,6 +328,7 @@ export function cartaoRitual(f, d, r, i) {
       ${texto ? `<div class="texto-completo">${esc(texto)}</div>` : ocr ? blocoOcr(ocr) : '<p class="apagado">O texto completo deste ritual ainda não está disponível nos livros anexados.</p>'}
       <label class="campo" style="margin-top:8px"><span>Efeito / anotações (cole aqui o texto do seu livro, se quiser)</span><textarea data-campo="rituais.${i}.efeito" id="rit-${i}-efeito">${esc(r.efeito)}</textarea></label>
       ${r.proprio ? `<div class="grade-mini">${[['discente', 'discente'], ['verdadeiro', 'verdadeira']].map(([id, rotulo]) => `<label class="campo"><span>Efeito da forma ${rotulo}</span><textarea data-campo="rituais.${i}.${id}" maxlength="400">${esc(r[id])}</textarea></label>`).join('')}</div>` : ''}
+      ${(() => { const g = d.rituaisGanhos.find(x => x.ritual === r.idCatalogo && x.desconto && !x.permanente); return g ? `<label class="check" style="margin-top:8px"><input type="checkbox" data-campo="rituais.${i}.jaConhecia" ${r.jaConhecia ? 'checked' : ''}><span>Eu já conhecia este ritual antes de recebê-lo ${esc(g.fonte)} (custa 1 PE a menos e ocupa uma vaga normal)</span></label>` : ''; })()}
       ${r.proprio ? botoesMecanica('rituais', r) : ''}
       ${campoImagem(f, 'rituais', r.uid, r.nome)}
       <div class="linha fim" style="margin-top:6px"><button class="btn pequeno perigo" data-acao="esquecer-ritual" data-i="${i}">Esquecer ritual</button></div>
@@ -336,12 +344,12 @@ export function quadroCirculos(f, d) {
   const deCada = [1, 2, 3, 4].map(c => vagas.filter(v => v === c).length);
   const origem = deCada.map((n, i) => (n ? `${n} de até ${i + 1}º` : '')).filter(Boolean).join(' + ');
   return `<div class="circulos-quadro">${[1, 2, 3, 4].map(c => {
-    const conhecidos = f.rituais.filter(r => r.circulo === c && !r.proprio).length, max = vagas.filter(v => v >= c).length;
+    const conhecidos = f.rituais.filter(r => r.circulo === c && !r.proprio && !d.vagasEspecificas.includes(r.idCatalogo)).length, max = vagas.filter(v => v >= c).length;
     const travado = c > d.circuloMax;
     return `<div class="circulo-cartao${travado ? ' travado' : ''}${conhecidos > max ? ' erro' : ''}"><b>${c}º círculo</b><span class="circulo-num">${conhecidos}<small> / ${max}</small></span>
       <small>${travado ? 'ainda não liberado' : `pode ter até ${max}`} · ${CIRCULOS[c - 1].custo} ${k}</small></div>`;
   }).join('')}</div>
-  ${botaoAbrir('circulos', 'Como os círculos são contados', 'Esconder a explicação')}<p class="apagado${recolhida('circulos')}" style="font-size:.82rem;margin:2px 0 8px">Conhecidos / máximo de cada círculo. Seus ${vagas.length} rituais vêm de: ${origem}${d.vagasEspecificas?.length ? ` (mais ${d.vagasEspecificas.length} ritual(is) específico(s) da trilha)` : ''}. Um ritual de círculo menor pode ocupar o lugar de um maior, por isso o máximo de um círculo inclui os ganhos dos círculos acima, e os máximos não se somam: o total é ${vagas.length + (d.vagasEspecificas?.length || 0)}.</p>`;
+  ${botaoAbrir('circulos', 'Como os círculos são contados', 'Esconder a explicação')}<p class="apagado${recolhida('circulos')}" style="font-size:.82rem;margin:2px 0 8px">Conhecidos / máximo de cada círculo. Seus ${vagas.length} rituais vêm de: ${origem}${d.vagasEspecificas?.length ? ` (mais ${d.vagasEspecificas.map(id => esc(RITUAIS.find(r => r.id === id).nome)).join(', ')}, fora dessas vagas, por causa da trilha, da origem, de um poder ou da alteração de NEX)` : ''}. Um ritual de círculo menor pode ocupar o lugar de um maior, por isso o máximo de um círculo inclui os ganhos dos círculos acima, e os máximos não se somam: o total é ${d.limiteRituais}.</p>`;
 }
 export const ritualDeToque = (ritual, catalogo) =>
   /\btoque\b/i.test(ritual.alcance || catalogo.alcance || '');
@@ -375,7 +383,7 @@ export function filtrarRitualDesconhecido() {
   const busca = semAcento(valor('busca')).toLowerCase().trim(), el = valor('elemento'), circ = valor('circulo');
   let n = 0;
   for (const c of document.querySelectorAll('#desconhecido-lista [data-texto]')) {
-    c.hidden = (el && c.dataset.elemento !== el) || (circ && c.dataset.circulo !== circ) || !c.dataset.texto.includes(busca);
+    c.hidden = (el && !c.dataset.elemento.split(' ').includes(el)) || (circ && c.dataset.circulo !== circ) || !c.dataset.texto.includes(busca);
     if (!c.hidden) n++;
   }
   const vazio = document.getElementById('desconhecido-vazio'); if (vazio) vazio.hidden = n > 0;
@@ -401,25 +409,28 @@ export function blocoModos(r, cat) {
   const desc = v => [v.dano.length ? `dano de ${v.dano.join(' e ')}${v.formula ? ` (${v.formula})` : ''}` : 'sem dano', v.res ? `${v.res}` : 'sem teste de resistência'].join(' · ');
   return `<h3 class="titulo-vermelho">Modo</h3><div class="lista-hab">${[...modos].map(([m, x], j) => `<label class="check hab"><input type="radio" name="conj-modo" value="${esc(m)}" data-formas="${x.formas.join(',')}" data-acao-check="conj-etapa" ${j === 0 ? 'checked' : ''}><span><b>${esc(m)}</b> <small class="apagado">${esc(x.formas.map(fo => `${NOME_FORMA[fo]}: ${desc(versoes[fo].find(([n]) => n === m)[1])}`).join(' | '))}</small></span></label>`).join('')}</div>`;
 }
+// Prática com Materiais Ritualísticos (AS #02 p. 74): sem o −1d20 da 1ª etapa
+const praticaMateriais = f => f.poderes.some(p => p.id === 'pratica-com-materiais-ritualisticos');
 export function secaoConjuracaoComplexa(f, d, r, cat) {
   const k = d.pd ? 'PD' : 'PE';
-  const tatuagem = f.poderes.some(p => p.id === 'tatuagem-ritualistica');
-  const mesclar = f.trilha === 'conduite' && !!d.trilhaHabs.find(h => h.nome === 'Anular Ritual')?.liberada;
+  const tatuado = f.poderes.find(p => p.id === 'tatuagem-ritualistica'), tatuagem = tatuado && (!tatuado.escolha || semAcento(tatuado.escolha) === semAcento(r.nome));
+  const mesclar = f.trilha === 'conduite' && !!d.trilhaHabs.find(h => h.nome === 'Mesclar Elemento')?.liberada;
+  const semPena = praticaMateriais(f);
   const tipoInput = mesclar ? 'checkbox' : 'radio';
   const caixas = Object.entries(MATERIAL_ELEMENTO).map(([el, m]) => `<div class="caixa-elemento" style="--el-claro:${m.claro};--el-escuro:${m.escuro}">
       <div class="caixa-elemento-topo">${sigilo(el)}<b>${esc(m.nome)}</b><small>${esc(m.material)}</small></div>
       ${m.efeitos.map(([id, nome, quando, req]) => `<label class="efeito-op"><input type="${tipoInput}" name="conj-efeito" value="${el}:${id}" data-req="${req}" data-acao-check="conj-etapa"><span>
         <span class="efeito-mais">+ ${esc(nome)}</span><small class="apagado">${esc(quando)}</small><small class="efeito-motivo"></small></span></label>`).join('')}
-      <p class="efeito-menos">− 1d20 no teste de Ocultismo para conjurar</p></div>`).join('');
+      <p class="efeito-menos">${semPena ? 'Sem penalidade (Prática com Materiais)' : '− 1d20 no teste de Ocultismo para conjurar'}</p></div>`).join('');
   return `<h3 class="titulo-vermelho">Conjuração Complexa</h3>
     <p class="apagado" style="font-size:.88rem">3 rodadas: 1ª símbolo, 2ª componentes, 3ª invocação. Você fica desprevenido e faz Vontade para manter a concentração ao sofrer dano (use o campo de concentração abaixo, se precisar). Se falhar no Ocultismo, o ritual <b>não funciona</b>, mas os custos são pagos.</p>
     <div class="lista-hab">
       ${tatuagem ? `<label class="check hab"><input type="checkbox" id="conj-tatuagem" data-acao-check="conj-etapa"><span><b>Tatuagem Ritualística · pular a 1ª etapa</b> — só para o ritual tatuado. Se pular, não pode adicionar efeito elemental.</span></label>` : ''}
-      <label class="check hab"><input type="checkbox" id="conj-efeito-el" data-acao-check="conj-etapa"><span><b>1ª etapa · Adicionar efeito elemental ao símbolo</b> — Escolha um efeito. Você rola 1d20 a menos no teste de Ocultismo para conjurar.</span></label>
-      <div class="janela-efeitos" id="conj-efeitos" data-mesclar="${mesclar ? 1 : 0}" hidden>
-        ${mesclar ? '<p class="apagado" style="font-size:.85rem;margin:0 0 8px"><b>Mesclar Elemento</b> (substitui Anular Ritual na conjuração complexa): você pode escolher um segundo efeito de outro elemento. O poder não fala em segunda penalidade, então continua −1d20.</p>' : ''}
+      <label class="check hab"><input type="checkbox" id="conj-efeito-el" data-acao-check="conj-etapa"><span><b>1ª etapa · Adicionar efeito elemental ao símbolo</b> — Escolha um efeito. ${semPena ? 'Prática com Materiais Ritualísticos: sem a penalidade de −1d20.' : 'Você rola 1d20 a menos no teste de Ocultismo para conjurar.'}</span></label>
+      <div class="janela-efeitos" id="conj-efeitos" data-mesclar="${mesclar ? 1 : 0}" data-sem-pena="${semPena ? 1 : ''}" hidden>
+        ${mesclar ? '<p class="apagado" style="font-size:.85rem;margin:0 0 8px"><b>Mesclar Elemento</b> (substitui Anular Ritual na conjuração complexa): você pode escolher um segundo efeito de outro elemento. O poder não fala em segunda penalidade: ela não dobra.</p>' : ''}
         <div class="efeitos-grade">${caixas}</div>
-        <p class="apagado" id="conj-efeito-resumo" style="font-size:.85rem;margin:8px 0 0">Escolha um efeito. A penalidade de −1d20 só entra depois da escolha.</p>
+        <p class="apagado" id="conj-efeito-resumo" style="font-size:.85rem;margin:8px 0 0"></p>
         <p class="apagado" style="font-size:.78rem;margin:4px 0 0">Sobrevivendo ao Horror, pp. 115–116. O dado extra e os efeitos de resistência valem pelo que a versão e o modo escolhidos fazem (tipo de dano e teste de resistência), não pelo elemento do ritual. Você pode escolher o efeito antes e decidir a versão no fim; o site confere antes de rolar.</p>
       </div>
       <label class="check hab"><input type="checkbox" id="conj-componente"><span><b>2ª etapa · consumir o componente</b> (ou um catalisador): +1d20 no Ocultismo. ${r.elemento === 'medo' || d.afinidade === r.elemento ? 'Você dispensa componentes neste ritual, mas pode consumir um para fortalecê-lo.' : ''}</span></label>
@@ -493,7 +504,7 @@ export function atualizarEtapaSimbolo() {
   if (resumo) {
     resumo.classList.toggle('efeito-alerta', incompativeis.length > 0);
     resumo.textContent = incompativeis.length ? `⚠ Não combina com a versão escolhida (${NOME_FORMA[formaId]}${modo ? ` · ${modo}` : ''}): ${incompativeis.join('; ')} Mude a versão/modo ou troque o efeito.`
-      : escolhidos.length ? `Escolhido: ${escolhidos.join(' + ')}. Penalidade: −1d20 no teste de Ocultismo.` : 'Escolha um efeito. A penalidade de −1d20 só entra depois da escolha.';
+      : escolhidos.length ? `Escolhido: ${escolhidos.join(' + ')}. ${box.dataset.semPena ? 'Sem penalidade' : 'Penalidade: −1d20'} no teste de Ocultismo.` : `Escolha um efeito.${box.dataset.semPena ? '' : ' A penalidade de −1d20 só entra depois da escolha.'}`;
   }
 }
 export function janelaConjurar(ctx, f, d, i, origem = null, desconhecido = null) {
@@ -514,19 +525,24 @@ export function janelaConjurar(ctx, f, d, i, origem = null, desconhecido = null)
   }
   const op = [];
   if (f.trilha === 'conduite' && d.trilhaHabs.find(h => h.nome === 'Ampliar Ritual')?.liberada) op.push(['ampliar', 'Ampliar Ritual: mais alcance ou área em dobro', 2]);
-  if (f.trilha === 'conduite' && d.trilhaHabs.find(h => h.nome === 'Acelerar Ritual')?.liberada) op.push(['acelerar', 'Acelerar Ritual: conjurar como ação livre', 4]);
-  if (tem('camuflar-ocultismo')) op.push(['camuflar', 'Camuflar Ocultismo: sem gestos nem palavras', 2]);
+  if (f.trilha === 'conduite' && d.trilhaHabs.find(h => h.nome === 'Acelerar Ritual')?.liberada) op.push(['acelerar', complexa ? 'Acelerar Ritual: 1 rodada a menos (2ª e 3ª etapas juntas)' : 'Acelerar Ritual: conjurar como ação livre', 4]);
+  if (tem('camuflar-ocultismo') && !complexa) op.push(['camuflar', 'Camuflar Ocultismo: sem gestos nem palavras', 2]);
   if (f.trilha === 'lamina' && semAcento(r.nome) === 'amaldicoar arma') op.push(['lamina', 'Lâmina Maldita: conjurar com ação de movimento', 1]);
+  const altSangue = id => cat.id === id && d.alteracoesNex.some(a => a.atingida && a.ritual === id);
+  if (altSangue('aprimorar-fisico') && r.jaConhecia) op.push(['em-mim', 'Alteração de Sangue: o alvo sou eu', -1]);
+  if (altSangue('forma-monstruosa')) op.push(['sem-pena-sangue', 'Alteração de Sangue: sem as penalidades das alterações enquanto durar (some os dados de volta nos testes)', 2]);
   const flagelo = f.trilha === 'flagelador' && d.trilhaHabs.find(h => h.nome === 'Poder do Flagelo')?.liberada;
   const armadura = protecaoVestida(f);
   const avisoDesconhecido = desconhecido ? `<div class="aviso-regra" style="margin-top:0"><b>Ritual que você não conhece</b> (Sobrevivendo ao Horror, p. 117): segue as etapas da conjuração complexa, com <b>DT +5</b> no teste de Ocultismo. Se falhar, o ritual não funciona, os custos são pagos e você sofre um <b>desastre paranormal</b> (1d8).</div>
     <label class="check hab"><input type="checkbox" id="conj-info" data-acao-check="conj-info"><span><b>Obrigatório · Tenho as informações básicas sobre o ritual</b> — vi alguém conjurá-lo com sucesso, ou tenho um texto ou gravação explicando como executá-lo — e o mestre considerou suficiente.</span></label>
     <p class="apagado" style="font-size:.82rem;margin:4px 0 10px">O livro <b>exige</b> essas informações: sem elas não dá para tentar (não existe versão com penalidade). O botão Conjurar só destrava depois de marcar.</p>` : '';
   abrirModal(`Conjurar · ${r.nome}${desconhecido ? ' (desconhecido)' : ''}`, `${avisoDesconhecido}${origem ? `<p>Conjuração de ${esc(origem.item.nome)}${desconto ? ` · −1 ${k} por conhecer o ritual, com mínimo de 1 ${k}` : ''}.</p>` : ''}<p>${esc(cat.execucao ? `Execução ${cat.execucao} · alcance ${cat.alcance || '—'} · ${cat.alvo || cat.area || cat.efeitoArea || ''} · ${cat.duracao || ''}` : '')}</p>
+    ${i >= 0 && elementoEmAberto(r) ? `<p class="linha"><span class="etiqueta el-${r.elemento}" style="border-color:var(--el)">Elemento: ${esc(ELEM[r.elemento]?.nome || r.elemento)}</span><button class="btn pequeno" data-acao="ritual-elemento" data-i="${i}" data-conjurar="1">Trocar elemento</button></p>` : ''}
     ${ritualDeToque(r, cat) ? '<p class="apagado">Confirme o toque e aplique o efeito ao alvo na mesa. Os dados do ritual são rolados normalmente.</p>' : podeResolverRitual(cat.id, r.formula || Object.values(r.formulasAvancadas || {}).find(Boolean), r.resistencia) ? `<label class="campo"><span>Alvo para resolver resistência e dano</span><select id="conj-alvo"><option value="">Apenas conjurar</option>${opcoesAlvos(ctx, f).replace(' selected', '')}</select></label><label class="campo"><span>Recurso do alvo</span><select id="conj-recurso"><option value="pv">PV</option><option value="mental">Sanidade / PD</option></select></label>` : ''}
     <h3 class="titulo-vermelho">Forma</h3><div class="lista-hab">${formas.map(([id, nome, c, ok, req, travas], j) => `<label class="check hab"><input type="radio" name="conj-forma" value="${id}" data-custo="${c}" data-acao-check="conj-etapa"${travas ? ` data-trava='${JSON.stringify(travas)}'` : ''} ${j === 0 ? 'checked' : ''} ${ok ? '' : 'disabled'}><span><b>${nome}</b> — total <b>${custoDaForma(r, c, desconto)} ${k}</b>${req ? ` <small class="apagado">${esc(req)}</small>` : ''}${travas ? '<br><small class="forma-dica"></small>' : ''}${r.proprio && id !== 'basica' && r[id] ? `<br><small>${esc(r[id])}</small>` : ''}</span></label>`).join('')}</div>
     ${blocoModos(r, cat)}
-    ${op.length ? `<h3 class="titulo-vermelho">Extras</h3><div class="lista-hab">${op.map(([id, n, c]) => `<label class="check hab"><input type="checkbox" id="conj-${id}" data-custo-extra="${c}"><span>${esc(n)} <b>+${c} ${k}</b></span></label>`).join('')}</div>` : ''}
+    ${op.length ? `<h3 class="titulo-vermelho">Extras</h3><div class="lista-hab">${op.map(([id, n, c]) => `<label class="check hab"><input type="checkbox" id="conj-${id}" data-custo-extra="${c}"><span>${esc(n)} <b>${c < 0 ? '−' : '+'}${Math.abs(c)} ${k}</b></span></label>`).join('')}</div>` : ''}
+    ${altSangue('aprimorar-fisico') && !r.jaConhecia ? '<p class="apagado">Este ritual veio da alteração de NEX 75%: só pode ter você como alvo.</p>' : ''}
     ${(() => { if (r.elemento === 'medo') return ''; const ops = gastosOcultismo(f, d); return ops.length ? `<h3 class="titulo-vermelho">Teste de Ocultismo (Custo do Paranormal)</h3><div class="lista-hab">${ops.map(o => `<label class="check hab"><input type="checkbox" id="conj-oc-${o.id}" data-gasto-oc="${o.id}"><span><b>${esc(o.nome)}</b> +${o.custo} ${k}: ${[o.bonus ? `+${o.bonus}` : '', o.dados ? `+${o.dados}d20` : '', o.dadoExtra ? `+${o.dadoExtra}` : ''].filter(Boolean).join(' ')} no teste${o.nota ? ` <small class="apagado">(${esc(o.nota)})</small>` : ''}</span></label>`).join('')}</div><p class="apagado" style="font-size:.82rem">Este gasto é à parte do custo do ritual: não muda a DT.</p>` : ''; })()}
     ${secaoReterRitual(f, r, cat, k)}${complexa ? secaoConjuracaoComplexa(f, d, r, cat) : ''}
     <div class="grade c2" style="margin-top:8px"><label class="campo"><span>Outro custo (${k})</span><input type="number" min="0" id="conj-outro" value="0"></label>
@@ -591,6 +607,7 @@ export function lerConjuracao(ctx, el, h) {
   }
   let custo = custoDaForma(r, avancada?.custo || 0, origem?.desconto) + d.custoCondicao + inteiro(document.getElementById('conj-outro')?.value, 0, 50, 0);
   document.querySelectorAll('.modal [data-custo-extra]:checked').forEach(c => { custo += Number(c.dataset.custoExtra); });
+  custo = Math.max(1, custo);
   // Proteção leve/pesada = condição ruim/terrível: Vontade DT 15/20 + custo (Livro de Regras, "Gestos e Componentes" e "Concentração").
   // Não tira dados do Ocultismo. Conjurar por item não exige gestos.
   const protecao = origem ? 0 : protecaoVestida(ficha);
@@ -757,10 +774,11 @@ export async function testarOcultismo(ctx, c, e, h) {
   const medo = r.elemento === 'medo';
   // O Custo do Paranormal (menos Medo). Na conjuração complexa, todo ritual rola Ocultismo (SaH p. 116).
   if (!medo || complexa) {
+    const pena = efs.length && !praticaMateriais(ficha);
     const oc = d.PER.ocultismo, dt = 20 + custo + (desconhecido ? 5 : 0);
-    const base = oc.dados.pior ? 2 - oc.dados.qtd : oc.dados.qtd, q = base + opsOc.reduce((s, o) => s + (o.dados || 0), 0) - (efs.length ? 1 : 0) + (componente ? 1 : 0);
+    const base = oc.dados.pior ? 2 - oc.dados.qtd : oc.dados.qtd, q = base + opsOc.reduce((s, o) => s + (o.dados || 0), 0) - (pena ? 1 : 0) + (componente ? 1 : 0);
     let bonusOc = opsOc.reduce((s, o) => s + (o.bonus || 0), 0);
-    const notasOc = [...opsOc.map(o => o.nome), ...(efs.length ? [`efeito elemental −1d20`] : []), ...(componente ? ['componente +1d20'] : []), ...(desconhecido ? ['ritual desconhecido DT +5'] : [])];
+    const notasOc = [...opsOc.map(o => o.nome), ...(efs.length ? [`efeito elemental${pena ? ' −1d20' : ''}`] : []), ...(componente ? ['componente +1d20'] : []), ...(desconhecido ? ['ritual desconhecido DT +5'] : [])];
     for (const o of opsOc) if (o.dadoExtra) { const x = rolar(o.dadoExtra).total; bonusOc += x; notasOc.push(`${o.dadoExtra}=${x}`); }
     proxima.dt = String(dt);
     const t = await testar({ titulo: `${medo ? 'Ocultismo' : 'Custo do Paranormal'} · ${r.nome}${nomeForma}${notasOc.length ? ` (${notasOc.join(', ')})` : ''}`, quem: quem(), dados: q >= 1 ? { qtd: q, pior: false } : { qtd: 2 - q, pior: true }, bonus: oc.bonus + bonusOc }, oc.atrUsado, ficha, dt);
@@ -773,20 +791,19 @@ export async function testarOcultismo(ctx, c, e, h) {
       return;
     }
     if (t.total < dt) {
-      const fx = ficha, dx = derivar(fx); const perm = t.total <= dt - 5;
+      const fx = ficha, dx = derivar(fx); const perm = t.total <= dt - 5, perda = dx.pd ? `−${custo + (perm ? 1 : 0)} PD` : `−${custo} Sanidade${perm ? ' e −1 de Sanidade permanente' : ''}`;
       if (dx.pd) fx.recursos.pd = dx.atual.pd - custo; else fx.recursos.san = dx.atual.san - custo;
       if (perm) {
-        fx.penalidadeSanPermanente++;
-        if (dx.pd) fx.recursos.pd--; else fx.recursos.san--;
+        if (dx.pd) fx.recursos.pd--; else { fx.penalidadeSanPermanente++; fx.recursos.san--; } // com PD, a perda permanente também vira PD (SaH p. 105)
       }
       ctx.salvarFicha(fx); ctx.render();
       if (complexa) {
         // Conjuração complexa: falhar significa que o ritual não funciona (custos pagos mesmo assim)
-        ctx.avisar(`Falhou no Ocultismo (${t.total} < ${dt}): −${custo} ${dx.pd ? 'PD' : 'Sanidade'}${perm ? ' e −1 de Sanidade permanente' : ''}. Na conjuração complexa o ritual não funciona.`, true);
+        ctx.avisar(`Falhou no Ocultismo (${t.total} < ${dt}): ${perda}. Na conjuração complexa o ritual não funciona.`, true);
         if (desconhecido) await desastre();
         return;
       }
-      ctx.avisar(`Falhou no Ocultismo (${t.total} < ${dt}): −${custo} ${dx.pd ? 'PD' : 'Sanidade'}${perm ? ' e −1 de Sanidade permanente' : ''}. O ritual funciona mesmo assim.`, true);
+      ctx.avisar(`Falhou no Ocultismo (${t.total} < ${dt}): ${perda}. O ritual funciona mesmo assim.`, true);
       await aposConjurar();
       if (temResolucao) oferecerEfeitoRitual(t, resolver);
       return;
@@ -831,7 +848,8 @@ export function acoesRituais(ctx, h) {
       const ficha = f(); const r = RITUAIS.find(x => x.id === el.dataset.id); if (!r) return;
       const problema = problemaAoAprender(ficha, derivar(ficha), r);
       if (problema) return ctx.avisar(problema, true);
-      const novo = adicionarRitualCatalogo(ficha, r);
+      if (r.elemento === 'variavel' && !el.dataset.escolha) return janelaElementoRitual(r, v => acoesFicha(ctx)['ritual-aprender']({ dataset: { ...el.dataset, escolha: v } }));
+      const novo = adicionarRitualCatalogo(ficha, r, el.dataset.escolha);
       const n = normalizar(ficha); Object.assign(ficha, n); ctx.salvarFicha(ficha); fecharModal();
       if (novo) ctx.avisar(`Ritual "${r.nome}" adicionado aos conhecidos.`);
       ctx.render();
@@ -895,7 +913,15 @@ export function acoesRituais(ctx, h) {
         'conjurar': el => {
       const d = derivar(f());
       if (d.semAcoes) return ctx.avisar('As condições atuais impedem a conjuração.', true);
+      if (elementoEmAberto(d.rituais[el.dataset.i]) && d.rituais[el.dataset.i].elemento === 'variavel') return acoesFicha(ctx)['ritual-elemento']({ dataset: { i: el.dataset.i, conjurar: '1' } });
       janelaConjurar(ctx, f(), d, Number(el.dataset.i));
+    },
+        'ritual-elemento': el => {
+      const r = f().rituais[Number(el.dataset.i)]; if (!r) return;
+      janelaElementoRitual(r, v => {
+        r.elemento = v; fecharModal(); salvar();
+        if (el.dataset.conjurar) janelaConjurar(ctx, f(), derivar(f()), Number(el.dataset.i));
+      });
     },
         'ritual-desconhecido-lista': () => {
       const ficha = f(), d = derivar(ficha);
@@ -910,7 +936,7 @@ export function acoesRituais(ctx, h) {
           <select data-filtro-desconhecido="elemento" style="width:auto" aria-label="Elemento"><option value="">Todos os elementos</option>${ELEMENTOS.map(e => `<option value="${e.id}">${e.nome}</option>`).join('')}</select>
           <select data-filtro-desconhecido="circulo" style="width:auto" aria-label="Círculo"><option value="">Todos os círculos</option>${CIRCULOS.map(c => `<option value="${c.n}">${c.n}º círculo</option>`).join('')}</select>
         </div>
-        <div class="caixas-ritual" id="desconhecido-lista">${lista.map(r => `<button type="button" class="caixa-ritual caixa-desconhecido el-${r.elemento}" data-acao="conjurar-desconhecido" data-id="${r.id}" data-elemento="${r.elemento}" data-circulo="${r.circulo}" data-texto="${esc(semAcento(r.nome + ' ' + (r.resumo || '')).toLowerCase())}" ${treinado ? '' : 'disabled'} aria-label="Conjurar ${esc(r.nome)} (${nomesElementos(r)}, ${r.circulo}º círculo)">
+        <div class="caixas-ritual" id="desconhecido-lista">${lista.map(r => `<button type="button" class="caixa-ritual caixa-desconhecido el-${r.elemento}" data-acao="conjurar-desconhecido" data-id="${r.id}" data-elemento="${r.elemento === 'variavel' ? 'variavel conhecimento energia morte sangue' : (r.elementos || [r.elemento]).join(' ')}" data-circulo="${r.circulo}" data-texto="${esc(semAcento(r.nome + ' ' + (r.resumo || '')).toLowerCase())}" ${treinado ? '' : 'disabled'} aria-label="Conjurar ${esc(r.nome)} (${nomesElementos(r)}, ${r.circulo}º círculo)">
           <span class="caixa-check" aria-hidden="true"></span>
           ${sigilo(r.elemento, 'var(--el)')}
           <span class="txt"><b>${esc(r.nome)}</b> <small class="dossie-txt">${nomesElementos(r)} ${r.circulo}${fonteTag(r.fonte)}</small><small>${esc(r.resumo || '')}</small><small class="custo-desconhecido">${CIRCULOS[r.circulo - 1].custo} ${k} · Ocultismo DT ${20 + CIRCULOS[r.circulo - 1].custo + 5}${r.elemento === 'medo' ? '' : ' · Custo do Paranormal'}</small></span>

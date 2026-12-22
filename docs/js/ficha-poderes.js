@@ -1,17 +1,18 @@
 // Abas HABILIDADES e PODERES: classe, trilha, origem, Versatilidade, afinidade, Transcender e poderes paranormais.
 
-import { classeDaFicha, daClasse, habilidadeVale, herdaBase, ocupaVaga, textoNatureza } from './natureza.js?v=0.70';
-import { botoesMecanica } from './ficha-mecanica.js?v=0.70';
-import { colocarNaFicha, noLivro, opcoesDoLivro } from './homebrew.js?v=0.70';
-import { viaPoder, circuloDeAprender, origemAtiva, aumentoPermitido, derivar, normalizar, poderesParaFicha, cumpreRequisito, ehSobrevivente, temOpcional, poderesDeOutrasClasses } from './regras.js?v=0.70';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, CLASSES, ORIGEM, TRILHAS, TRILHA, PODER, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, FORA_DO_TRANSCENDER, ORIGENS, TREINAMENTO_ESPECIAL, ITEM_INFO, MODIFICACAO, PERGUNTAS_TRANSCENDER, limiteTranscenderItens } from './catalogo.js?v=0.70';
-import { esc, sigilo, semAcento, uid } from './util.js?v=0.70';
-import { AMALDICOADOS } from './amaldicoados.js?v=0.70';
-import { modsDe } from './modificacao.js?v=0.70';
-import { estado } from './ficha-base.js?v=0.70';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.70';
-import { ELEM, campoImagem, ELEMENTOS_OPCOES, alfa, botaoUsar, botoesDados, fonteTag, hab, janelaEscolha, janelaMultipla, textoCompleto } from './ficha-base.js?v=0.70';
-import { acoesFicha } from './fichaUI.js?v=0.70';
+import { classeDaFicha, daClasse, habilidadeVale, herdaBase, ocupaVaga, textoNatureza } from './natureza.js?v=0.74';
+import { botoesMecanica } from './ficha-mecanica.js?v=0.74';
+import { colocarNaFicha, noLivro, opcoesDoLivro } from './homebrew.js?v=0.74';
+import { viaPoder, circuloDeAprender, origemAtiva, aumentoPermitido, derivar, normalizar, poderesParaFicha, cumpreRequisito, ehSobrevivente, temOpcional, poderesDeOutrasClasses } from './regras.js?v=0.74';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, CLASSES, ORIGEM, TRILHAS, TRILHA, PODER, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, FORA_DO_TRANSCENDER, ORIGENS, TREINAMENTO_ESPECIAL, TREINO_ESCOLHA, ITEM_INFO, MODIFICACAO, PERGUNTAS_TRANSCENDER, limiteTranscenderItens } from './catalogo.js?v=0.74';
+import { esc, sigilo, semAcento, uid } from './util.js?v=0.74';
+import { AMALDICOADOS } from './amaldicoados.js?v=0.74';
+import { modsDe } from './modificacao.js?v=0.74';
+import { estado } from './ficha-base.js?v=0.74';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.74';
+import { ELEM, campoImagem, ELEMENTOS_OPCOES, alfa, botaoUsar, botoesDados, fonteTag, hab, janelaEscolha, janelaMultipla, textoCompleto } from './ficha-base.js?v=0.74';
+import { temAfinidadeRitual } from './ficha-rituais.js?v=0.74';
+import { acoesFicha } from './fichaUI.js?v=0.74';
 
 // ---------- Versatilidade (NEX 50%): quadro com o que foi escolhido ----------
 export function versatilidadeEscolhida(f, d) {
@@ -42,7 +43,7 @@ export function abaPoderes(f, d) {
   return `<div class="poderes-aba">
   ${d.versatilidade ? `<section class="painel" style="margin-top:14px"><div class="titulo-secao"><h2 class="faixa">Versatilidade</h2><span class="contador ${versOk ? '' : 'erro'}">${versOk ? 1 : 0} / 1</span></div>${quadroVersatilidade(f, d)}${(() => { const i = f.poderes.findIndex(p => p.deVersatilidade && p.id === 'transcender'); return i >= 0 && !d.transcenderSeparado ? `<div class="lista-hab" style="margin-top:8px">${entradaTranscender(f.poderes[i], transcender.get(f.poderes[i].uid), i)}</div>` : ''; })()}</section>` : ''}
   <section class="painel" style="margin-top:14px"><div class="titulo-secao"><h2 class="faixa">Poderes de classe</h2><span class="contador ${nPoderesClasse > d.slotsPoder ? 'erro' : ''}">${nPoderesClasse} / ${d.slotsPoder}</span></div>
-    <div class="lista-hab">${f.poderes.map((p, i) => { if (p.deVersatilidade && !(p.id === 'transcender' && d.transcenderSeparado)) return ''; const marcarV = versAntiga ? `<button class="btn pequeno" data-acao="marcar-versatilidade" data-i="${i}">É da Versatilidade</button>` : ''; if (p.id === 'transcender') return d.transcenderSeparado ? '' : entradaTranscender(p, transcender.get(p.uid), i); const def = PODER[p.id]; return def ? hab(def.nome + (p.escolha ? ` (${ELEM[p.escolha]?.nome || p.escolha})` : ''), def.resumo, `${PODERES_COM_ESCOLHA.includes(p.id) && !p.escolha ? `<button class="btn pequeno sangue" data-acao="poder-escolha" data-i="${i}">Escolher ${p.id.includes('elemento') ? 'elemento' : p.id === 'foco-em-pericia' ? 'perícia' : 'ritual'}</button>` : ''}${p.via ? `<span class="etiqueta">via ${esc(p.via)}</span>` : ''}${def.req ? `<small class="apagado">${esc(def.req)}</small>` : ''}${fonteTag(def.fonte)}${marcarV}<button class="icone-btn" data-acao="remover" data-lista="poderes" data-i="${i}" aria-label="Remover ${esc(def.nome)}">✕</button>`, 'poder-' + p.uid, f) : hab(p.nome, p.resumo, `${p.conta ? `<span class="etiqueta">${esc(textoNatureza(p, f))}</span>` : ''}${p.custo ? `<span class="etiqueta">${esc(p.custo)}</span>` : ''}${p.requisito ? `<small class="apagado">${esc(p.requisito)}</small>` : ''}${marcarV}<button class="icone-btn" data-acao="remover" data-lista="poderes" data-i="${i}" aria-label="Remover">✕</button>`, 'poder-' + p.uid, f) + botoesMecanica('poderes', p); }).join('') || '<p class="apagado">Nenhum poder escolhido.</p>'}</div>
+    <div class="lista-hab">${f.poderes.map((p, i) => { if (p.deVersatilidade && !(p.id === 'transcender' && d.transcenderSeparado)) return ''; const marcarV = versAntiga ? `<button class="btn pequeno" data-acao="marcar-versatilidade" data-i="${i}">É da Versatilidade</button>` : ''; if (p.id === 'transcender') return d.transcenderSeparado ? '' : entradaTranscender(p, transcender.get(p.uid), i); const def = PODER[p.id]; return def ? hab(def.nome + (p.escolha && (p.id !== 'tatuagem-ritualistica' || d.complexa) ? ` (${ELEM[p.escolha]?.nome || p.escolha})` : ''), def.resumo, `${(PODERES_COM_ESCOLHA.includes(p.id) || p.id === 'tatuagem-ritualistica' && d.complexa) && !p.escolha ? `<button class="btn pequeno sangue" data-acao="poder-escolha" data-i="${i}">Escolher ${['ritual-predileto', 'tatuagem-ritualistica'].includes(p.id) ? 'ritual' : p.id === 'foco-em-pericia' ? 'perícia' : 'elemento'}</button>` : ''}${p.via ? `<span class="etiqueta">via ${esc(p.via)}</span>` : ''}${def.req ? `<small class="apagado">${esc(def.req)}</small>` : ''}${fonteTag(def.fonte)}${marcarV}<button class="icone-btn" data-acao="remover" data-lista="poderes" data-i="${i}" aria-label="Remover ${esc(def.nome)}">✕</button>`, 'poder-' + p.uid, f) : hab(p.nome, p.resumo, `${p.conta ? `<span class="etiqueta">${esc(textoNatureza(p, f))}</span>` : ''}${p.custo ? `<span class="etiqueta">${esc(p.custo)}</span>` : ''}${p.requisito ? `<small class="apagado">${esc(p.requisito)}</small>` : ''}${marcarV}<button class="icone-btn" data-acao="remover" data-lista="poderes" data-i="${i}" aria-label="Remover">✕</button>`, 'poder-' + p.uid, f) + botoesMecanica('poderes', p); }).join('') || '<p class="apagado">Nenhum poder escolhido.</p>'}</div>
     <div class="linha" style="margin-top:10px"><button class="btn" data-acao="escolher-poder">+ Escolher poder</button><button class="btn fantasma" data-acao="hb-novo" data-ficha="${esc(f.id)}">+ Poder próprio (homebrew)</button></div>
     <p class="apagado" style="font-size:.88rem;margin-top:6px">${f.modo === 'sah' ? 'No Sobrevivendo ao Horror, poderes gerais podem ser escolhidos no lugar de um poder de classe. ' : ''}Escolher <b>Transcender</b> abre a janela de poderes paranormais.</p>
   </section>
@@ -56,7 +57,8 @@ export function abaHabilidades(f, d) {
   return `<div class="grade c2">
   <section class="painel"><h2 class="faixa sangue">Classe · ${esc(cls.nome)}</h2>
     <div class="lista-hab">${d.habilidades.map(h => hab(h.nome, h.resumo, '', 'classe-' + h.nome, f) + (h.uid ? botoesMecanica('classePropria', h) : '')).join('') || '<p class="apagado">—</p>'}</div>
-    ${escolhasClasse(f)}
+    ${temOpcional(f, 'nivelExp') || temOpcional(f, 'patentes') ? `<p class="apagado" style="font-size:.88rem;margin-top:8px">Onde os textos de origem, classe e trilha falam em NEX, conte 1 nível para cada 5%. Seu nível${temOpcional(f, 'patentes') ? ' (o limite de PD da patente)' : ''}: <b>${d.nivelEq}</b>.</p>` : ''}
+    ${escolhasClasse(f, d)}
     ${quadroVersatilidade(f, d)}
     ${f.classe === 'mundano' || ehSobrevivente(f) ? `<div class="hab" style="margin-top:10px"><span class="meta"><button class="btn pequeno usar" data-acao="treinamento-especial">Entrar para a Ordem</button></span><b>Treinamento Especial</b><p>Se a história levar o sobrevivente para a Ordem, ele vira NEX 5% de uma classe.</p></div>` : ''}
     ${f.poderes.some(p => p.id === 'flashback') && ORIGEM[f.escolhas.flashback] ? hab(`${ORIGEM[f.escolhas.flashback].poder} (Flashback)`, ORIGEM[f.escolhas.flashback].resumo, `<span class="etiqueta">${esc(ORIGEM[f.escolhas.flashback].nome)}</span>`, 'flashback', f) : ''}
@@ -69,6 +71,7 @@ export function abaHabilidades(f, d) {
   <section class="painel"><div class="titulo-secao"><h2 class="faixa">Trilha</h2>
     <select data-campo="trilha" style="max-width:240px" aria-label="Trilha"><option value="">— escolher —</option>${trilhas.map(t => `<option value="${t.id}" ${f.trilha === t.id ? 'selected' : ''}>${esc(t.nome)}${t.fonte === 'SaH' ? ' (SaH)' : ''}</option>`).join('')}${f.trilhaPropria ? `<option value="propria" ${f.trilha === 'propria' ? 'selected' : ''}>${esc(f.trilhaPropria.nome)} (homebrew)</option>` : ''}${f.classe === 'mundano' ? '' : opcoesDoLivro('Trilha', f.trilhaPropria?.hb, h => !h.dados.classe || h.dados.classe === f.classe)}</select></div>
     ${f.trilhaPropria ? '' : `<button class="btn pequeno fantasma" style="margin-bottom:8px" data-acao="hb-novo" data-ficha="${esc(f.id)}" data-tipo="Trilha">+ Trilha própria (homebrew)</button>`}
+    ${temOpcional(f, 'patentes') && d.nivel >= 5 && d.trilhaHabs.filter(h => h.nivel >= 13).length > 1 ? `<label class="campo" style="margin-bottom:8px"><span>Agente de elite: qual habilidade você recebeu?</span><select data-campo="escolhas.trilhaElite" data-tipo="int"><option value="0">— escolher —</option>${d.trilhaHabs.filter(h => h.nivel >= 13).map(h => `<option value="${h.nivel}" ${f.escolhas.trilhaElite === h.nivel ? 'selected' : ''}>${esc(h.nome)}</option>`).join('')}</select></label>` : ''}
     ${d.trilha ? `${d.trilha.aviso ? `<p class="apagado" style="font-size:.88rem">${esc(d.trilha.aviso)}</p>` : ''}<div class="lista-hab">${d.trilhaHabs.map(h => hab(h.nome, h.resumo, `<span class="etiqueta">${ehSobrevivente(f) ? `Estágio ${h.nivel}` : temOpcional(f, 'patentes') ? ['', '', 'Agente especial', '', '', '', '', '', 'Oficial', '', '', '', '', 'Elite', '', '', '', '', '', '', 'Elite'][h.nivel] : temOpcional(f, 'nivelExp') ? `Nível ${h.nivel}` : `NEX ${NEX[h.nivel - 1]}%`}</span>`, 'trilha-' + h.nome, f, !h.liberada) + (d.trilha.id === 'propria' && h.liberada ? botoesMecanica('trilhaPropria', h) : '')).join('')}</div>`
       : `<p class="apagado">Escolha a trilha ${ehSobrevivente(f) ? 'no estágio 2' : temOpcional(f, 'patentes') ? 'ao virar agente especial' : 'em NEX 10%'}.</p>`}
   </section></div>
@@ -95,7 +98,7 @@ export function secaoAfinidade(f, d) {
   const ativa = !!d.afinidade, op = OPRESSOR_DE[el];
   const comAfinidade = f.paranormais.filter(p => p.afinidade).map(p => PODER_PARANORMAL[p.id]).filter(Boolean);
   const podemReceber = f.paranormais.filter(p => !p.afinidade && poderParaAfinidade(f, PODER_PARANORMAL[p.id], el) === p).map(p => PODER_PARANORMAL[p.id]);
-  const formas = f.rituais.map(r => [r, RITUAIS.find(x => semAcento(x.nome) === semAcento(r.nome))]).filter(([, c]) => c && (c.elementos?.length ? c.elementos : [c.elemento]).every(e => e === el))
+  const formas = f.rituais.map(r => [r, RITUAIS.find(x => semAcento(x.nome) === semAcento(r.nome))]).filter(([r, c]) => c && r.elemento !== 'variavel' && temAfinidadeRitual(r, { afinidade: el }))
     .flatMap(([r, c]) => [['discente', 'Discente'], ['verdadeiro', 'Verdadeiro']].filter(([k]) => c[k]?.afinidade).map(([, n]) => `${r.nome} (${n})`));
   const item = (titulo, texto, extra = '') => `<div class="hab${ativa ? '' : ' trancada'}"><b>${titulo}</b><p>${texto}</p>${extra}</div>`;
   return `<section class="painel painel-afinidade el-${el}${ativa ? ' ativa' : ''}" style="margin-top:14px">
@@ -108,29 +111,39 @@ export function secaoAfinidade(f, d) {
       ${item('Elemento opressor', `<b>−2d20</b> em testes contra efeitos de ${esc(nome(op))}, o elemento opressor de ${esc(nome(el))}.`)}
       ${item('Poderes com afinidade', `Pode escolher de novo um poder paranormal de ${esc(nome(el))} que já tem, para receber o benefício da linha “Afinidade”.`,
         `${comAfinidade.length ? `<p style="font-size:.9rem">Com afinidade: ${comAfinidade.map(p => `<b>${esc(p.nome)}</b> (${esc((p.afinidade || '').replace(/\.$/, ''))})`).join('; ')}.</p>` : ''}${podemReceber.length ? `<p class="aviso-afinidade" style="font-size:.88rem">Podem receber afinidade: ${podemReceber.map(p => esc(p.nome)).join(', ')} (aba Poderes).</p>` : ''}`)}
-      ${d.progressaoNex ? item('Alterações do elemento', `Com NEX & Experiência, você recebe as alterações de ${esc(nome(el))} em NEX 60%, 75% e 90% (veja a Progressão de NEX abaixo).`) : ''}
+      ${d.progressaoNex ? item('Alterações do elemento', `Com a Progressão de NEX, você recebe as alterações de ${esc(nome(el))} em NEX 60%, 75% e 90% (veja a Progressão de NEX abaixo).`) : ''}
     </div>
     <p class="apagado" style="font-size:.85rem;margin-top:8px">Livro de Regras p. 114. Os testes contra efeitos do elemento dependem da situação: some ou tire os dados na hora da rolagem.</p>
   </section>`;
+}
+// O ritual que a alteração deixa conjurar: adicionar à ficha ou dizer que já era conhecido (aí ocupa vaga e custa −1 PE)
+function ritualDaAlteracao(f, a) {
+  const i = f.rituais.findIndex(r => r.idCatalogo === a.ritual), nome = esc(RITUAIS.find(r => r.id === a.ritual).nome);
+  return i < 0 ? `<div class="linha" style="margin-top:6px"><button class="btn pequeno sangue" data-acao="ritual-aprender" data-id="${a.ritual}">Adicionar ${nome} aos rituais</button></div>`
+    : `<label class="check" style="margin-top:6px"><input type="checkbox" data-campo="rituais.${i}.jaConhecia" ${f.rituais[i].jaConhecia ? 'checked' : ''}><span>Eu já conhecia ${nome} antes da alteração (custa 1 PE a menos e ocupa uma vaga normal)</span></label>`;
 }
 export function secaoProgressaoNex(f, d) {
   const sel = (k, opcoes, nomes) => `<select data-campo="nexAlt.${k}" aria-label="Escolha" style="width:auto;min-height:32px;margin-top:6px"><option value="">— escolher —</option>${opcoes.map(o => `<option value="${o}" ${f.nexAlt[k] === o ? 'selected' : ''}>${esc(nomes(o))}</option>`).join('')}</select>`;
   const nomeP = id => PERICIA[id].nome, nomeA = id => ATRIBUTOS.find(a => a.id === id).nome;
   return `<section class="painel" style="grid-column:1/-1"><div class="titulo-secao"><h2 class="faixa sangue">Progressão de NEX</h2><span class="etiqueta">NEX ${d.nexAtual}%</span></div>
     <p class="apagado" style="font-size:.88rem">Mudanças que a exposição ao Outro Lado causa (Sobrevivendo ao Horror, p. 99–102). Os efeitos em números já entram na ficha.</p>
-    <div class="lista-hab">${d.alteracoesNex.map(a => `<div class="hab ${a.atingida ? '' : 'trancada'}"><span class="meta"><span class="etiqueta">NEX ${a.nex}%</span></span><b>${esc(a.nome)}</b><p>${esc(a.resumo)}</p>
+    <div class="lista-hab">${d.alteracoesNex.map(a => `<div class="hab ${a.atingida ? '' : 'trancada'}"><span class="meta"><span class="etiqueta">NEX ${a.nex}%</span></span><b>${esc(a.nome)}</b><p>${esc(a.resumo)}</p>${a.atingida && a.ritual && !a.permanente ? ritualDaAlteracao(f, a) : ''}
       ${a.atingida && a.escolha ? `<div class="linha">${sel(a.escolha, a.opcoes, nomeP)}${a.escolhaAtr ? sel(a.escolhaAtr, ['agi', 'for', 'int', 'vig'], nomeA) : ''}</div>` : ''}
       ${a.atingida && a.nex === 50 ? `<div class="linha"><select data-campo="elementoAfinidade" style="width:auto;min-height:32px;margin-top:6px" aria-label="Afinidade"><option value="">— afinidade —</option>${['sangue', 'morte', 'conhecimento', 'energia'].map(e => `<option value="${e}" ${f.elementoAfinidade === e ? 'selected' : ''}>${e[0].toUpperCase() + e.slice(1)}</option>`).join('')}</select></div>` : ''}</div>`).join('')}</div>
   </section>`;
 }
-export function escolhasClasse(f) {
+export function escolhasClasse(f, d) {
   const perito = (f.classe === 'especialista' && herdaBase(f)) || (f.trilha === 'esperto');
-  const treinadas = PERICIAS.filter(p => (f.pericias[p.id] || 0) >= 1 && p.id !== 'luta' && p.id !== 'pontaria');
+  const treinadas = PERICIAS.filter(p => d.PER[p.id].grauBase >= 1 && p.id !== 'luta' && p.id !== 'pontaria');
   const sel = i => `<select data-campo="escolhas.perito.${i}" aria-label="Perícia ${i + 1}" style="width:auto"><option value="">—</option>${treinadas.map(p => `<option value="${p.id}" ${f.escolhas.perito[i] === p.id ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select>`;
   let h = '';
   if (perito) h += `<div class="hab"><b>${f.classe === 'especialista' ? 'Perícias do Perito' : 'Perícias do Entendido'}</b><p>Escolha duas perícias treinadas. Ao rolá-las, aparece a opção de gastar ${f.classe === 'especialista' ? 'PE para somar o dado do Perito' : '1 PE para somar +1d4'}.</p><div class="linha" style="margin-top:6px">${sel(0)}${sel(1)}</div></div>`;
   if (ORIGEM[f.origem]?.id === 'jovem-mistico') h += `<div class="hab"><b>Números da sorte</b><p>Separe por vírgula. O botão "Usar" da origem rola 1d6 e ajusta os números sozinho.</p><input data-campo="escolhas.numeroSorte" id="esc-sorte" value="${esc(f.escolhas.numeroSorte)}" placeholder="ex.: 4" style="max-width:160px;margin-top:6px"></div>`;
   if (ORIGEM[f.origem]?.id === 'experimento') h += `<div class="hab"><b>Mutação: perícia com +2</b><div class="linha" style="margin-top:6px"><select data-campo="escolhas.experimento" style="width:auto" aria-label="Perícia da Mutação"><option value="">—</option>${PERICIAS.filter(p => ['for', 'agi', 'vig'].includes(p.atr)).map(p => `<option value="${p.id}" ${f.escolhas.experimento === p.id ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select></div></div>`;
+  const selEl = (campo, v, nome, texto) => `<div class="hab"><b>${esc(nome)}: elemento</b><p>${texto}</p><div class="linha" style="margin-top:6px"><select data-campo="escolhas.${campo}" style="width:auto" aria-label="Elemento de ${esc(nome)}"><option value="">— escolher —</option>${ELEMENTOS_OPCOES.map(([id, n]) => `<option value="${id}" ${v === id ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>`;
+  if (d.elementoDaTrilha != null) h += selEl('elementoTrilha', d.elementoDaTrilha, d.trilhaHabs[0].nome, 'Os efeitos da trilha e os rituais que ela ensina seguem este elemento. Se você desenvolver afinidade, ela precisa ser com ele.');
+  if (d.elementoDaOrigem != null) h += selEl('elementoOrigem', d.elementoDaOrigem, 'Origem', 'Mácula Ritualística: o ritual de 1º círculo é deste elemento e não ocupa vaga. O Que Restou: RD 5 contra ele, já somada na ficha.');
+  for (const { treinaEscolha: k } of d.efs) if (k) h += `<div class="hab"><b>${TREINO_ESCOLHA[k].nome}: perícia treinada</b><p>Você vira treinado nela ou, se já for, recebe +2. O site soma sozinho.</p><div class="linha" style="margin-top:6px"><select data-campo="escolhas.treino.${k}" style="width:auto" aria-label="Perícia de ${TREINO_ESCOLHA[k].nome}"><option value="">—</option>${TREINO_ESCOLHA[k].opcoes.map(p => `<option value="${p}" ${f.escolhas.treino[k] === p ? 'selected' : ''}>${PERICIA[p].nome}</option>`).join('')}</select></div></div>`;
   return h ? `<div class="lista-hab" style="margin-top:10px">${h}</div>` : '';
 }
 export function registrosTranscender(f) {
@@ -170,6 +183,9 @@ export function poderParaAfinidade(f, def, el) {
 }
 // Possuído (SaH, Poder Não Desejado): a vaga de poder de ocultista só aceita Transcender (vivência de idade continua livre)
 export const bloqueadoPossuido = (d, ficha, p) => !!d.possuido && p.id !== 'transcender' && viaPoder(ficha, d, p) === 'classe';
+// Resistir a Elemento e Aprender Ritual contam como poder do elemento escolhido
+const janelaElementoParanormal = (def, aoEscolher) => janelaEscolha({ titulo: def.nome, intro: def.acao === 'aprender-ritual' ? 'De qual elemento é o ritual que você vai aprender? Este poder conta como um poder desse elemento.' : 'Escolha o elemento: você recebe resistência 10 contra ele (20 com afinidade). Conta como poder desse elemento.',
+  opcoes: [...ELEMENTOS_OPCOES, ...(def.acao === 'aprender-ritual' ? [['medo', 'Medo', 'O elemento do Outro Lado em si.']] : [])].map(([v, n, x]) => ({ valor: n, nome: n, desc: x, classe: `el-${v}`, estilo: 'border-left:4px solid var(--el)' })), aoEscolher });
 // Transcender e poderes paranormais têm contadores separados.
 export function secaoParanormais(f, d, transcender) {
   const ELEM_COR = { conhecimento: 'conhecimento', energia: 'energia', morte: 'morte', sangue: 'sangue', variavel: 'variavel' };
@@ -177,7 +193,7 @@ export function secaoParanormais(f, d, transcender) {
     const def = PODER_PARANORMAL[p.id];
     const el = def.elemento === 'variavel' ? (semAcento(p.escolha) || 'variavel') : def.elemento;
     const brilha = !p.afinidade && poderParaAfinidade(f, def, elementoAfinidadeDisponivel(f, d, 'transcender')) === p;
-    return `<div class="hab el-${ELEM_COR[el] || 'variavel'}${brilha ? ' brilho-afinidade' : ''}" style="border-left-color:var(--el)"${brilha ? ` title="Afinidade disponível: 'escolha este poder de novo no próximo poder paranormal (Transcender ou + Poder paranormal)'"` : ''}><span class="meta">${sigilo(ELEM_COR[el] || 'variavel', 'var(--el)')}<span class="etiqueta">${p.fonte === 'transcender' ? 'Transcender' : p.fonte === 'origem' ? 'Origem' : 'Outro'}</span>${p.afinidade ? '<span class="etiqueta">afinidade</span>' : ''}${def.fonte === 'SaH' ? '<span class="etiqueta sah">SaH</span>' : ''}${estado.dAtual ? botaoUsar(def.nome, estado.dAtual) : ''}<button class="icone-btn" data-acao="remover-paranormal" data-i="${i}" aria-label="Remover ${esc(def.nome)}">✕</button></span>
+    return `<div class="hab el-${ELEM_COR[el] || 'variavel'}${brilha ? ' brilho-afinidade' : ''}" style="border-left-color:var(--el)"${brilha ? ` title="Afinidade disponível: 'escolha este poder de novo no próximo poder paranormal (Transcender ou + Poder paranormal)'"` : ''}><span class="meta">${sigilo(ELEM_COR[el] || 'variavel', 'var(--el)')}<span class="etiqueta">${p.fonte === 'transcender' ? 'Transcender' : p.fonte === 'origem' ? 'Origem' : 'Outro'}</span>${p.afinidade ? '<span class="etiqueta">afinidade</span>' : ''}${def.fonte === 'SaH' ? '<span class="etiqueta sah">SaH</span>' : ''}${def.escolheElemento && !p.escolha ? `<button class="btn pequeno sangue" data-acao="paranormal-elemento" data-i="${i}">Escolher elemento</button>` : ''}${estado.dAtual ? botaoUsar(def.nome, estado.dAtual) : ''}<button class="icone-btn" data-acao="remover-paranormal" data-i="${i}" aria-label="Remover ${esc(def.nome)}">✕</button></span>
       <b>${esc(def.nome)}${p.escolha ? ` (${esc(p.escolha)})` : ''}</b>${!p.afinidade && textoCompleto('habilidades', def.nome) ? `<div class="texto-completo">${esc(textoCompleto('habilidades', def.nome))}</div>` : `<p>${esc(p.afinidade ? 'Afinidade: ' + def.afinidade : def.resumo)}</p>`}${brilha ? `<p class="aviso-afinidade"><b>Afinidade disponível.</b> No próximo poder paranormal (Transcender ou + Poder paranormal), escolha este de novo para ganhar: ${esc(def.afinidade)}</p>` : ''}${(() => { const b = botoesDados(def.nome, def.resumo + ' ' + (p.afinidade ? def.afinidade : '') + ' ' + (textoCompleto('habilidades', def.nome) || '')); return b ? `<div class="linha" style="margin-top:6px">${b}</div>` : ''; })()}</div>`;
   }).join('');
   const T = d.transcenderes, LT = d.limiteTranscender;
@@ -223,18 +239,22 @@ export function janelaOutraClasse(ctx, ficha, via) {
     aoEscolher: id => { const f0 = ctx.fichaAtual(); if (!cumpreRequisito(f0, derivar(f0), PODER[id].req)) return; fecharModal(); escolhaDoPoder(ctx, f0, PODER[id], escolha => { const fx = ctx.fichaAtual(); fx.poderes.push({ id, escolha: escolha || '', via, uid: uid() }); ctx.salvarFicha(normalizar(fx)); Object.assign(fx, normalizar(fx)); fecharModal(); ctx.render(); ctx.avisar(`${PODER[id].nome} aprendido (${via}).`); }); } });
 }
 // Escolhas que alguns poderes pedem ao serem adicionados
-export const PODERES_COM_ESCOLHA = ['especialista-em-elemento', 'mestre-em-elemento', 'foco-em-pericia', 'ritual-predileto'];
+export const PODERES_COM_ESCOLHA = ['especialista-em-elemento', 'mestre-em-elemento', 'foco-em-pericia', 'ritual-predileto', 'barreira-do-oculto', 'grao-mestre-em-elemento', 'acostumado-a-maldicao'];
+// Poder de elemento → o que ele exige no MESMO elemento
+const EXIGE_NO_ELEMENTO = { 'mestre-em-elemento': 'especialista-em-elemento', 'barreira-do-oculto': 'especialista-em-elemento', 'grao-mestre-em-elemento': 'mestre-em-elemento' };
+const INTRO_ELEMENTO = { 'especialista-em-elemento': 'Rituais do elemento escolhido ficam mais difíceis de resistir: +2 na DT.', 'mestre-em-elemento': 'Rituais do elemento escolhido custam −1 PE. Precisa de Especialista em Elemento no mesmo elemento e NEX 45%.', 'barreira-do-oculto': 'Ao conjurar rituais deste elemento, gaste PE para somar Defesa. Precisa de Especialista em Elemento no mesmo elemento.', 'grao-mestre-em-elemento': 'Ao conjurar rituais deste elemento, 1 PE para um efeito extra. Precisa de Mestre em Elemento no mesmo elemento.', 'acostumado-a-maldicao': 'Falhar no preço de itens amaldiçoados deste elemento não custa Sanidade. Precisa conhecer um ritual de 2º círculo ou maior dele.' };
 export function escolhaDoPoder(ctx, ficha, p, depois) {
   const d = derivar(ficha);
   if (p.id === 'foco-em-pericia') return janelaEscolha({ titulo: 'Foco em Perícia', intro: 'Escolha uma perícia em que você é treinado (menos Luta e Pontaria). Você rola +1 dado nela.',
     opcoes: PERICIAS.filter(x => !['luta', 'pontaria'].includes(x.id)).map(x => ({ valor: x.id, nome: x.nome, desc: `${x.atr.toUpperCase()} · ${d.PER[x.id].grau ? GRAUS[d.PER[x.id].grau].nome : 'não treinado'}`, desabilitado: !d.PER[x.id].grau || ficha.poderes.some(y => y.id === 'foco-em-pericia' && y.escolha === x.id) })), aoEscolher: depois });
-  if (p.id === 'especialista-em-elemento' || p.id === 'mestre-em-elemento') return janelaEscolha({ titulo: p.nome, intro: p.id === 'especialista-em-elemento' ? 'Rituais do elemento escolhido ficam mais difíceis de resistir: +2 na DT.' : 'Rituais do elemento escolhido custam −1 PE. Precisa de Especialista em Elemento no mesmo elemento e NEX 45%.', ordenar: true,
-    opcoes: [...ELEMENTOS_OPCOES, ['medo', 'Medo', 'O elemento do Outro Lado em si.']].map(([v, n, x]) => ({ valor: v, nome: n, desc: x, classe: `el-${v}`, estilo: 'border-left:4px solid var(--el)', desabilitado: p.id === 'mestre-em-elemento' && !ficha.poderes.some(y => y.id === 'especialista-em-elemento' && semAcento(y.escolha) === v) })), aoEscolher: depois });
+  if (INTRO_ELEMENTO[p.id]) return janelaEscolha({ titulo: p.nome, intro: INTRO_ELEMENTO[p.id], ordenar: true,
+    opcoes: [...ELEMENTOS_OPCOES, ...(['grao-mestre-em-elemento', 'acostumado-a-maldicao'].includes(p.id) ? [] : [['medo', 'Medo', 'O elemento do Outro Lado em si.']])].map(([v, n, x]) => ({ valor: v, nome: n, desc: x, classe: `el-${v}`, estilo: 'border-left:4px solid var(--el)', desabilitado: p.id === 'acostumado-a-maldicao' ? !ficha.rituais.some(r => r.circulo >= 2 && (r.elementos?.length ? r.elementos : [r.elemento]).includes(v)) : !!EXIGE_NO_ELEMENTO[p.id] && !ficha.poderes.some(y => y.id === EXIGE_NO_ELEMENTO[p.id] && semAcento(y.escolha) === v) })), aoEscolher: depois });
   if (p.id === 'ritual-predileto') { if (!ficha.rituais.length) { ctx.avisar('Aprenda um ritual antes (aba Rituais).', true); return; } return janelaEscolha({ titulo: 'Ritual Predileto', intro: 'Escolha um ritual que você conhece: o custo dele cai 1 PE.', opcoes: ficha.rituais.map(r => ({ valor: r.nome, nome: r.nome, desc: `${r.circulo}º círculo · ${r.elemento}`, classe: `el-${r.elemento}`, estilo: 'border-left:4px solid var(--el)' })), aoEscolher: depois }); }
+  if (p.id === 'tatuagem-ritualistica' && d.complexa && ficha.rituais.length) return janelaEscolha({ titulo: 'Tatuagem Ritualística', intro: 'Conjuração complexa: escolha o ritual tatuado na sua pele. Ele custa −1 PE e você pode pular a 1ª etapa.', opcoes: ficha.rituais.map(r => ({ valor: r.nome, nome: r.nome, desc: `${r.circulo}º círculo · ${r.elemento}`, classe: `el-${r.elemento}`, estilo: 'border-left:4px solid var(--el)' })), aoEscolher: depois });
   if (p.id === 'treinamento-em-pericia') return janelaMultipla({ titulo: 'Treinamento em Perícia', max: 2,
     intro: `Escolha 2 perícias. Destreinada vira treinada${d.nivelEq >= 7 ? '; treinada vira veterana' : ''}${d.nivelEq >= 14 ? '; veterana vira expert' : ''}. O grau já sobe na ficha.`,
-    opcoes: PERICIAS.map(x => { const g = ficha.pericias[x.id] || 0; const pode = g === 0 || (g === 1 && d.nivelEq >= 7) || (g === 2 && d.nivelEq >= 14); return { valor: x.id, nome: x.nome, desc: pode ? `${GRAUS[g].nome} → ${GRAUS[g + 1].nome}` : `${GRAUS[g].nome} (não pode subir agora)`, desabilitado: !pode }; }),
-    aoConfirmar: ids => { const fx = ctx.fichaAtual(); for (const id of ids) fx.pericias[id] = (fx.pericias[id] || 0) + 1; depois(ids.map(id => PERICIA[id].nome).join(', ')); } });
+    opcoes: PERICIAS.map(x => { const g = d.PER[x.id].grauBase; const pode = g === 0 || (g === 1 && d.nivelEq >= 7) || (g === 2 && d.nivelEq >= 14); return { valor: x.id, nome: x.nome, desc: pode ? `${GRAUS[g].nome} → ${GRAUS[g + 1].nome}` : `${GRAUS[g].nome} (não pode subir agora)`, desabilitado: !pode }; }),
+    aoConfirmar: ids => { const fx = ctx.fichaAtual(); for (const id of ids) fx.pericias[id] = d.PER[id].grauBase + 1; depois(ids.map(id => PERICIA[id].nome).join(', ')); } });
   if (p.id === 'especialista-diletante') { depois(''); return janelaOutraClasse(ctx, ctx.fichaAtual(), 'Especialista Diletante'); }
   if (p.id === 'flashback') return janelaEscolha({ titulo: 'Flashback: poder de outra origem', intro: 'Uma memória enterrada volta: você recebe o poder de outra origem (só o poder, não as perícias).',
     opcoes: ORIGENS.filter(o => o.id !== ficha.origem && (o.fonte !== 'SaH' || ficha.modo === 'sah')).map(o => ({ valor: o.id, nome: o.poder, desc: o.resumo, obs: `Origem: ${o.nome}`, tag: o.fonte === 'SaH' ? '<span class="etiqueta sah">SaH</span>' : '' })),
@@ -311,13 +331,15 @@ export function acoesPoderes(ctx, h) {
       intro: 'Ao chegar em NEX 50%, você se conecta a uma entidade (Livro de Regras p. 124). A escolha não muda depois. A afinidade se desenvolve no próximo poder paranormal que você receber.',
       opcoes: ELEMENTOS_OPCOES.map(([v, n, x]) => ({ valor: v, nome: n, desc: x, classe: `el-${v}`, estilo: 'border-left:4px solid var(--el)' })),
       aoEscolher: v => { const ficha = f(); ficha.elementoAfinidade = v; ficha.afinidadeAtiva = false; fecharModal(); salvar(); ctx.avisar(`Conectado a ${v}.`); } }),
+        'paranormal-elemento': el => {
+      const p = f().paranormais[Number(el.dataset.i)]; if (!p) return;
+      janelaElementoParanormal(PODER_PARANORMAL[p.id], n => { p.escolha = n; fecharModal(); salvar(); });
+    },
         'add-paranormal': el => {
       const ficha = f(), def = PODER_PARANORMAL[el.dataset.id];
       if (!def) return;
       let escolha = '';
-      if (def.escolheElemento && !el.dataset.escolha) return janelaEscolha({ titulo: 'Resistir a Elemento', intro: 'Escolha o elemento: você recebe resistência 10 contra ele (20 com afinidade). Conta como poder desse elemento.',
-        opcoes: ELEMENTOS_OPCOES.map(([v, n, x]) => ({ valor: n, nome: n, desc: x, classe: `el-${v}`, estilo: 'border-left:4px solid var(--el)' })),
-        aoEscolher: n => acoesFicha(ctx)['add-paranormal']({ dataset: { ...el.dataset, escolha: n } }) });
+      if (def.escolheElemento && !el.dataset.escolha) return janelaElementoParanormal(def, n => acoesFicha(ctx)['add-paranormal']({ dataset: { ...el.dataset, escolha: n } }));
       if (el.dataset.escolha) escolha = el.dataset.escolha;
       if (def.id === 'aprender-ritual' && ficha.paranormais.filter(p => p.id === def.id).length >= ficha.atributos.int) return ctx.avisar('O limite de Aprender Ritual é o Intelecto.', true);
       const fonte = el.dataset.fonte || 'outro';
