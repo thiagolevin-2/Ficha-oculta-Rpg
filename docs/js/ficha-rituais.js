@@ -1,15 +1,15 @@
 // Aba RITUAIS: grimório, prévia, cartões e a janela de conjurar (conjuração complexa, reter, ritual desconhecido) em etapas.
 
-import { vagaAberta, perfilRitual, podeResolverRitual, problemaAoAprender, derivar, normalizar, temOpcional, opcoesGasto } from './regras.js?v=0.74';
-import { sofrerDano, recuperar, manterSustentado, marcarCondicao, adicionarMarcador, pararSustentado, rolar, analisar } from './combate.js?v=0.74';
-import { ATRIBUTOS, ELEMENTOS, CIRCULOS, CONDICOES, RITUAIS } from './catalogo.js?v=0.74';
-import { esc, sigilo, semAcento, inteiro, uid, botaoAbrir, recolhida } from './util.js?v=0.74';
-import { botoesMecanica } from './ficha-mecanica.js?v=0.74';
-import { estado } from './ficha-base.js?v=0.74';
-import { rolarTesteUI, rolarDanoUI, oferecerEfeitoRitual, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.74';
-import { ELEM, ELEMENTOS_OPCOES, miniatura, campoImagem, abrirPaginaSah, alvoDeFicha, blocoOcr, fonteTag, comBonusRitual, formulaDaForma, gastar, janelaEscolha, nomesElementos, opcoesAlvos, textoCompleto, textoOcr } from './ficha-base.js?v=0.74';
-import { estaEquipado, temConjuracao } from './ficha-inventario.js?v=0.74';
-import { acoesFicha } from './fichaUI.js?v=0.74';
+import { vagaAberta, perfilRitual, podeResolverRitual, problemaAoAprender, derivar, normalizar, temOpcional, opcoesGasto } from './regras.js?v=0.77';
+import { sofrerDano, recuperar, manterSustentado, marcarCondicao, adicionarMarcador, pararSustentado, analisar } from './combate.js?v=0.77';
+import { ATRIBUTOS, ELEMENTOS, CIRCULOS, CONDICOES, RITUAIS } from './catalogo.js?v=0.77';
+import { esc, sigilo, semAcento, inteiro, uid, botaoAbrir, recolhida } from './util.js?v=0.77';
+import { botoesMecanica } from './ficha-mecanica.js?v=0.77';
+import { estado } from './ficha-base.js?v=0.77';
+import { rolarTesteUI, rolarDanoUI, rolarSolto, oferecerEfeitoRitual, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.77';
+import { ELEM, ELEMENTOS_OPCOES, miniatura, campoImagem, abrirPaginaSah, alvoDeFicha, blocoOcr, fonteTag, comBonusRitual, formulaDaForma, gastar, janelaEscolha, nomesElementos, opcoesAlvos, textoCompleto, textoOcr } from './ficha-base.js?v=0.77';
+import { estaEquipado, temConjuracao } from './ficha-inventario.js?v=0.77';
+import { acoesFicha } from './fichaUI.js?v=0.77';
 
 // ═══════════ rituais-regras ═══════════
 // Regras de RITUAIS que não dependem da tela: requisitos das formas, versões e modos (dano e resistência),
@@ -726,7 +726,7 @@ export function efeitosDaConjuracao(ctx, c, h) {
     if (notas.length) ctx.avisar(`${r.nome}: ${notas.join(' · ')}.`);
   };
   const desastre = async () => {
-    const fx = f(), circ = r.circulo || 1, n = rolar('1d8').total, [nome, txt, atr, cond] = DESASTRES[n];
+    const n = await rolarSolto('Desastre paranormal', '1d8', f().nome || 'Agente'), fx = f(), circ = r.circulo || 1, [nome, txt, atr, cond] = DESASTRES[n];
     let extra = '';
     const origem = `Desastre paranormal: ${nome} (${r.nome})`;
     if (atr) {
@@ -735,8 +735,8 @@ export function efeitosDaConjuracao(ctx, c, h) {
       adicionarMarcador(fx, { tipo: 'negativo', nome: `−1 de ${ATRIBUTOS.find(a => a.id === atr)?.nome} (permanente)`, texto: txt, origem, dura: 'permanente', desfazer: { atributo: atr, valor: 1 } });
     } else adicionarMarcador(fx, { tipo: 'negativo', nome, texto: txt, origem, dura: n === 1 ? 'permanente' : 'cena' });
     ctx.salvarFicha(fx); ctx.render();
-    if (n === 3) { const t = await rolarDanoUI({ titulo: `Desastre paranormal · ${nome}`, quem: fx.nome, formula: `${2 * circ}d10`, rotulo: 'DANO' }); if (t) { const fy = f(); sofrerDano(fy, derivar(fy), t.total, { tipo: 'mental' }); ctx.salvarFicha(fy); ctx.render(); extra = ` (${t.total} de dano mental)`; } }
-    if (n === 2) { const t = await rolarDanoUI({ titulo: `Desastre paranormal · ${nome}`, quem: fx.nome, formula: `${3 * circ}d12`, rotulo: 'DANO' }); if (t) { const fy = f(); sofrerDano(fy, derivar(fy), t.total, { tipo: 'pv' }); ctx.salvarFicha(fy); ctx.render(); extra = ` (${t.total} de dano em você)`; } }
+    if (n === 3) { const t = await rolarDanoUI({ titulo: `Desastre paranormal · ${nome}`, quem: fx.nome, formula: `${2 * circ}d10`, rotulo: 'DANO', contra: true }); if (t) { const fy = f(); sofrerDano(fy, derivar(fy), t.total, { tipo: 'mental' }); ctx.salvarFicha(fy); ctx.render(); extra = ` (${t.total} de dano mental)`; } }
+    if (n === 2) { const t = await rolarDanoUI({ titulo: `Desastre paranormal · ${nome}`, quem: fx.nome, formula: `${3 * circ}d12`, rotulo: 'DANO', contra: true }); if (t) { const fy = f(); sofrerDano(fy, derivar(fy), t.total, { tipo: 'pv' }); ctx.salvarFicha(fy); ctx.render(); extra = ` (${t.total} de dano em você)`; } }
     abrirModal(`Desastre paranormal · ${n} · ${esc(nome)}`, `<p>${esc(txt)}${esc(extra)}</p><p class="apagado" style="font-size:.88rem">Sobrevivendo ao Horror, p. 117–118. ${atr ? 'O atributo e a condição já foram aplicados e aparecem no Status operacional (aba Agente), onde dá para tirar.' : ''}</p>`, '<button class="btn" data-acao="fechar-modal">Fechar</button>');
   };
   const resolver = async () => {
@@ -753,7 +753,7 @@ export async function testarConcentracao(ctx, c, e, h) {
   const { d, K, r, protecao, dtProtecao, dtVontade } = c;
   const { quem } = h;
   // concentração
-  if (dtVontade) { const pv = d.PER.vontade; proxima.dt = String(dtVontade); let t; try { t = await rolarTesteUI({ titulo: `Concentração · ${r.nome}${protecao && dtVontade === dtProtecao ? ` (proteção ${protecao === 2 ? 'pesada' : 'leve'})` : ''}`, quem: quem(), dados: pv.dados, bonus: pv.bonus }); } finally { proxima.dt = ''; } if (t.total < dtVontade) { ctx.avisar(`Falhou na concentração (${t.total} < ${dtVontade}): o ritual não funciona e os ${K} foram perdidos.`, true); return; } }
+  if (dtVontade) { const pv = d.PER.vontade; proxima.dt = String(dtVontade); let t; try { t = await rolarTesteUI({ titulo: `Concentração · ${r.nome}${protecao && dtVontade === dtProtecao ? ` (proteção ${protecao === 2 ? 'pesada' : 'leve'})` : ''}`, quem: quem(), pericia: 'vontade', dados: pv.dados, bonus: pv.bonus }); } finally { proxima.dt = ''; } if (t.total < dtVontade) { ctx.avisar(`Falhou na concentração (${t.total} < ${dtVontade}): o ritual não funciona e os ${K} foram perdidos.`, true); return; } }
   return true;
 }
 // 5. Teste de Ocultismo (Custo do Paranormal; Medo e ritual desconhecido na conjuração complexa) e resolução do efeito.
@@ -779,9 +779,9 @@ export async function testarOcultismo(ctx, c, e, h) {
     const base = oc.dados.pior ? 2 - oc.dados.qtd : oc.dados.qtd, q = base + opsOc.reduce((s, o) => s + (o.dados || 0), 0) - (pena ? 1 : 0) + (componente ? 1 : 0);
     let bonusOc = opsOc.reduce((s, o) => s + (o.bonus || 0), 0);
     const notasOc = [...opsOc.map(o => o.nome), ...(efs.length ? [`efeito elemental${pena ? ' −1d20' : ''}`] : []), ...(componente ? ['componente +1d20'] : []), ...(desconhecido ? ['ritual desconhecido DT +5'] : [])];
-    for (const o of opsOc) if (o.dadoExtra) { const x = rolar(o.dadoExtra).total; bonusOc += x; notasOc.push(`${o.dadoExtra}=${x}`); }
+    const usos = {}; for (const o of opsOc) if (o.dadoExtra) { const x = await rolarSolto(`Ocultismo: ${o.nome}`, o.dadoExtra, quem(), { usos }); bonusOc += x; notasOc.push(`${o.dadoExtra}=${x}`); }
     proxima.dt = String(dt);
-    const t = await testar({ titulo: `${medo ? 'Ocultismo' : 'Custo do Paranormal'} · ${r.nome}${nomeForma}${notasOc.length ? ` (${notasOc.join(', ')})` : ''}`, quem: quem(), dados: q >= 1 ? { qtd: q, pior: false } : { qtd: 2 - q, pior: true }, bonus: oc.bonus + bonusOc }, oc.atrUsado, ficha, dt);
+    const t = await testar({ titulo: `${medo ? 'Ocultismo' : 'Custo do Paranormal'} · ${r.nome}${nomeForma}${notasOc.length ? ` (${notasOc.join(', ')})` : ''}`, quem: quem(), pericia: 'ocultismo', dados: q >= 1 ? { qtd: q, pior: false } : { qtd: 2 - q, pior: true }, bonus: oc.bonus + bonusOc }, oc.atrUsado, ficha, dt);
     proxima.dt = '';
     if (t.total < dt && medo) {
       // Medo: sem Custo do Paranormal, mas o ritual não funciona e os custos (PE e Sanidade do Medo) são pagos
@@ -836,7 +836,7 @@ export function acoesRituais(ctx, h) {
       const ficha = f(), d = derivar(ficha), i = Number(el.dataset.i), r = ficha.rituaisRetidos[i]; if (!r) return;
       const oc = d.PER.ocultismo, dt = 20 + r.custo;
       proxima.dt = String(dt);
-      let t; try { t = await rolarTesteUI({ titulo: `Soltar ${r.nome} com calma · Ocultismo DT ${dt}`, quem: quem(), dados: oc.dados, bonus: oc.bonus }); } finally { proxima.dt = ''; }
+      let t; try { t = await rolarTesteUI({ titulo: `Soltar ${r.nome} com calma · Ocultismo DT ${dt}`, quem: quem(), pericia: 'ocultismo', dados: oc.dados, bonus: oc.bonus }); } finally { proxima.dt = ''; }
       const fx = f(), j = fx.rituaisRetidos.findIndex(x => x.uid === r.uid); if (j < 0) return;
       fx.rituaisRetidos.splice(j, 1);
       const k = d.pd ? 'pd' : 'pe';

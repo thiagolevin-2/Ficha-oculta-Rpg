@@ -1,46 +1,48 @@
 // Tela da FICHA: monta a página do agente e junta as ações e caixinhas de todas as abas.
 // Cada aba fica no seu arquivo (ficha-agente.js, ficha-combate.js, ficha-rituais.js…); as peças comuns, em ficha-base.js.
 
-import { faixaEtaria, PESOS_IDADE, derivar, normalizar, ehSobrevivente, temOpcional, fotoDoEstado } from './regras.js?v=0.74';
-import { MODOS, ORIGEM, RITUAIS } from './catalogo.js?v=0.74';
-import { esc, botaoAbrir, recolhida } from './util.js?v=0.74';
-import { estado } from './ficha-base.js?v=0.74';
-import { abaAgente, acoesAgente, painelPendencias } from './ficha-agente.js?v=0.74';
-import { abaCombate, acoesCombate } from './ficha-combate.js?v=0.74';
-import { abaMacros, abaRolagens, acoesMacros } from './ficha-macros.js?v=0.74';
-import { abaHabilidades, abaPoderes, acoesPoderes } from './ficha-poderes.js?v=0.74';
-import { abaRituais, acoesRituais, atualizarEtapaSimbolo, janelaPreviaRitual } from './ficha-rituais.js?v=0.74';
-import { abaInventario, acoesInventario } from './ficha-inventario.js?v=0.74';
-import { acoesAliados } from './ficha-aliados.js?v=0.74';
-import { abaNotas, acoesNotas } from './ficha-notas.js?v=0.74';
-import { classeDaFicha } from './natureza.js?v=0.74';
-import { abaHomebrews, acoesHomebrewsFicha } from './ficha-homebrews.js?v=0.74';
-import { acoesMecanica } from './ficha-mecanica.js?v=0.74';
-import { ABAS, avisosDeRegra, ferramentasFicha } from './ficha-base.js?v=0.74';
+import { faixaEtaria, PESOS_IDADE, derivar, normalizar, ehSobrevivente, temOpcional, fotoDoEstado } from './regras.js?v=0.77';
+import { MODOS, ORIGEM, RITUAIS } from './catalogo.js?v=0.77';
+import { esc, botaoAbrir, recolhida } from './util.js?v=0.77';
+import { estado } from './ficha-base.js?v=0.77';
+import { abaAgente, acoesAgente, painelPendencias } from './ficha-agente.js?v=0.77';
+import { abaCombate, acoesCombate } from './ficha-combate.js?v=0.77';
+import { abaMacros, abaRolagens, acoesMacros } from './ficha-macros.js?v=0.77';
+import { abaHabilidades, abaPoderes, acoesPoderes } from './ficha-poderes.js?v=0.77';
+import { abaRituais, acoesRituais, atualizarEtapaSimbolo, janelaPreviaRitual } from './ficha-rituais.js?v=0.77';
+import { abaInventario, acoesInventario } from './ficha-inventario.js?v=0.77';
+import { acoesAliados } from './ficha-aliados.js?v=0.77';
+import { abaNotas, acoesNotas, atualizarRegras } from './ficha-notas.js?v=0.77';
+import { classeDaFicha } from './natureza.js?v=0.77';
+import { abaHomebrews, acoesHomebrewsFicha } from './ficha-homebrews.js?v=0.77';
+import { acoesMecanica } from './ficha-mecanica.js?v=0.77';
+import { ABAS, avisosDeRegra, ferramentasFicha } from './ficha-base.js?v=0.77';
 
 // ---------- Tela ----------
 // O app.js importa daqui: estas vêm de outros arquivos da ficha
-export { carregarTextos } from './ficha-base.js?v=0.74';
-export { filtrarRitualDesconhecido } from './ficha-rituais.js?v=0.74';
+export { carregarTextos } from './ficha-base.js?v=0.77';
+export { filtrarRitualDesconhecido } from './ficha-rituais.js?v=0.77';
 
 const corpos = () => ({ agente: abaAgente, combate: abaCombate, rolagens: abaRolagens, macros: (fx, dx) => abaMacros(fx, dx), habilidades: abaHabilidades, poderes: abaPoderes, rituais: abaRituais, inventario: abaInventario, homebrews: abaHomebrews, notas: abaNotas });
 const PARA_LER = ['agente', 'combate', 'habilidades', 'poderes', 'rituais', 'inventario', 'homebrews', 'notas'];
 // Deixa só o que se lê (papel e link): sem catálogo, condições que não valem e campos vazios; caixa de texto vira texto
 function soLeitura(raiz) {
   raiz.querySelector('.caixas-ritual')?.closest('.painel').remove(); // o grimório é o catálogo do jogo, não a ficha
-  raiz.querySelectorAll('input[placeholder="qtd"], .condicoes button[aria-pressed="false"]:not([role="tab"])').forEach(x => x.remove());
+  raiz.querySelectorAll('.ajuda-modo, input[placeholder="qtd"], .condicoes button[aria-pressed="false"]:not([role="tab"])').forEach(x => x.remove());
   for (const x of raiz.querySelectorAll('.campo')) { const c = x.querySelector('input, textarea, select'); if (c && (!c.value || (c.value === '0' && c.dataset.campo?.startsWith('bonus.')))) x.remove(); }
   for (const x of raiz.querySelectorAll('details')) if (x.querySelector('summary + textarea')?.value === '') x.remove();
   for (const x of raiz.querySelectorAll('textarea')) { const p = document.createElement('p'); p.className = 'texto-impresso'; p.textContent = x.value; x.replaceWith(p); }
 }
 // Imprime todas as abas de uma vez: monta uma cópia só para o papel e tira depois
 export function imprimirFicha(f) {
-  document.getElementById('impressao')?.remove();
-  const d = derivar(f), telas = corpos(), papel = document.createElement('div'); papel.id = 'impressao';
+  const d = derivar(f), telas = corpos(), papel = document.createElement('div');
   papel.innerHTML = cabecalho(f, d) + PARA_LER.map(id => `<section class="aba-impressa"><h2>${esc(ABAS.find(([x]) => x === id)[1])}</h2>${telas[id](f, d, {})}</section>`).join('');
   for (const x of papel.querySelectorAll('details')) x.open = true;
   papel.querySelectorAll('[role="tablist"]').forEach(x => x.remove());
-  soLeitura(papel);
+  soLeitura(papel); mandarAoPapel(papel);
+}
+export function mandarAoPapel(papel) {
+  document.getElementById('impressao')?.remove(); papel.id = 'impressao';
   document.body.append(papel); document.body.classList.add('imprimindo');
   addEventListener('afterprint', () => { papel.remove(); document.body.classList.remove('imprimindo'); }, { once: true });
   print();
@@ -100,6 +102,7 @@ function cabecalho(f, d) {
       </div></div>
     <div class="linha acoes-cabeca">
       <button class="btn pequeno" data-acao="subir-nivel">${ehSobrevivente(f) ? '+ Estágio' : temOpcional(f, 'patentes') ? '+ Prestígio' : temOpcional(f, 'nivelExp') ? '+ Nível' : '+ NEX'}</button>
+      <button class="btn pequeno" data-acao="regras-ficha" title="Modo e regras opcionais desta ficha">Regras</button>
       <button class="btn pequeno" data-acao="exportar-ficha">Exportar</button>
       <button class="btn pequeno" data-acao="compartilhar">Compartilhar</button>
       <button class="btn pequeno fantasma" data-acao="imprimir">Imprimir</button>
@@ -130,13 +133,13 @@ export function checksFicha(ctx) {
       const ficha = f(), id = el.dataset.id;
       if (!Object.hasOwn(PESOS_IDADE, id)) return;
       ficha.pesosIdade = el.checked ? [...new Set([...ficha.pesosIdade, id])].slice(0, faixaEtaria(ficha)?.peso || 0) : ficha.pesosIdade.filter(x => x !== id);
-      ctx.salvarFicha(ficha); ctx.render();
+      ctx.salvarFicha(ficha); ctx.render(); atualizarRegras(ficha);
     },
     'opcional': el => {
       const ficha = f(); ficha.opcionais[el.dataset.k] = el.checked;
       if (el.dataset.k === 'patentes' && el.checked) { ficha.opcionais.determinacao = true; ficha.opcionais.nivelExp = false; }
       if (el.dataset.k === 'nivelExp' && el.checked) ficha.opcionais.patentes = false;
-      const n = normalizar(ficha); Object.assign(ficha, n); ctx.salvarFicha(ficha); ctx.render();
+      const n = normalizar(ficha); Object.assign(ficha, n); ctx.salvarFicha(ficha); ctx.render(); atualizarRegras(ficha);
     },
   };
 }

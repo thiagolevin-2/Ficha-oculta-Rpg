@@ -1,17 +1,17 @@
-import { sofrerDano, resolverCondicoesDoTurno, iniciarTurno, encerrarTurno, fimDeCena, lembreteSustentados, media, d as dado, rolarTeste, textoTeste, registrarVirada, desfazerVirada } from './combate.js?v=0.74';
-import { DOENCAS, VENENOS, ELEMENTOS, ATRIBUTOS, CONDICOES, EVENTOS_INVESTIGACAO, CLASSES, LIVROS_DIGITALIZADOS } from './catalogo.js?v=0.74';
-import { temPeso, derivar, normalizar, fotoDoEstado } from './regras.js?v=0.74';
-import { classeDaFicha } from './natureza.js?v=0.74';
-import { carregarMestre, mestreDeFora, mestreTrocado, salvarMestre } from './armazenamento.js?v=0.74';
-import { avisar, esc, uid, inteiro, semAcento, sigilo, escolherArquivo, comSinal, reduzirImagem, abertos, botaoAbrir, recolhida } from './util.js?v=0.74';
-import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal, ouvintesRolagem } from './rolagem.js?v=0.74';
-import { SUB_MISSAO, normalizarCaso, normalizarRelatorio, telaCasos, telaRelatorios, janelaMissao, acoesMissao } from './missao.js?v=0.74';
-import { comandoEntrega, janelaEntregar } from './entrega.js?v=0.74';
-import { condicaoPropria, noLivro, opcoesDoLivro, normalizarHomebrew, abaHomebrew, campoHomebrew, acoesHomebrew, exportarPacote } from './homebrew.js?v=0.74';
-import { acoesCrisHomebrew, abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.74';
-import { mesa, assistindo, tirarDaMesa, publicarMapa, ligarMesaACampanha, itemDoFeed, quandoJogadorVoltar, exibirAosJogadores, abrirMesa, fecharMesa, publicarIniciativa, comandoParaJogador, linkConvite, mostrarAosJogadores, imagemValida, enviarHomebrew, guardarRecebidos, publicarLivro } from './mesa.js?v=0.74';
-import { camposDaCampanha, ligarCampanhas, garantirCampanha, campanhaAberta, codigoDaCampanha, guardarCodigo, jogadorNaCampanha, rolagemNaSessao, botaoSessao, telaCampanhas, abaCampanha, acoesCampanha } from './campanha.js?v=0.74';
-import { camposDoMapa, ligarMapas, abaMapa, acoesMapa, campoMapa } from './mapa.js?v=0.74';
+import { sofrerDano, resolverCondicoesDoTurno, iniciarTurno, encerrarTurno, fimDeCena, lembreteSustentados, media, d as dado, textoTeste, registrarVirada, desfazerVirada } from './combate.js?v=0.77';
+import { DOENCAS, VENENOS, ELEMENTOS, ATRIBUTOS, CONDICOES, EVENTOS_INVESTIGACAO, CLASSES, LIVROS_DIGITALIZADOS } from './catalogo.js?v=0.77';
+import { temPeso, derivar, normalizar, fotoDoEstado } from './regras.js?v=0.77';
+import { classeDaFicha } from './natureza.js?v=0.77';
+import { carregarMestre, mestreDeFora, mestreTrocado, salvarMestre } from './armazenamento.js?v=0.77';
+import { avisar, esc, uid, inteiro, semAcento, sigilo, escolherArquivo, comSinal, reduzirImagem, abertos, botaoAbrir, recolhida } from './util.js?v=0.77';
+import { rolarTesteUI, rolarDanoUI, testeSolto, ensaiar, abrirModal, fecharModal, ouvintesRolagem } from './rolagem.js?v=0.77';
+import { SUB_MISSAO, normalizarCaso, normalizarRelatorio, telaCasos, telaRelatorios, janelaMissao, acoesMissao } from './missao.js?v=0.77';
+import { comandoEntrega, janelaEntregar } from './entrega.js?v=0.77';
+import { condicaoPropria, noLivro, opcoesDoLivro, normalizarHomebrew, abaHomebrew, campoHomebrew, acoesHomebrew, exportarPacote } from './homebrew.js?v=0.77';
+import { acoesCrisHomebrew, abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.77';
+import { mesa, assistindo, tirarDaMesa, publicarMapa, ligarMesaACampanha, itemDoFeed, quandoJogadorVoltar, exibirAosJogadores, abrirMesa, fecharMesa, publicarIniciativa, comandoParaJogador, linkConvite, mostrarAosJogadores, imagemValida, enviarHomebrew, guardarRecebidos, publicarLivro } from './mesa.js?v=0.77';
+import { camposDaCampanha, ligarCampanhas, garantirCampanha, campanhaAberta, codigoDaCampanha, guardarCodigo, jogadorNaCampanha, rolagemNaSessao, botaoSessao, telaCampanhas, abaCampanha, acoesCampanha } from './campanha.js?v=0.77';
+import { camposDoMapa, ligarMapas, abaMapa, acoesMapa, campoMapa } from './mapa.js?v=0.77';
 // ═══════════ bestiario ═══════════
 // Fichas de referência. As habilidades de texto são resolvidas pelo mestre.
 export const AMEACAS_BASE = [
@@ -69,7 +69,7 @@ export function definirBestiario(lista) { BESTIARIO = lista.map(preparar); retur
 export async function carregarBestiario() {
   if (BESTIARIO) return BESTIARIO;
   let lista = [];
-  try { const r = await fetch('dados/bestiario.json?v=0.74'); if (r.ok) lista = await r.json(); } catch (e) { console.warn('Bestiário indisponível', e); }
+  try { const r = await fetch('dados/bestiario.json?v=0.77'); if (r.ok) lista = await r.json(); } catch (e) { console.warn('Bestiário indisponível', e); }
   return definirBestiario(lista);
 }
 const CULTISTAS = /^(iniciado|investido|líder de culto)$/i;
@@ -1068,14 +1068,19 @@ export function acoesMestre(ctx) {
     },
     'm-add-livre': () => { const i = document.getElementById('m-nome-livre'); const nome = i?.value.trim(); if (!nome) return i?.focus(); mestre.combate.participantes.push({ uid: uid(), nome, tipo: 'agente', ref: '', ini: null, pv: 1, pvMax: 1, nota: '' }); att(); },
     'm-add-ameaca': el => { adicionarAmeaca(el.dataset.id); att(); },
-    'm-rolar-ini': () => {
-      for (const p of mestre.combate.participantes) if (p.tipo === 'ameaca' || p.tipo === 'npc') { const a = fichaDe(p.ref); if (!a) continue; const n = a.atributos.agi; p.ini = rolarTeste({ qtd: Math.max(1, n || 2), pior: n < 1, bonus: a.iniciativa }).total; }
+    'm-rolar-ini': async () => {
+      for (const p of mestre.combate.participantes) if (p.tipo === 'ameaca' || p.tipo === 'npc') { const a = fichaDe(p.ref); if (!a) continue; const n = a.atributos.agi; p.ini = await testeSolto({ titulo: `Iniciativa · ${p.nome}`, quem: 'Mestre', qtd: Math.max(1, n || 2), pior: n < 1, bonus: a.iniciativa }); }
       mestre.combate.participantes.sort((x, y) => (y.ini ?? -99) - (x.ini ?? -99)); mestre.combate.vez = 0; turnos = []; att(); ctx.avisar('Iniciativa das ameaças rolada. Peça aos jogadores as deles.');
     },
     'm-ordenar': () => { mestre.combate.participantes.sort((x, y) => (y.ini ?? -99) - (x.ini ?? -99)); mestre.combate.vez = 0; turnos = []; att(); },
-    'm-proximo': () => {
+    'm-proximo': async () => {
       const c = mestre.combate;
       if (!c.participantes.length) return;
+      const quemVem = fichaVinculada(ctx, c.participantes[c.ativo ? (c.vez + 1) % c.participantes.length : c.vez]);
+      const sortes = quemVem ? await ensaiar(quemVem.nome || 'Agente', (...s) => {
+        const x = structuredClone(quemVem); if (c.ativo && fichaVinculada(ctx, c.participantes[c.vez])?.id === x.id) encerrarTurno(x);
+        iniciarTurno(x); resolverCondicoesDoTurno(x, derivar, ...s); if (temPeso(x, 'tosse')) s[0](6, 'Tosse: com 1, perde o turno');
+      }) : [], tosse = sortes[0] || dado;
       const mexidas = new Map(), guardar = f => { if (f && !mexidas.has(f.id)) mexidas.set(f.id, [f, structuredClone(f), derivar(f).atual]); };
       const volta = { uid: c.participantes[c.vez]?.uid, vez: c.vez, rodada: c.rodada, ativo: c.ativo, proprias: structuredClone(c.participantes[c.vez]?.proprias || []) };
       if (c.ativo) passarTurnoProprias(c.participantes[c.vez]);
@@ -1099,11 +1104,11 @@ export function acoesMestre(ctx) {
         guardar(ficha);
         iniciarTurno(ficha);
         const d = derivar(ficha);
-        for (const msg of resolverCondicoesDoTurno(ficha, derivar)) ctx.avisar(`${ficha.nome}: ${msg}`);
+        for (const msg of resolverCondicoesDoTurno(ficha, derivar, ...sortes)) ctx.avisar(`${ficha.nome}: ${msg}`);
         const sustentar = lembreteSustentados(ficha, d); if (sustentar) ctx.avisar(`${ficha.nome}: ${sustentar}`);
         if (d.atual.pv <= 0) ficha.recursos.morrendo = Math.min(3, ficha.recursos.morrendo + 1);
         if (!d.pd && d.atual.san <= 0) ficha.recursos.enlouquecendo = Math.min(3, ficha.recursos.enlouquecendo + 1);
-        if (temPeso(ficha, 'tosse') && dado(6) === 1) ctx.avisar(`${ficha.nome}: crise de tosse, perde este turno.`);
+        if (temPeso(ficha, 'tosse') && tosse(6) === 1) ctx.avisar(`${ficha.nome}: crise de tosse, perde este turno.`);
         ctx.salvarFicha(ficha);
       }
       turnos = [...turnos, { ...volta, fichas: [...mexidas.values()].map(([f, antes, cheio]) => registrarVirada(antes, f, cheio)) }].slice(-20);
@@ -1244,9 +1249,9 @@ export function acoesMestre(ctx) {
     },
     'm-j-tirar': el => { const j = mesa.jogadores[el.dataset.peer]; if (!j || !confirm(`Tirar ${j.nome} da mesa? Essa ficha só entra de novo se você deixar.`)) return; tirarDaMesa(el.dataset.peer); ctx.render(); },
     'm-j-voltar': el => { delete mesa.bloqueados[el.dataset.id]; ctx.render(); },
-    'm-area-testes': () => {
+    'm-area-testes': async () => {
       const k = document.getElementById('area-teste')?.value, dt = Number(document.getElementById('area-dt')?.value), atr = { fortitude: 'vig', reflexos: 'agi', vontade: 'pre' }[k]; if (!atr || !(dt > 0)) return ctx.avisar('Preencha a DT do teste.', true); let n = 0;
-      for (const c of document.querySelectorAll('[data-area]:checked')) { const p = mestre.combate.participantes[Number(c.dataset.area)], a = p && ehAmeaca(p) && fichaDe(p.ref); if (!a) continue; const v = a.atributos[atr], t = rolarTeste({ qtd: Math.max(1, v || 2), pior: v < 1, bonus: a[k] }).total, passou = t >= dt; n++;
+      for (const c of document.querySelectorAll('[data-area]:checked')) { const p = mestre.combate.participantes[Number(c.dataset.area)], a = p && ehAmeaca(p) && fichaDe(p.ref); if (!a) continue; const v = a.atributos[atr], t = await testeSolto({ titulo: `${p.nome} · teste`, quem: 'Mestre', qtd: Math.max(1, v || 2), pior: v < 1, bonus: a[k], dt }), passou = t >= dt; n++;
         document.querySelector(`[data-area-metade="${c.dataset.area}"]`).checked = passou; document.querySelector(`[data-area-teste="${c.dataset.area}"]`).textContent = `${t}: ${passou ? 'passou' : 'falhou'}`; }
       if (!n) ctx.avisar('Nenhuma ameaça ou NPC com ficha está marcado.', true);
     },

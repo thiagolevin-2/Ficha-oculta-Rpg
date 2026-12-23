@@ -1,16 +1,17 @@
 // Abas MACROS e ROLAGENS: macros de ataque/teste/dano e a bandeja de dados.
 
-import { derivar, normalizar, LIMITE_DANOS_EXTRAS_MACRO } from './regras.js?v=0.74';
-import { rolar, analisar } from './combate.js?v=0.74';
-import { PERICIAS, PERICIA, TIPOS_DANO } from './catalogo.js?v=0.74';
-import { esc, comSinal, inteiro, uid } from './util.js?v=0.74';
-import { estado } from './ficha-base.js?v=0.74';
-import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.74';
-import { opcoesAtributos } from './ficha-agente.js?v=0.74';
-import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.74';
-import { acoesFicha } from './fichaUI.js?v=0.74';
-import { htmlEstiloDados } from './dados3d.js?v=0.74';
-import { gastar } from './ficha-base.js?v=0.74';
+import { dadosDoTeste, derivar, normalizar, LIMITE_DANOS_EXTRAS_MACRO } from './regras.js?v=0.77';
+import { rolar, analisar, separar } from './combate.js?v=0.77';
+import { ATRIBUTOS, RITUAIS, PERICIAS, PERICIA, TIPOS_DANO } from './catalogo.js?v=0.77';
+import { esc, comSinal, inteiro, semAcento, uid } from './util.js?v=0.77';
+import { estado } from './ficha-base.js?v=0.77';
+import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.77';
+import { opcoesAtributos } from './ficha-agente.js?v=0.77';
+import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.77';
+import { NOME_FORMA, faltasDaForma, formaLiberada, formaRitual, versoesDoRitual } from './ficha-rituais.js?v=0.77';
+import { acoesFicha, mandarAoPapel } from './fichaUI.js?v=0.77';
+import { htmlEstiloDados } from './dados3d.js?v=0.77';
+import { comBonusRitual, formulaDaForma, gastar } from './ficha-base.js?v=0.77';
 
 // Rolagens personalizadas: todos os dados (d2 = moeda, d100 = percentual), fórmulas livres, teste do Ordem e rolagens salvas na ficha.
 export const DADOS_LIVRES = [[2, 'Moeda'], [4, 'd4'], [6, 'd6'], [8, 'd8'], [10, 'd10'], [12, 'd12'], [20, 'd20'], [100, 'd100']];
@@ -102,9 +103,33 @@ export function abaMacros(f, d, noCombate = false) {
     ${cartoes ? `<div class="lista-macros">${cartoes}</div>` : `<p class="vazio">${noCombate ? 'Crie um ataque ou marque Mostrar em Combate numa macro de ataque.' : 'Nenhuma macro. Crie uma para rolar ataque e dano com um clique.'}</p>`}
   </section>`;
 }
+// Cola de dados: tudo que a ficha rola, para consultar na mesa ou imprimir
+export function htmlCola(f, d) {
+  const teste = (x, bonus) => `${x.qtd}d20${x.qtd > 1 ? `, o ${x.pior ? 'menor' : 'maior'}` : ''}${bonus ? ` ${comSinal(bonus)}` : ''}`;
+  const dano = (formula, opcoes, adicional) => {
+    try { const s = separar(formula, opcoes), x = adicional ? separar(adicional) : { dados: [], fixo: 0 }, fixo = s.fixo + x.fixo; return [...s.dados, ...x.dados].map((g, i) => `${g.sinal < 0 ? '− ' : i ? '+ ' : ''}${g.n}d${g.lados}`).join(' ') + (fixo ? ` ${comSinal(fixo)}` : ''); } catch { return formula; }
+  };
+  const tabela = (titulo, colunas, linhas) => (linhas.length ? `<h3 class="titulo-vermelho">${titulo}</h3><div class="tabela-rolagem"><table class="tabela"><thead><tr>${colunas.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${linhas.map(l => `<tr>${l.map((c, i) => `<td${i ? ' class="num"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '');
+  const lista = (titulo, linhas) => `<h3 class="titulo-vermelho">${titulo}</h3><div class="cola-lista">${linhas.map(([n, v]) => `<div><span>${n}</span><b>${v}</b></div>`).join('')}</div>`;
+  const rituais = d.rituais.flatMap(r => {
+    const cat = RITUAIS.find(x => semAcento(x.nome) === semAcento(r.nome)) || {}, k = d.pd ? 'PD' : 'PE';
+    // só as formas que o agente já pode conjurar, com os mesmos dados da janela de conjurar
+    const formas = Object.entries(versoesDoRitual(r, cat, x => formulaDaForma(r, cat, x))).filter(([x]) => x === 'basica' || formaLiberada(faltasDaForma(formaRitual(r, cat, x), r, d))).flatMap(([x, l]) => l.map(([modo, v]) => {
+      const y = v.formula ? comBonusRitual(v.formula, r, cat, x) : modo && !v.dano.length ? '' : formulaDaForma(r, cat, x);
+      return y && `${NOME_FORMA[x]}${modo ? ` (${esc(modo)})` : ''}, ${r.custo + (formaRitual(r, cat, x)?.custo || 0)} ${k}: ${esc(dano(y))}`;
+    })).filter(Boolean);
+    return [[esc(r.nome), `${r.custo} ${k}`, r.dt, formas.join('<br>') || '—']];
+  });
+  return lista('Perícias', d.pericias.filter(p => !p.bloqueada).map(p => [esc(p.nome), p.id === 'reflexos' && d.reflexosFalha ? 'falha' : teste(p.dados, p.bonus)]))
+    + lista('Atributos', ATRIBUTOS.map(a => [esc(a.nome), teste(dadosDoTeste(d.atributosEfetivos[a.id], d.ajusteDados[a.id] + d.ajusteDados.todos), 0)]))
+    + tabela('Ataques', ['Arma', 'Teste', 'Crítico', 'Dano', 'Dano crítico'], d.ataques.map(a => [esc(a.nome), teste(a.dados, a.bonus), `${a.margem === 20 ? '20' : `${a.margem} a 20`}`, esc(dano(a.formula)), esc(dano(a.formula, { multiplicador: a.mult, gruposCritico: a.gruposCritico }, a.criticoExtra))]))
+    + tabela('Rituais', ['Ritual', 'Custo', 'DT', 'Dados'], rituais)
+    + tabela('Rolagens salvas', ['Nome', 'Dados'], f.rolagensSalvas.map(r => [esc(r.nome), esc(r.formula)]))
+    + '<p class="apagado">Já conta equipamento, condições e efeitos ligados agora. Se algo mudar na ficha, abra de novo.</p>';
+}
 export function abaRolagens(f) {
   return `<div class="grade c2">
-  <section class="painel"><h2 class="faixa">Dados</h2>
+  <section class="painel"><div class="titulo-secao"><h2 class="faixa">Dados</h2><button class="btn pequeno" data-acao="cola-dados">📋 Cola de dados</button></div>
     <div class="grade c2">
       <label class="campo"><span>Quantidade</span><input type="number" id="rol-qtd" min="1" max="100" value="1"></label>
       <label class="campo"><span>Modificador (+/−)</span><input type="number" id="rol-mod" min="-999" max="999" value="0"></label>
@@ -144,13 +169,15 @@ export function abaRolagens(f) {
 export function acoesMacros(ctx, h) {
   const { f, salvar, quem, testar } = h;
   return {
+    'cola-dados': () => abrirModal('Cola de dados', `<div class="cola-dados">${htmlCola(f(), derivar(f()))}</div>`, '<button class="btn" data-acao="cola-imprimir">Imprimir</button><button class="btn sangue" data-acao="fechar-modal">Fechar</button>', true),
+    'cola-imprimir': () => { const papel = document.createElement('div'); papel.innerHTML = `<h1>${esc(quem())} · cola de dados</h1><div class="cola-dados">${htmlCola(f(), derivar(f()))}</div>`; mandarAoPapel(papel); },
         'rol-dado': async el => {
       const lados = Number(el.dataset.lados), qtd = inteiro(document.getElementById('rol-qtd')?.value, 1, 100, 1), mod = inteiro(document.getElementById('rol-mod')?.value, -999, 999, 0);
       const formula = `${qtd}d${lados}${mod ? (mod > 0 ? '+' : '') + mod : ''}`;
-      const r = await rolarDanoUI({ titulo: lados === 2 ? `Moeda (${formula})` : `Rolagem ${formula}`, quem: quem(), formula, rotulo: lados === 2 ? 'MOEDA' : 'ROLAGEM' });
+      const r = await rolarDanoUI({ titulo: lados === 2 ? `Moeda (${formula})` : `Rolagem ${formula}`, quem: quem(), formula, rotulo: lados === 2 ? 'MOEDA' : 'ROLAGEM', contra: lados === 2 });
       if (r && lados === 2 && qtd === 1 && !mod) ctx.avisar(r.total === 1 ? 'Deu 1: cara.' : 'Deu 2: coroa.');
     },
-        'rol-moeda': async () => { const r = await rolarDanoUI({ titulo: 'Cara ou coroa', quem: quem(), formula: '1d2', rotulo: 'MOEDA' }); if (r) ctx.avisar(r.total === 1 ? 'Cara (1).' : 'Coroa (2).'); },
+        'rol-moeda': async () => { const r = await rolarDanoUI({ titulo: 'Cara ou coroa', quem: quem(), formula: '1d2', rotulo: 'MOEDA', contra: true }); if (r) ctx.avisar(r.total === 1 ? 'Cara (1).' : 'Coroa (2).'); },
         'rol-somar': el => { const i = document.getElementById('rol-formula'); if (!i) return; const v = i.value.trim(); const m = v.match(new RegExp(`(^|\\+)(\\d*)d${el.dataset.lados}(?!\\d)`)); i.value = m ? v.replace(m[0], `${m[1]}${(Number(m[2]) || 1) + 1}d${el.dataset.lados}`) : (v ? v + '+' : '') + `1d${el.dataset.lados}`; i.focus(); },
         'rol-limpar': () => { const i = document.getElementById('rol-formula'); if (i) { i.value = ''; i.focus(); } },
         // Janela de macros (botão flutuante): executar de qualquer aba
@@ -225,7 +252,7 @@ export function acoesMacros(ctx, h) {
           if (p.tipo === 'pericia') {
             const per = Object.hasOwn(dx.PER, p.alvo) ? dx.PER[p.alvo] : null;
             if (!per) { linhas.push(['Perícia não escolhida', '—']); continue; }
-            const r = await testar({ titulo: `${m.nome} · ${per.nome}`, quem: autor, dados: per.dados, bonus: per.bonus }, per.atrUsado, ficha);
+            const r = await testar({ titulo: `${m.nome} · ${per.nome}`, quem: autor, pericia: per.id, decide: false, dados: per.dados, bonus: per.bonus }, per.atrUsado, ficha);
             linhas.push([per.nome, r.total, r.critico ? 'crítico' : '']);
           } else if (comArma || p.tipo === 'acerto') {
             const arma = comArma ? dx.ataques.find(a => a.uid === p.alvo) : null;
@@ -244,7 +271,7 @@ export function acoesMacros(ctx, h) {
             const gruposCritico = danoProprio ? 1 : arma?.gruposCritico;
             const tipoPadrao = arma && Object.hasOwn(TIPOS_DANO, arma.tipo) ? TIPOS_DANO[arma.tipo] : '';
             const tipoBase = nomeTipoDano(arma ? p.tipoDanoArma : p.tipoDano) || tipoPadrao;
-            const r = await testar({ titulo: `${m.nome} · ${ataque}`, quem: autor, dados: acerto.dados, bonus: acerto.bonus, margem, mult, gruposCritico, tipo: 'ataque' }, per.atrUsado, ficha);
+            const r = await testar({ titulo: `${m.nome} · ${ataque}`, quem: autor, decide: false, dados: acerto.dados, bonus: acerto.bonus, margem, mult, gruposCritico, tipo: 'ataque' }, per.atrUsado, ficha);
             linhas.push([ataque, r.total, r.critico ? 'crítico' : '']);
             const danos = p.danosExtras.map(extra => {
               const multiplica = r.critico && extra.multiplicaCritico;
@@ -260,7 +287,7 @@ export function acoesMacros(ctx, h) {
               const dano = await rolarDanoUI({
                 titulo: `${m.nome} · ${tituloDano}`, quem: autor, formula: parte.formula,
                 multiplicador: parte.multiplicador, gruposCritico: parte.gruposCritico, multiplicarExpressao: parte.multiplicarExpressao,
-                rotulo: parte.tipo ? `DANO DE ${parte.tipo.toUpperCase()}` : 'DANO',
+                arma: 'macro', rotulo: parte.tipo ? `DANO DE ${parte.tipo.toUpperCase()}` : 'DANO',
               });
               if (!dano) continue;
               totalDano += dano.total;

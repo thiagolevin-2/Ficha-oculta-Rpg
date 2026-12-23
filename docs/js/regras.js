@@ -1,11 +1,11 @@
-import { condicoesEfetivas } from './combate.js?v=0.74';
-import { comMecanica, doLivroHb, passivosMecanica, temQuando } from './mecanica.js?v=0.74';
-import { avisosNatureza, classeDaFicha, classeNova, herdaBase, limparClasse, limparHabilidade, limparPoder, nivelAlcancado, ocupaVaga, semNatureza } from './natureza.js?v=0.74';
-import { comModsProprias, modsDe } from './modificacao.js?v=0.74';
-import { OPCIONAIS_LIVRES, QUATRO_ELEMENTOS, RITUAIS_DO_MONSTRUOSO, TEXTOS_DA_REGRA } from './catalogo.js?v=0.74';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, nivelDoNex, CLASSES, ORIGEM, TRILHA, PODER, PODERES, VIRARAM_GERAIS, PATENTES, patenteDosPP, PROG_PATENTE, CIRCULOS, DESLOCAMENTO_BASE, EFEITO_CONDICAO, CRIACAO_ATRIBUTOS, PROTECOES, ALTERACOES_GERAIS, ALTERACOES_ELEMENTO, PODERES_PARANORMAIS, PODER_PARANORMAL, FORA_DO_TRANSCENDER, USAVEIS, TROCAS_PERICIA, MODIFICACAO, RITUAIS } from './catalogo.js?v=0.74';
-import { TREINO_ESCOLHA, ALIADO, ALIADO_ITEM, AVARIAS, CAPACIDADE_ARMAS, DRONES, limiteTranscenderItens, MOD_ACESSORIOS, MOD_ITEM, NOME_DRONE, PASSIVOS_ITENS, POTENCIAS, REGALIAS } from './catalogo.js?v=0.74';
-import { passivosDeItens, passivoAmaldicoado, AMALDICOADOS, CONJURACAO, ELEMENTOS_MALDICAO, nomeMaldicao } from './amaldicoados.js?v=0.74';
+import { condicoesEfetivas } from './combate.js?v=0.77';
+import { comMecanica, doLivroHb, passivosMecanica, temQuando } from './mecanica.js?v=0.77';
+import { avisosNatureza, classeDaFicha, classeNova, herdaBase, limparClasse, limparHabilidade, limparPoder, nivelAlcancado, ocupaVaga, semNatureza } from './natureza.js?v=0.77';
+import { comModsProprias, modsDe } from './modificacao.js?v=0.77';
+import { ARMAS, ITENS_CATALOGO, OPCIONAIS, OPCIONAIS_LIVRES, QUATRO_ELEMENTOS, RITUAIS_DO_MONSTRUOSO, TEXTOS_DA_REGRA } from './catalogo.js?v=0.77';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, nivelDoNex, CLASSES, ORIGEM, TRILHA, PODER, PODERES, VIRARAM_GERAIS, PATENTES, patenteDosPP, PROG_PATENTE, CIRCULOS, DESLOCAMENTO_BASE, EFEITO_CONDICAO, CRIACAO_ATRIBUTOS, PROTECOES, ALTERACOES_GERAIS, ALTERACOES_ELEMENTO, PODERES_PARANORMAIS, PODER_PARANORMAL, FORA_DO_TRANSCENDER, USAVEIS, TROCAS_PERICIA, MODIFICACAO, RITUAIS } from './catalogo.js?v=0.77';
+import { TREINO_ESCOLHA, ALIADO, ALIADO_ITEM, AVARIAS, CAPACIDADE_ARMAS, DRONES, limiteTranscenderItens, MOD_ACESSORIOS, MOD_ITEM, NOME_DRONE, PASSIVOS_ITENS, POTENCIAS, REGALIAS } from './catalogo.js?v=0.77';
+import { passivosDeItens, passivoAmaldicoado, AMALDICOADOS, CONJURACAO, ELEMENTOS_MALDICAO, nomeMaldicao } from './amaldicoados.js?v=0.77';
 // ═══════════ aprendizado ═══════════
 export const RITUAIS_DE_TRILHA = {
   'canalizar-o-medo': 'conduite',
@@ -387,6 +387,20 @@ export const nexDaFicha = f => (nexSeparado(f) ? f.nexExposicao : f.nex);
 // Progressão de NEX do SaH vale com NEX separado e na trilha Monstruoso
 // Agora é OPCIONAL: só vale com a caixinha "Progressão de NEX" ligada
 export const usaProgressaoNex = f => f.modo === 'sah' && !!f.opcionais?.progressaoNex;
+// O que a ficha usa do Sobrevivendo ao Horror. Enquanto houver algo, ela não volta para as Regras Padrão (a volta apagaria origem, trilha e regras).
+export function usaSaH(f) {
+  const doSaH = x => x?.fonte === 'SaH', equipamento = [...ARMAS, ...PROTECOES, ...ITENS_CATALOGO].filter(doSaH).map(x => x.nome);
+  return [...new Set([
+    ...[ORIGEM[f.origem], ORIGEM[f.escolhas.flashback], f.classe === 'sobrevivente' ? null : TRILHA[f.trilha], TRILHA[f.escolhas.versatilidade],
+      ...f.paranormais.map(p => PODER_PARANORMAL[p.id]), ...f.rituais.map(r => RITUAIS.find(x => x.id === r.idCatalogo))].filter(doSaH),
+    ...f.poderes.filter(p => !p.via || p.via === 'vivencia').map(p => PODER[p.id]).filter(p => p && (doSaH(p) || p.classe === 'geral' || VIRARAM_GERAIS.includes(p.id) && p.classe !== f.classe)),
+    ...f.poderes.filter(p => p.via && p.via !== 'vivencia').map(p => PODER[p.id]).filter(doSaH),
+    ...[...f.armas, ...f.protecoes, ...f.itens].filter(i => equipamento.includes(i.nome)),
+    ...[...f.armas, ...f.protecoes].flatMap(i => (i.mods || []).map(id => MODIFICACAO[id])).filter(doSaH),
+    ...f.projetosFabricacao,
+    ...Object.entries(OPCIONAIS).filter(([k]) => !OPCIONAIS_LIVRES.includes(k) && f.opcionais[k]).map(([, o]) => ({ nome: `regra ${o.nome}` })),
+  ].map(x => x.nome))];
+}
 export const poderesDisponiveis = f => PODERES.filter(p => p.fonte !== 'SaH' || f.modo === 'sah');
 
 // nível de progressão: 1..20 (ou 1..5 para estágio/patente)
@@ -1148,6 +1162,44 @@ export function periciaComAtributo(f, d, id, atributo) {
   return { ...p, atrUsado: atributo, valorAtr, ajuste, bonus, dados: dadosDoTeste(valorAtr, ajuste) };
 }
 
+// ---------- Rolar de novo (Afortunado e parecidos) ----------
+// rolagem: { valores (se for teste de d20), tipo, pericia, arma (dano de arma), rotulo }. Cada opção:
+//   dado: 'd20' ou 'outros' (até o valor `ate`), com max dados por rolagem ou todos de uma vez · teste: rola o teste inteiro de novo (com: usando outra perícia)
+//   melhor: fica com o melhor (senão, vale o novo) · abre: a janela abre sozinha quando sai um dado que serve · falha: só depois de falhar · uso: onde contar o uso
+const RESISTENCIAS = ['fortitude', 'reflexos', 'vontade'];
+export function opcoesRerrolar(f, d, rolagem) {
+  const ops = [], teste = !!rolagem.valores, per = rolagem.tipo === 'teste' ? rolagem.pericia : '', dano = !teste && (rolagem.arma || /^DANO/.test(rolagem.rotulo || ''));
+  const par = id => f.paranormais.find(p => p.id === id), poder = id => f.poderes.some(p => p.id === id), trilha = (id, n) => f.trilha === id && trilhaLiberada(f, n);
+  const op = (id, nome, custo, regra, mais) => ops.push({ id, nome, custo: custo && custo + d.custoCondicao, regra, max: 1, ...mais });
+  const afortunado = par('afortunado'), percepcao = par('percepcao-paranormal'), apatia = par('apatia-herege');
+  if (afortunado && !teste) op('afortunado', 'Afortunado', 0, 'Uma vez por rolagem, role de novo um dado que deu 1 (menos d20).', { dado: 'outros', ate: 1, abre: true });
+  if (afortunado?.afinidade && teste) op('afortunado-d20', 'Afortunado (afinidade)', 0, 'Uma vez por teste, role de novo um d20 que deu 1.', { dado: 'd20', ate: 1, abre: true });
+  if (percepcao && per) op('percepcao-paranormal', 'Percepção Paranormal', 0, `Ao procurar pistas em cena de investigação, role de novo ${percepcao.afinidade ? 'até dois d20' : 'um d20'} abaixo de 10. Vale o novo.`, { dado: 'd20', ate: 9, max: percepcao.afinidade ? 2 : 1, abre: per === 'investigacao' });
+  if (par('zona-dos-sussurros')?.afinidade && rolagem.arma) op('zona-dos-sussurros', 'Zona dos Sussurros (afinidade)', 0, 'Se o alvo está desprevenido (corpo a corpo ou alcance curto) ou flanqueado, role de novo os dados que deram 1 ou 2. Fica o melhor.', { dado: 'outros', ate: 2, todos: true, melhor: true, abre: true });
+  const relogio = f.itens.find(i => i.nome === 'Relógio de Arnaldo' && i.qtd > 0);
+  if (relogio) op('relogio-de-arnaldo', 'Relógio de Arnaldo', 1 + relogio.usosDia, 'Uma vez por rodada, role de novo um dado que deu 1. O custo sobe 1 a cada uso no dia.', { dado: teste ? 'd20' : 'outros', ate: 1, abre: true, uso: { item: relogio.uid } });
+  if (teste && trilha('perseverante', 2)) op('solucoes-improvisadas', 'Soluções Improvisadas', 2, 'Uma vez por teste, role de novo um dos d20. Fica o melhor.', { dado: 'd20', ate: 20, melhor: true });
+  const refaz = (id, nome, custo, regra, mais = {}) => op(id, nome, custo, regra, { teste: true, ...mais });
+  if (per) {
+    const com = id => ({ dados: d.PER[id].dados, bonus: d.PER[id].bonus }), mateiro = ORIGEM[origemAtiva(f) && ORIGEM[f.origem]?.gasto?.rerrolar ? f.origem : poder('flashback') ? f.escolhas.flashback : ''];
+    if (mateiro?.gasto?.rerrolar && mateiro.gasto.pericias.includes(per)) refaz('origem', mateiro.poder, mateiro.gasto.custo, 'Role o teste de novo. Fica o melhor.', { melhor: true });
+    if (trilha('agente-secreto', 8) && ['diplomacia', 'enganacao'].includes(per)) refaz('o-sorriso', 'O Sorriso', 2, 'Quando falhar, role o teste de novo. Vale o novo.', { falha: true });
+    if (trilha('exorcista', 8) && RESISTENCIAS.includes(per)) refaz('poder-da-fe', 'Poder da Fé', 2, 'Quando falhar, repita a resistência usando Religião. Vale o novo.', { falha: true, com: com('religiao') });
+    if (poder('resposta-rapida') && per === 'percepcao') refaz('resposta-rapida', 'Resposta Rápida', 2, 'Quando falhar para não ficar desprevenido, role de novo usando Reflexos.', { falha: true, com: com('reflexos') });
+    if (apatia && per === 'vontade') refaz('apatia-herege', 'Apatia Herege', 2, `Contra uma condição de medo, role de novo. ${apatia.afinidade ? 'Fica o melhor.' : 'Vale o novo. Decida antes de o mestre dizer o resultado.'}`, { melhor: !!apatia.afinidade });
+    if (RESISTENCIAS.includes(per) && f.protecoes.some(p => p.vestida && p.mods.includes('mal-profetica'))) refaz('mal-profetica', 'Proteção Profética', 2, 'Role a resistência de novo. Vale o novo.');
+  }
+  for (const a of aliadosDaFicha(f).filter(a => a.ajuda)) {
+    const ali = (nome, serve, mais) => { const h = a.habilidades.find(x => x.nome === nome); if (h && serve) op(`aliado-${a.uid}-${semAcento(nome)}`, `${a.nome}: ${nome}`, h.custo, h.nota, mais); };
+    if (a.tipoNome === 'Jae-Yoon') ali('Figura Influente', ['diplomacia', 'enganacao', 'intimidacao'].includes(per), { teste: true, melhor: true });
+    ali('Direção da Stella', per === 'pilotagem', { teste: true, falha: true });
+    ali('Alertar Perigo', RESISTENCIAS.includes(per), { teste: true });
+    ali('Prestar Ajuda', per && [a.item?.pericia, a.item?.periciaExtra].includes(per), { teste: true });
+    ali('Porrada Rítmica', dano, { dado: 'outros', ate: 2, todos: true, abre: true });
+    if (a.tipoNome === 'Alê' && teste && !f.usosCena[`rerrolar:${a.uid}`]) op(`aliado-${a.uid}`, a.nome, 0, 'Uma vez por cena, role um teste de novo. Fica o melhor.', { teste: true, melhor: true, uso: { cena: `rerrolar:${a.uid}` } });
+  }
+  return ops;
+}
 export function opcoesGasto(f, d, alvo) {
   const ops = [];
   const n = d.nivel, patentes = temOpcional(f, 'patentes');
@@ -1181,8 +1233,8 @@ export function opcoesGasto(f, d, alvo) {
     if (temPoder('maos-firmes') && p.id === 'furtividade') ops.push({ id: 'maos-firmes', nome: 'Mãos Firmes', custo: 2, dados: 1, nota: 'esconder-se ou mexer em objetos' });
     if (temPoder('minha-dor-me-impulsiona') && ['acrobacia', 'atletismo', 'furtividade'].includes(p.id) && d.atual.pv <= d.pv - 5) ops.push({ id: 'minha-dor', nome: 'Minha Dor me Impulsiona', custo: 1, dadoExtra: '1d6' });
     const g = origemAtiva(f) ? ORIGEM[f.origem]?.gasto : null;
-    if (g && (!g.atr || g.atr.includes(p.atrUsado)) && (!g.pericias || g.pericias.includes(p.id)) && !(g.exceto || []).includes(p.id))
-      ops.push({ id: 'origem', nome: ORIGEM[f.origem].poder, custo: g.custo, bonus: g.bonus, rerrolar: !!g.rerrolar, nota: g.nota || '' });
+    if (g && !g.rerrolar && (!g.atr || g.atr.includes(p.atrUsado)) && (!g.pericias || g.pericias.includes(p.id)) && !(g.exceto || []).includes(p.id))
+      ops.push({ id: 'origem', nome: ORIGEM[f.origem].poder, custo: g.custo, bonus: g.bonus, nota: g.nota || '' });
     if (p.id === 'vontade' && usaPD(f) && (origemAtiva(f) && f.origem === 'vitima' || temPoder('flashback') && f.escolhas.flashback === 'vitima')) ops.push({ id: 'cicatrizes', nome: 'Cicatrizes Psicológicas', custo: 0, dados: 1, nota: 'só contra efeitos de medo' });
     if (temPoder('papinho-sedutor') && p.atrUsado === 'pre') ops.push({ id: 'papinho', nome: 'Papinho Sedutor', custo: 1, bonus: 5, nota: 'para seduzir alguém' });
     if (f.trilha === 'maledictologo' && trilhaLiberada(f, 2) && p.id === 'ocultismo') ops.push({ id: 'identificacao-macabra', nome: 'Identificação Macabra', custo: 1, dadoExtra: '1d10', nota: 'identificar item amaldiçoado ou ritual' });

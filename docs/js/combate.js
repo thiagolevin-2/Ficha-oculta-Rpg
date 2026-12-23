@@ -40,6 +40,17 @@ export function media(expr, { multiplicador = 1, gruposCritico = 1, multiplicarE
   return { expr: String(expr).replace(/\s+/g, ''), total: Math.floor(total), detalhe: pedacos.join(' ').replace(/^\+ /, '') + ' (média)', dados: [] };
 }
 
+// Mesa presencial: os dados que a pessoa precisa rolar, já com o crítico, juntos por tipo. [{ sinal, n, lados }] e a soma fixa
+export function separar(expr, { multiplicador = 1, gruposCritico = 1, multiplicarExpressao = false } = {}) {
+  const dados = []; let fixo = 0, grupo = 0;
+  for (const t of analisar(expr)) {
+    if (t.valor != null) { fixo += t.sinal * t.valor * (multiplicarExpressao ? multiplicador : 1); continue; }
+    const n = grupo++ < gruposCritico || multiplicarExpressao ? t.n * multiplicador : t.n, igual = dados.find(x => x.lados === t.lados && x.sinal === t.sinal);
+    if (igual) igual.n += n; else dados.push({ sinal: t.sinal, n, lados: t.lados });
+  }
+  return { dados, fixo };
+}
+
 export function rolar(expr, { multiplicador = 1, gruposCritico = 1, multiplicarExpressao = false } = {}) {
   const termos = analisar(expr);
   let total = 0, grupo = 0;
@@ -56,17 +67,17 @@ export function rolar(expr, { multiplicador = 1, gruposCritico = 1, multiplicarE
     const valores = Array.from({ length: multiplicarExpressao ? n : Math.min(200, n) }, () => d(t.lados));
     const soma = valores.reduce((a, b) => a + b, 0);
     total += t.sinal * soma;
-    dados.push({ lados: t.lados, valores });
+    dados.push({ lados: t.lados, valores, ...(t.sinal < 0 ? { sinal: -1 } : {}) });
     pedacos.push((t.sinal < 0 ? '− ' : '+ ') + `[${valores.join(', ')}]`);
   }
   const detalhe = pedacos.join(' ').replace(/^\+ /, '');
   return { expr: String(expr).replace(/\s+/g, ''), total, detalhe, dados };
 }
 
-// TESTE do Ordem: qtd d20, fica com o melhor (ou pior). bonus = soma fixa. margem = crítico (ataques).
-export function rolarTeste({ qtd = 1, pior = false, bonus = 0, margem = 21 } = {}) {
+// TESTE do Ordem: qtd d20, fica com o melhor (ou pior). bonus = soma fixa. margem = crítico (ataques). valor: o d20 que já saiu na mesa presencial.
+export function rolarTeste({ qtd = 1, pior = false, bonus = 0, margem = 21, valor = null } = {}) {
   qtd = Math.max(1, Math.min(20, qtd));
-  const valores = Array.from({ length: qtd }, () => d(20));
+  const valores = valor ? [valor] : Array.from({ length: qtd }, () => d(20));
   const escolhido = pior ? Math.min(...valores) : Math.max(...valores);
   const indice = valores.indexOf(escolhido);
   return { valores, escolhido, indice, pior, bonus, total: escolhido + bonus, critico: escolhido >= margem, natural20: escolhido === 20, natural1: escolhido === 1 };
@@ -171,19 +182,19 @@ export function resolverCondicoesDoTurno(ficha, calcular, rolarDado = dado, test
   const avisos = [];
   let d = calcular(ficha);
   if (d.condicoesEfetivas.has('em-chamas')) {
-    const q = rolarDado(6);
+    const q = rolarDado(6, 'Em Chamas');
     sofrerDano(ficha, d, q, { rd: d.rd });
     avisos.push(`Em Chamas: ${q} de dano de fogo antes de RD.`);
     d = calcular(ficha);
   }
   if (d.condicoesEfetivas.has('sangrando')) {
     const n = ficha.atributos.vig + d.ajusteDados.vig + d.ajusteDados.todos;
-    const t = testar({ qtd: n >= 1 ? n : 2 - n, pior: n < 1 });
+    const t = testar({ qtd: n >= 1 ? n : 2 - n, pior: n < 1, titulo: 'Sangramento: teste de Vigor (DT 20)' });
     if (t.total >= 20) {
       ficha.condicoes = ficha.condicoes.filter(x => x !== 'sangrando');
       avisos.push('Sangramento estabilizado pelo teste de Vigor.');
     } else {
-      const q = rolarDado(6);
+      const q = rolarDado(6, 'Sangramento: PV perdidos');
       sofrerDano(ficha, d, q, { ignorarTemp: true });
       avisos.push(`Sangramento: perda de ${q} PV.`);
     }
@@ -281,5 +292,5 @@ export function desfazerVirada(ficha, reg) {
     const v = ['gastoTurno', 'numTurno'].includes(k) ? reg.antes[k] : reverter(reg.antes[k], reg.depois[k], ficha[k], k === 'recursos' ? reg.cheio : undefined);
     if (v === undefined) delete ficha[k]; else ficha[k] = structuredClone(v);
   }
-}import { zerarUsos } from './mecanica.js?v=0.74';
+}import { zerarUsos } from './mecanica.js?v=0.77';
 

@@ -1,22 +1,22 @@
 // Aba INVENTÁRIO: itens, proteções, modificações e maldições, componentes e acessórios.
-import { temPassivo, textoMecanica } from './mecanica.js?v=0.74';
-import { botoesMecanica } from './ficha-mecanica.js?v=0.74';
-import { carregarModelosItens, salvarModelosItens } from './armazenamento.js?v=0.74';
-import { registrarMaldições, AMALDICOADOS, CONJURACAO, PROTECAO_ELEMENTAL, ELEMENTOS_MALDICAO, nomeMaldicao, passivoAmaldicoado } from './amaldicoados.js?v=0.74';
-import { derivar, doDrone, normalizar, ehSobrevivente, temOpcional, TIPOS_EFEITO_ITEM, quantidadeMaldicoes, categoriaEquipamento } from './regras.js?v=0.74';
-import { sofrerDano } from './combate.js?v=0.74';
-import { ATRIBUTOS, PERICIAS, PERICIA, CIRCULOS, ITENS_CATALOGO, ITEM_INFO, PATENTES, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, FORA_DO_TRANSCENDER, MODIFICACOES, MODIFICACAO } from './catalogo.js?v=0.74';
-import { modificacoesDoLivro, textoModificacao, trocarModificacao } from './homebrew.js?v=0.74';
-import { modsDe, serveEm } from './modificacao.js?v=0.74';
-import { MOD_ACESSORIOS, moverPacoteParaReserva, PASSIVOS_ITENS, DRONES, MOD_ITENS, MOD_ITEM, NOME_DRONE, POTENCIAS, tipoItemMod } from './catalogo.js?v=0.74';
-import { esc, comSinal, romano, sigilo, semAcento, uid } from './util.js?v=0.74';
+import { temPassivo, textoMecanica } from './mecanica.js?v=0.77';
+import { botoesMecanica } from './ficha-mecanica.js?v=0.77';
+import { carregarModelosItens, salvarModelosItens } from './armazenamento.js?v=0.77';
+import { registrarMaldições, AMALDICOADOS, CONJURACAO, PROTECAO_ELEMENTAL, ELEMENTOS_MALDICAO, nomeMaldicao, passivoAmaldicoado } from './amaldicoados.js?v=0.77';
+import { derivar, doDrone, normalizar, ehSobrevivente, temOpcional, TIPOS_EFEITO_ITEM, quantidadeMaldicoes, categoriaEquipamento } from './regras.js?v=0.77';
+import { sofrerDano } from './combate.js?v=0.77';
+import { ATRIBUTOS, PERICIAS, PERICIA, CIRCULOS, ITENS_CATALOGO, ITEM_INFO, PATENTES, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, FORA_DO_TRANSCENDER, MODIFICACOES, MODIFICACAO } from './catalogo.js?v=0.77';
+import { modificacoesDoLivro, textoModificacao, trocarModificacao } from './homebrew.js?v=0.77';
+import { modsDe, serveEm } from './modificacao.js?v=0.77';
+import { MOD_ACESSORIOS, moverPacoteParaReserva, PASSIVOS_ITENS, DRONES, MOD_ITENS, MOD_ITEM, NOME_DRONE, POTENCIAS, tipoItemMod } from './catalogo.js?v=0.77';
+import { esc, comSinal, romano, sigilo, semAcento, uid } from './util.js?v=0.77';
 
 
-import { rolarTesteUI, abrirModal, fecharModal } from './rolagem.js?v=0.74';
-import { NOME_EL, descreverPassivo } from './ficha-combate.js?v=0.74';
-import { ELEM, alfa, cat, miniatura, campoImagem, fonteTag, janelaEscolha } from './ficha-base.js?v=0.74';
-import { acoesFicha } from './fichaUI.js?v=0.74';
-import { complementoMod, configDrone, escolherTipoDrone, secaoAliados } from './ficha-aliados.js?v=0.74';
+import { rolarTesteUI, abrirModal, fecharModal } from './rolagem.js?v=0.77';
+import { NOME_EL, descreverPassivo } from './ficha-combate.js?v=0.77';
+import { ELEM, alfa, cat, miniatura, campoImagem, fonteTag, janelaEscolha } from './ficha-base.js?v=0.77';
+import { acoesFicha } from './fichaUI.js?v=0.77';
+import { complementoMod, configDrone, escolherTipoDrone, secaoAliados } from './ficha-aliados.js?v=0.77';
 
 // ---------- Modificar e Amaldiçoar (cartões que abrem janelas; a ficha recalcula categoria, espaços e carga) ----------
 export const MALDICOES_ACESSORIO = Object.keys(AMALDICOADOS).filter(n => n.startsWith('Acessório amaldiçoado: '));
@@ -458,7 +458,7 @@ export function acoesInventario(ctx, h) {
       if (!r || !item.qtd || d.semAcoes) return;
       const conhecida = ficha.rituais.some(x => x.idCatalogo === r.id || x.nome === r.nome);
       const custo = CIRCULOS[r.circulo - 1].custo, dt = 20 + custo, oc = d.PER.ocultismo;
-      if (!conhecida && (await rolarTesteUI({ titulo: `Ativar selo · DT ${dt}`, quem: quem(), dados: oc.dados, bonus: oc.bonus })).total < dt) {
+      if (!conhecida && (await rolarTesteUI({ titulo: `Ativar selo · DT ${dt}`, quem: quem(), pericia: 'ocultismo', decide: dt, dados: oc.dados, bonus: oc.bonus })).total < dt) {
         return ctx.avisar('Falha na ativação. O selo continua no inventário.');
       }
       if (item.qtd < 1) return;
@@ -466,7 +466,7 @@ export function acoesInventario(ctx, h) {
       let perda = 0, perdaPermanente = 0;
       if (r.elemento === 'medo') { perda = custo; perdaPermanente = 1; }
       else {
-        const teste = await rolarTesteUI({ titulo: `Custo do Paranormal · DT ${dt}`, quem: quem(), dados: oc.dados, bonus: oc.bonus });
+        const teste = await rolarTesteUI({ titulo: `Custo do Paranormal · DT ${dt}`, quem: quem(), pericia: 'ocultismo', decide: dt, dados: oc.dados, bonus: oc.bonus });
         if (teste.total < dt) perda = custo;
         if (teste.total <= dt - 5) perdaPermanente = 1;
       }

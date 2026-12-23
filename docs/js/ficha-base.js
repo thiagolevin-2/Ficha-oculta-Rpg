@@ -1,12 +1,12 @@
 // Peças comuns da ficha: textos dos livros, cartões de habilidade, janelas de escolha, gasto de PE e as ferramentas das ações.
 
-import { registrarMaldições, cobrarMaldição } from './amaldicoados.js?v=0.74';
-import { perfilRitual, temPeso, derivar, temOpcional, textoDaRegra } from './regras.js?v=0.74';
-import { sofrerDano, recuperar, rolar } from './combate.js?v=0.74';
-import { PERICIA, ELEMENTOS, USAVEIS } from './catalogo.js?v=0.74';
-import { esc, romano, semAcento, lerTextos } from './util.js?v=0.74';
-import { rolarTesteUI, abrirModal } from './rolagem.js?v=0.74';
-import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.74';
+import { registrarMaldições, cobrarMaldição } from './amaldicoados.js?v=0.77';
+import { perfilRitual, temPeso, derivar, temOpcional, textoDaRegra } from './regras.js?v=0.77';
+import { sofrerDano, recuperar } from './combate.js?v=0.77';
+import { PERICIA, ELEMENTOS, USAVEIS } from './catalogo.js?v=0.77';
+import { esc, romano, semAcento, lerTextos } from './util.js?v=0.77';
+import { rolarTesteUI, rolarSolto, abrirModal } from './rolagem.js?v=0.77';
+import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.77';
 
 // ═══════════ ficha-estado ═══════════
 // Estado da tela da ficha que precisa ser lido e alterado por mais de um arquivo (abas, janelas e ações).
@@ -107,11 +107,14 @@ export function botoesDados(nome, texto) {
 // Ritual Potente (Int) e Ritual Intenso (Pre) somam no dano e na cura; os PV temporários do Consumir Manancial não são cura.
 export const comBonusRitual = (formula, r, cat, forma) => (formula && r?.bonusFormula && !(cat.id === 'consumir-manancial' && forma !== 'verdadeiro') ? `${formula}+${r.bonusFormula}` : formula);
 export const formulaDaForma = (r, cat, forma) => comBonusRitual(dadosDaForma(r, cat, forma), r, cat, forma);
+// Formas em que o texto do livro não segue a frase "dano muda para…" que a busca abaixo entende
+const DADOS_DA_FORMA = { 'amaldicoar-arma': { discente: '2d6', verdadeiro: '4d6' }, 'consumir-manancial': { discente: '6d6' }, 'rajada-caotica': { verdadeiro: '8d10' } };
 function dadosDaForma(r, cat, forma) {
   const { nome, formula: base } = r;
   const escolhida = forma === 'basica' ? (base && (r.proprio || base !== (cat.dados || '')) ? base : '') : r.formulasAvancadas?.[forma];
   if (escolhida) return escolhida;
   if (nome === 'Capturar Momento' || (forma !== 'basica' && r.proprio && !cat[forma])) return '';
+  if (DADOS_DA_FORMA[cat.id]?.[forma]) return DADOS_DA_FORMA[cat.id][forma];
   const perfil = perfilRitual(cat.id, forma);
   if (perfil?.formula) return perfil.formula;
   if (forma === 'discente' || forma === 'verdadeiro') {
@@ -154,7 +157,7 @@ export function janelaGasto(f, d, alvo, ops) {
     ? `<div class="hab"><b>${esc(o.nome)}</b> <small class="apagado">até ${o.maxPassos}× +${o.valorPasso} · custo: ${Array.from({ length: o.maxPassos }, (_, j) => `${j + 1}× = ${o.custoPorPassos(j + 1)} ${k}`).join(', ')}</small>
         <div class="grade c2" style="margin-top:6px"><label class="campo"><span>+${o.valorPasso} no ATAQUE (vezes)</span><input type="number" id="ae-ataque" min="0" max="${o.maxPassos}" value="0"></label><label class="campo"><span>+${o.valorPasso} no DANO (vezes)</span><input type="number" id="ae-dano" min="0" max="${o.maxPassos}" value="0"></label></div>
         ${o.nota ? `<p>${esc(o.nota)}</p>` : ''}</div>`
-    : `<label class="check hab"><input type="checkbox" id="gasto-${o.id}"><span><b>${esc(o.nome)}</b> — ${o.custo} ${k}: ${o.bonus ? `+${o.bonus}` : ''}${o.dados ? `+${o.dados}d20` : ''}${o.dadoExtra ? `+${o.dadoExtra}` : ''}${o.margem ? `+${o.margem} na margem` : ''}${o.mult ? `+${o.mult} no multiplicador` : ''}${o.rerrolar ? 'rolar de novo' : ''}${o.furtivoD8 ? 'furtivo em d8' : ''}${o.nota ? ` <small class="apagado">(${esc(o.nota)})</small>` : ''}</span></label>`).join('');
+    : `<label class="check hab"><input type="checkbox" id="gasto-${o.id}"><span><b>${esc(o.nome)}</b> — ${o.custo} ${k}: ${o.bonus ? `+${o.bonus}` : ''}${o.dados ? `+${o.dados}d20` : ''}${o.dadoExtra ? `+${o.dadoExtra}` : ''}${o.margem ? `+${o.margem} na margem` : ''}${o.mult ? `+${o.mult} no multiplicador` : ''}${o.furtivoD8 ? 'furtivo em d8' : ''}${o.nota ? ` <small class="apagado">(${esc(o.nota)})</small>` : ''}</span></label>`).join('');
   const dadosAlvo = JSON.stringify(alvo).replace(/"/g, '&quot;');
   abrirModal(titulo, `<p class="apagado">Você tem <b>${d.atual[d.pd ? 'pd' : 'pe']} ${k}</b> (limite ${d.limitePE} por turno). Marque o que quer gastar nesta rolagem:</p><div class="lista-hab">${linhas}</div>`,
     `<button class="btn fantasma" data-acao="rolar-sem-gasto" data-alvo="${dadosAlvo}">Rolar sem gastar</button><button class="btn sangue" data-acao="rolar-com-gasto" data-alvo="${dadosAlvo}">Gastar e rolar</button>`);
@@ -219,7 +222,7 @@ export function ferramentasFicha(ctx) {
     if (perda) ctx.avisar(`Preço da maldição: −${perda} ${derivar(ficha).pd ? 'PD' : 'Sanidade'}.`, true);
   };
   const testar = async (opcoes, atributo, ficha = f(), dificuldade) => {
-    const resultado = await rolarTesteUI(opcoes);
+    const resultado = await rolarTesteUI({ ...opcoes, decide: dificuldade ?? opcoes.decide });
     const dt = dificuldade ?? resultado.dt;
     if (atributo && dt && resultado.total < dt && !resultado.critico) cobrar(ficha, atributo);
     return resultado;
@@ -246,12 +249,12 @@ export function ferramentasFicha(ctx) {
     arma.carregada--;
     salvar(false);
   };
-  const danoDaIdade = (atr, esquiva = false) => {
-    const ficha = f();
+  const danoDaIdade = async (atr, esquiva = false) => {
+    let ficha = f();
     const gota = (atr === 'agi' || esquiva) && temPeso(ficha, 'gota');
     const pulmao = atr === 'for' && temPeso(ficha, 'pulmao');
     if (!gota && !pulmao) return;
-    const q = rolar('1d6').total;
+    const q = await rolarSolto(gota ? 'Gota: dano' : 'Pulmão Ruim: dano', '1d6', quem(), { contra: true }); ficha = f();
     mudarPv(ficha, -q);
     ctx.avisar(`${gota ? 'Gota' : 'Pulmão Ruim'}: ${q} de dano.`);
     ctx.render();

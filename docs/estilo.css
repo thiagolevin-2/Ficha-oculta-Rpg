@@ -1807,3 +1807,12 @@ details.hb-largo {margin-bottom:14px}
 @media (max-width: 820px) { .mapa-jogador {inset:0;border:0;border-radius:0;padding:10px} .mapa-barra .btn, .mapa-lista .btn, .mapa-jogador .btn, .mapa-tela .btn, .mapa-areas .icone-btn {min-height:40px} .mapa-ferramentas {flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px} .mapa-ferramentas .btn {flex:none} .mapa-opcoes .linha > * {flex:1 1 130px} }
 @media (prefers-reduced-motion: reduce) { :root:not([data-animacoes="sempre"]) .mapa-token {transition:none} }
 @media print { .mapa-jogador {display:none!important} }
+
+/* v0.75 — mesa presencial e cola de dados */
+.pedir-dados {margin:auto;color:var(--tinta)} .pedir-dados::backdrop {background:#06080bba}
+.pedir-texto {font-size:1.12rem;line-height:1.5} .pedir-texto small {color:var(--apagado)}
+.rerrolar .hab + .hab {margin-top:10px} .rerrolar .hab .linha {margin-top:8px}
+.pedir-campos {display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:14px 0} .pedir-campos input {font-size:1.6rem;text-align:center;min-height:56px}
+.pedir-conta {margin:0;text-align:center;font-size:1.3rem}
+.cola-lista {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:0 22px} .cola-lista > div {display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--linha)} .cola-lista b {white-space:nowrap}
+@media print { #impressao .cola-lista {grid-template-columns:repeat(3,1fr)} #impressao .cola-dados {font-size:12px} #impressao .cola-dados h3 {color:#333} #impressao .cola-dados tr {break-inside:avoid} }

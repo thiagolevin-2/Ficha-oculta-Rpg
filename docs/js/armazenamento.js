@@ -1,7 +1,7 @@
 // armazenamento.js — salva tudo no navegador (localStorage). Sem servidor, sem login.
 // Chaves: fichaoculta-fichas (agentes), fichaoculta-mestre (Área do Mestre: a campanha aberta), fichaoculta-campanhas (cartões), fichaoculta-campanha-<id> (fechadas), fichaoculta-tema, fichaoculta-rolagens.
 // Várias abas: cada uma lembra o último texto que leu ou gravou; se o do navegador for outro, outra aba mexeu.
-import { normalizar } from './regras.js?v=0.74';
+import { normalizar } from './regras.js?v=0.77';
 const CHAVE_FICHAS = 'fichaoculta-fichas';
 const ler = (k, padrao) => { try { const v = localStorage.getItem(k); return v == null ? padrao : JSON.parse(v); } catch { return padrao; } };
 const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { console.warn('Não consegui salvar', e); return false; } };
@@ -24,7 +24,7 @@ export const salvarLixeira = l => gravar(CHAVE_LIXEIRA, l.slice(0, 20));
 export const lerCopia = () => ler('fichaoculta-copia', null); // { feito, lembrar }: backup
 export const salvarCopia = c => gravar('fichaoculta-copia', c);
 // Backup completo: além das fichas e do mestre, os modelos de item, os homebrews à espera e as preferências
-const SOLTOS = ['modelos-itens', 'recebidos', 'elemento', 'animacoes', 'dados-cor', 'dados-visual', 'dados3d', 'dano-medio'];
+const SOLTOS = ['modelos-itens', 'recebidos', 'elemento', 'animacoes', 'dados-cor', 'dados-visual', 'dados3d', 'dano-medio', 'presencial', 'presencial-mestre', 'tela-acesa'];
 export const lerSoltos = () => Object.fromEntries(SOLTOS.map(k => [k, cru('fichaoculta-' + k)]).filter(([, v]) => v != null));
 // Grava várias chaves de uma vez (null apaga): ou entra tudo, ou volta como estava
 function tudoOuNada(novo) {

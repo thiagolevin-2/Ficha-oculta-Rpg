@@ -1,19 +1,19 @@
 // Aba AGENTE: sinais vitais, Status operacional (condições e efeitos), defesa, pendências e níveis. Ações gerais da ficha.
 
-import { textoMecanica } from './mecanica.js?v=0.74';
-import { registrarMaldições } from './amaldicoados.js?v=0.74';
-import { abrirOrigem, pentagramaAtributos } from './criador.js?v=0.74';
-import { ESTADOS_FOTO, faixaEtaria, temPeso, origemAtiva, aumentoPermitido, tetoEtario, derivar, normalizar, ehSobrevivente, temOpcional, nexSeparado, opcoesGasto, periciaComAtributo } from './regras.js?v=0.74';
-import { sofrerDano, recuperar, resolverCondicoesDoTurno, marcarCondicao, perderFoco, iniciarTurno, encerrarTurno, fimDeCena, lembreteSustentados, textoTeste, d as dado, rolar } from './combate.js?v=0.74';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, ORIGEM, PODER, ITENS_CATALOGO, CONDICOES, PATENTES, FERIMENTOS, EXPOSICOES, PODER_PARANORMAL, USAVEIS, CRIACAO_ATRIBUTOS, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.74';
-import { esc, inteiro, uid, reduzirImagem, escolherArquivo, baixarArquivo, abertos, botaoAbrir, recolhida } from './util.js?v=0.74';
-import { estado } from './ficha-base.js?v=0.74';
-import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.74';
-import { DURA, campoImagem, HABILIDADES_MANUAIS, ICONE_D20, botaoUsar, consumirProximas, descreverEf, gastar, janelaEscolha, janelaGasto, janelaMultipla } from './ficha-base.js?v=0.74';
-import { acoesFicha, imprimirFicha } from './fichaUI.js?v=0.74';
-import { janelaDano } from './ficha-combate.js?v=0.74';
-import { registrosTranscender } from './ficha-poderes.js?v=0.74';
-import { usosPericia } from './ficha-aliados.js?v=0.74';
+import { textoMecanica } from './mecanica.js?v=0.77';
+import { registrarMaldições } from './amaldicoados.js?v=0.77';
+import { abrirOrigem, pentagramaAtributos } from './criador.js?v=0.77';
+import { ESTADOS_FOTO, faixaEtaria, temPeso, origemAtiva, aumentoPermitido, tetoEtario, derivar, normalizar, ehSobrevivente, temOpcional, nexSeparado, opcoesGasto, periciaComAtributo } from './regras.js?v=0.77';
+import { sofrerDano, recuperar, resolverCondicoesDoTurno, marcarCondicao, perderFoco, iniciarTurno, encerrarTurno, fimDeCena, lembreteSustentados, textoTeste } from './combate.js?v=0.77';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, ORIGEM, PODER, ITENS_CATALOGO, CONDICOES, PATENTES, FERIMENTOS, EXPOSICOES, PODER_PARANORMAL, USAVEIS, CRIACAO_ATRIBUTOS, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.77';
+import { esc, inteiro, uid, reduzirImagem, escolherArquivo, baixarArquivo, abertos, botaoAbrir, recolhida } from './util.js?v=0.77';
+import { estado } from './ficha-base.js?v=0.77';
+import { rolarTesteUI, rolarDanoUI, rolarSolto, qualDado, ensaiar, abrirModal, fecharModal } from './rolagem.js?v=0.77';
+import { DURA, campoImagem, HABILIDADES_MANUAIS, ICONE_D20, botaoUsar, consumirProximas, descreverEf, gastar, janelaEscolha, janelaGasto, janelaMultipla } from './ficha-base.js?v=0.77';
+import { acoesFicha, imprimirFicha } from './fichaUI.js?v=0.77';
+import { janelaDano } from './ficha-combate.js?v=0.77';
+import { registrosTranscender } from './ficha-poderes.js?v=0.77';
+import { usosPericia } from './ficha-aliados.js?v=0.77';
 
 // ---------- Aba AGENTE ----------
 export function recurso(sigla, nome, cor, atual, max, campo, extra = '') {
@@ -278,7 +278,7 @@ export function acoesAgente(ctx, h) {
       if (ops.length) return janelaGasto(ficha, d, alvo, ops);
       if (p.bloqueada) return ctx.avisar(`${p.nome} só pode ser usada se você for treinado.`);
       const nome = alvo.atr ? `${p.nome} · ${ATRIBUTOS.find(a => a.id === p.atrUsado).nome}` : p.nome;
-      return testar({ titulo: nome, quem: quem(), dados: p.dados, bonus: p.bonus }, p.atrUsado).then(() => { danoDaIdade(p.atrUsado); consumirProximas(ctx); });
+      return testar({ titulo: nome, quem: quem(), pericia: p.id, dados: p.dados, bonus: p.bonus }, p.atrUsado).then(() => { danoDaIdade(p.atrUsado); consumirProximas(ctx); });
     },
         'rolar-com-gasto': async el => {
       const ficha = f(), d = derivar(ficha), alvo = JSON.parse(el.dataset.alvo);
@@ -287,7 +287,7 @@ export function acoesAgente(ctx, h) {
       if (alvo.id === 'reflexos' && d.reflexosFalha) return ctx.avisar('Falha automática em Reflexos.');
       const ops = opcoesGasto(ficha, d, alvo);
       const partesGasto = [];
-      let custo = 0, minimo = 0, bonus = 0, dados = 0, danoExtra = 0, troca = null, atr = null, caos = 0, carga = false, margemExtra = 0, rerrolar = false, furtivoD8 = false, multExtra = 0; const extras = [], danoDados = [], nomes = [];
+      let custo = 0, minimo = 0, bonus = 0, dados = 0, danoExtra = 0, troca = null, atr = null, caos = 0, carga = false, margemExtra = 0, furtivoD8 = false, multExtra = 0; const extras = [], danoDados = [], nomes = [];
       for (const o of ops) {
         if (o.id === 'ataque-especial') {
           const at = inteiro(document.getElementById('ae-ataque')?.value, 0, 8, 0), dn = inteiro(document.getElementById('ae-dano')?.value, 0, 8, 0);
@@ -296,7 +296,7 @@ export function acoesAgente(ctx, h) {
         } else if (document.getElementById('gasto-' + o.id)?.checked) {
           custo += o.custo; minimo = Math.max(minimo, o.custo); partesGasto.push([o.nome.replace(/ \(.*\)$/, ''), o.custo]); bonus += o.bonus || 0; dados += o.dados || 0; nomes.push(o.nome.replace(/ \(.*\)$/, ''));
           if (o.dadoExtra) extras.push(o.dadoExtra); if (o.danoDados) danoDados.push(o.danoDados);
-          if (o.troca) troca = o.troca; if (o.atr) atr = o.atr; if (o.caos) caos = o.caos; if (o.carga) carga = true; if (o.margem) margemExtra += o.margem; if (o.mult) multExtra += o.mult; if (o.rerrolar) rerrolar = true; if (o.furtivoD8) furtivoD8 = true;
+          if (o.troca) troca = o.troca; if (o.atr) atr = o.atr; if (o.caos) caos = o.caos; if (o.carga) carga = true; if (o.margem) margemExtra += o.margem; if (o.mult) multExtra += o.mult; if (o.furtivoD8) furtivoD8 = true;
         }
       }
       const k = d.pd ? 'PD' : 'PE';
@@ -305,7 +305,7 @@ export function acoesAgente(ctx, h) {
       if (ataque) consumirDisparo(ataque);
       if (carga) ficha.cargasAntecipacao++;
       ctx.salvarFicha(ficha);
-      for (const e of extras) { const r = rolar(e); bonus += r.total; nomes.push(`${e}=${r.total}`); }
+      const usos = {}; for (const e of extras) { const n = await rolarSolto('Dado extra do teste', e, quem(), { usos }); bonus += n; nomes.push(`${e}=${n}`); }
       fecharModal();
       const sufixo = nomes.length ? ` (${nomes.join(', ')}${custo ? `; −${custo} ${k}` : ''})` : '';
       const pool = (dd, extra) => { const q = (dd.pior ? 2 - dd.qtd : dd.qtd) + extra; return q >= 1 ? { qtd: q, pior: false } : { qtd: 2 - q, pior: true }; };
@@ -314,12 +314,7 @@ export function acoesAgente(ctx, h) {
         const p = periciaComAtributo(ficha, d, troca || alvo.id, atr || alvo.atr);
         const nome = troca ? `${d.PER[alvo.id].nome} → ${p.nome}` : p.nome;
         const atributo = atr || alvo.atr ? ` · ${ATRIBUTOS.find(a => a.id === p.atrUsado).nome}` : '';
-        item = await testar({ titulo: nome + atributo + sufixo, quem: quem(), dados: pool(p.dados, dados), bonus: p.bonus + bonus }, p.atrUsado);
-        if (rerrolar) { // rolar de novo e ficar com o melhor (ex.: Mapa Celeste, do Mateiro)
-          const segundo = await testar({ titulo: `${nome}${atributo} · 2ª rolagem`, quem: quem(), dados: pool(p.dados, dados), bonus: p.bonus + bonus }, p.atrUsado);
-          if (segundo.total > item.total) item = segundo;
-          ctx.avisar(`Rolou duas vezes: fica o melhor, ${item.total}.`);
-        }
+        item = await testar({ titulo: nome + atributo + sufixo, quem: quem(), pericia: p.id, dados: pool(p.dados, dados), bonus: p.bonus + bonus }, p.atrUsado);
         danoDaIdade(p.atrUsado);
       } else {
         const a = d.ataques[alvo.i];
@@ -328,8 +323,8 @@ export function acoesAgente(ctx, h) {
       }
       // Valer-se do Caos: o dado extra é o último rolado
       if (caos && item?.valores) {
-        const extra = item.valores[item.valores.length - 1];
-        if (extra <= caos) { const r = rolar('1d4'); const f2 = f(); const d2 = derivar(f2); if (d2.pd) f2.recursos.pd = d2.atual.pd - r.total; else f2.recursos.san = d2.atual.san - r.total; ctx.salvarFicha(f2); ctx.avisar(`Valer-se do Caos: o dado extra deu ${extra}. Perdeu ${r.total} de ${d2.pd ? 'PD' : 'Sanidade'}.`, true); }
+        const extra = item.fisico ? await qualDado('Valer-se do Caos', quem(), 'Quanto deu o <b>dado extra</b>, o último d20 que você rolou neste teste?') : item.valores[item.valores.length - 1];
+        if (extra <= caos) { const r = { total: await rolarSolto('Valer-se do Caos: perda', '1d4', quem(), { contra: true }) }; const f2 = f(); const d2 = derivar(f2); if (d2.pd) f2.recursos.pd = d2.atual.pd - r.total; else f2.recursos.san = d2.atual.san - r.total; ctx.salvarFicha(f2); ctx.avisar(`Valer-se do Caos: o dado extra deu ${extra}. Perdeu ${r.total} de ${d2.pd ? 'PD' : 'Sanidade'}.`, true); }
         else ctx.avisar(`Valer-se do Caos: dado extra ${extra}. Se o teste falhar, perca 1d4 de Sanidade.`);
       }
       consumirProximas(ctx); ctx.render();
@@ -342,7 +337,7 @@ export function acoesAgente(ctx, h) {
         const p = periciaComAtributo(f(), d, alvo.id, alvo.atr);
         if (!p || p.bloqueada) return ctx.avisar('Perícia exige treinamento.');
         const titulo = alvo.atr ? `${p.nome} · ${ATRIBUTOS.find(a => a.id === p.atrUsado).nome}` : p.nome;
-        return testar({ titulo, quem: quem(), dados: p.dados, bonus: p.bonus }, p.atrUsado).then(() => { danoDaIdade(p.atrUsado); fim(); });
+        return testar({ titulo, quem: quem(), pericia: p.id, dados: p.dados, bonus: p.bonus }, p.atrUsado).then(() => { danoDaIdade(p.atrUsado); fim(); });
       }
       else { const a = d.ataques[alvo.i]; if (!ataqueValido(a)) return; consumirDisparo(a); rolarTesteUI({ titulo: `Ataque · ${a.nome}`, quem: quem(), dados: a.dados, bonus: a.bonus, margem: a.margem, mult: a.mult, gruposCritico: a.gruposCritico, tipo: 'ataque', criticoExtra: a.criticoExtra, formulaDano: a.formula }).then(fim); }
     },
@@ -382,7 +377,8 @@ export function acoesAgente(ctx, h) {
         ficha.recursos.peTemp += ganho;
       }
       if (u.rolarSorte) {
-        const r = rolar('1d6').total, sorte = (ficha.escolhas.numeroSorte || '').split(/[^0-9]+/).filter(Boolean).map(Number);
+        ctx.salvarFicha(ficha);
+        const r = await rolarSolto('A Culpa é das Estrelas', '1d6', quem()), sorte = (ficha.escolhas.numeroSorte || '').split(/[^0-9]+/).filter(Boolean).map(Number);
         if (!sorte.length) { ctx.salvarFicha(ficha); ctx.render(); return ctx.avisar('Anote seu número da sorte na aba Habilidades (origem).', true); }
         if (sorte.includes(r)) { ficha.efeitos.push({ uid: uid(), nome: 'A Culpa é das Estrelas', dura: 'cena', ef: { todasPericias: 2 }, nota: `saiu ${r}` }); ficha.escolhas.numeroSorte = String(sorte[0]); ctx.avisar(`1d6 = ${r}: número da sorte! +2 em perícias nesta cena.`); }
         else { const novos = [...new Set([...sorte, ...[1, 2, 3, 4, 5, 6].filter(x => !sorte.includes(x)).slice(0, 1)])]; ficha.escolhas.numeroSorte = novos.join(','); ctx.avisar(`1d6 = ${r}: não foi dessa vez. Agora seus números são ${novos.join(', ')}.`); }
@@ -400,7 +396,7 @@ export function acoesAgente(ctx, h) {
       ctx.avisar(`${nome}${custo ? `: −${custo} ${k}` : ''}${u.ganhaPeTemp ? ` (+${ficha.recursos.peTemp} ${k} temporários)` : ''}${u.dura !== 'instante' ? ` · ativo ${DURA[u.dura]}` : ''}.`);
     },
         'rolar-insanidade': async () => {
-      const r = await rolarDanoUI({ titulo: 'Efeito de insanidade', quem: quem(), formula: '1d20', rotulo: 'INSANIDADE' }); if (!r) return;
+      const r = await rolarDanoUI({ titulo: 'Efeito de insanidade', quem: quem(), formula: '1d20', rotulo: 'INSANIDADE', contra: true }); if (!r) return;
       const ficha = f(); if (ficha.insanidades.length >= 20) return;
       ficha.insanidades.push({ uid: uid(), n: r.total, missao: false }); salvar();
       ctx.avisar(`Insanidade ${r.total}: ${EFEITOS_INSANIDADE[r.total - 1]}`);
@@ -408,7 +404,7 @@ export function acoesAgente(ctx, h) {
         'insanidade-missao': el => { const x = f().insanidades[Number(el.dataset.i)]; if (!x) return; x.missao = !x.missao; salvar(); },
         'rolar-medo': async el => {
       const extra = f().medos.length + (el.dataset.entregar ? 5 : 0);
-      const r = await rolarDanoUI({ titulo: el.dataset.entregar ? 'Entregar-se ao medo' : 'Efeito de medo', quem: quem(), formula: `2d10${extra ? '+' + extra : ''}`, rotulo: 'MEDO' }); if (!r) return;
+      const r = await rolarDanoUI({ titulo: el.dataset.entregar ? 'Entregar-se ao medo' : 'Efeito de medo', quem: quem(), formula: `2d10${extra ? '+' + extra : ''}`, rotulo: 'MEDO', contra: true }); if (!r) return;
       const ficha = f(); let n = Math.max(2, Math.min(20, r.total));
       while (ficha.medos.some(x => x.n === n) && n < 20) n++; // efeito repetido: vale o próximo da tabela
       const e = EFEITOS_MEDO.find(m => m[0] === n);
@@ -441,11 +437,12 @@ export function acoesAgente(ctx, h) {
       salvar(); ctx.avisar(msg);
     },
         'desligar-efeito': el => { const ficha = f(); const e = ficha.efeitos[Number(el.dataset.i)]; ficha.efeitos.splice(Number(el.dataset.i), 1); salvar(); ctx.avisar(`${e?.nome || 'Efeito'} desligado.`); },
-        'novo-turno': () => {
+        'novo-turno': async () => {
+      const sortes = await ensaiar(quem(), (...s) => { const c = structuredClone(f()); if (c.turnoManualIniciado) encerrarTurno(c); iniciarTurno(c); resolverCondicoesDoTurno(c, derivar, ...s); });
       if (f().turnoManualIniciado) encerrarTurno(f());
       iniciarTurno(f());
       f().turnoManualIniciado = true;
-      const resumo = [...resolverCondicoesDoTurno(f(), derivar), lembreteSustentados(f(), derivar(f()))].filter(Boolean);
+      const resumo = [...resolverCondicoesDoTurno(f(), derivar, ...sortes), lembreteSustentados(f(), derivar(f()))].filter(Boolean);
       salvar();
       ctx.avisar(resumo.join(' ') || 'Novo turno. Limite de gasto reiniciado.');
     },
@@ -515,7 +512,7 @@ export function acoesAgente(ctx, h) {
         delete ficha.prazosCondicao[id]; delete ficha.origemCondicao[id];
       } else { ficha.condicoes.push(id); const n = perderFoco(ficha); if (n) ctx.avisar(`Perdeu o foco: ${n} ritual(is) retido(s) soltos. Os ${derivar(ficha).pd ? 'PD' : 'PE'} máximos voltaram; os atuais não.`, true); }
       salvar(); },
-        'rolar-ferimento': () => { const ficha = f(); const n = dado(6); const atr = FERIMENTOS[n - 1]; if (atr) { ficha.ferimentos.push(atr); salvar(); } ctx.avisar(`1d6 = ${n}: ${atr ? 'ferimento em ' + ATRIBUTOS.find(a => a.id === atr).nome : 'ferimento superficial (nenhum atributo)'}.`); },
+        'rolar-ferimento': async () => { const n = await rolarSolto('Ferimento', '1d6', quem()), ficha = f(); const atr = FERIMENTOS[n - 1]; if (atr) { ficha.ferimentos.push(atr); salvar(); } ctx.avisar(`1d6 = ${n}: ${atr ? 'ferimento em ' + ATRIBUTOS.find(a => a.id === atr).nome : 'ferimento superficial (nenhum atributo)'}.`); },
         'remover': el => { const ficha = f(); const lista = ficha[el.dataset.lista]; const i = Number(el.dataset.i); const nome = lista[i]?.nome || ''; if (['poderes', 'protecoes', 'habilidadesProprias', 'itens'].includes(el.dataset.lista) && nome && !confirm(`Remover "${nome}"?`)) return; if (['armas', 'protecoes', 'itens'].includes(el.dataset.lista)) registrarMaldições(ficha);
     if (el.dataset.lista === 'poderes' && lista[i]?.id === 'transcender') {
       const associado = registrosTranscender(ficha).get(lista[i].uid);

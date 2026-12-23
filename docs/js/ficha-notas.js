@@ -1,14 +1,41 @@
 // Aba NOTAS: anotações e ações de interlúdio (fabricação).
 
-import { zerarUsos } from './mecanica.js?v=0.74';
-import { parametrosFabricacao, faixaEtaria, temPeso, PESOS_IDADE, derivar, nexSeparado, temOpcional } from './regras.js?v=0.74';
-import { OPCIONAIS_LIVRES, MODOS, OPCIONAIS, ELEMENTOS } from './catalogo.js?v=0.74';
-import { esc, inteiro, uid } from './util.js?v=0.74';
+import { zerarUsos } from './mecanica.js?v=0.77';
+import { parametrosFabricacao, faixaEtaria, temPeso, PESOS_IDADE, derivar, nexSeparado, normalizar, ehSobrevivente, temOpcional, usaSaH } from './regras.js?v=0.77';
+import { OPCIONAIS_LIVRES, MODOS, OPCIONAIS, ELEMENTOS } from './catalogo.js?v=0.77';
+import { esc, inteiro, uid } from './util.js?v=0.77';
 
 
-import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.74';
-import { cat } from './ficha-base.js?v=0.74';
+import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.77';
+import { cat } from './ficha-base.js?v=0.77';
+import { acoesFicha } from './fichaUI.js?v=0.77';
 
+// ---------- Regras da ficha (aba Notas e botão "Regras" do cabeçalho) ----------
+function trocaDeModo(f) {
+  const usa = f.modo === 'sah' ? usaSaH(f) : [];
+  return `<div class="linha"><span class="etiqueta ${f.modo === 'sah' ? 'sah' : 'lr'}">${esc(MODOS[f.modo].nome)}</span><button class="btn pequeno" data-acao="mudar-modo" ${usa.length ? 'disabled' : ''}>${f.modo === 'sah' ? 'Voltar para Regras Padrão' : 'Liberar Sobrevivendo ao Horror'}</button></div>
+    <p class="apagado ajuda-modo" style="font-size:.88rem;margin:6px 0 10px">${usa.length ? `Para voltar, tire antes o que vem deste livro: ${usa.map(esc).join(', ')}.`
+    : f.modo === 'sah' ? 'Poderes gerais, origens, trilhas, rituais e itens do Sobrevivendo ao Horror estão liberados.'
+      : `Libera poderes gerais, origens, trilhas, rituais, itens e regras opcionais do livro. ${ehSobrevivente(f) ? 'Nesta classe, o NEX passa a contar separado do estágio.' : 'Os números da ficha não mudam.'}`}</p>`;
+}
+function htmlRegras(f) {
+  return `${trocaDeModo(f)}
+    ${`<div class="opcionais">${Object.entries(OPCIONAIS).filter(([k]) => f.modo === 'sah' || OPCIONAIS_LIVRES.includes(k)).map(([k, o]) => `<label class="check opcional"><input type="checkbox" data-acao-check="opcional" data-k="${k}" ${f.opcionais[k] ? 'checked' : ''}><span><b>${esc(o.nome)}</b><small>${esc(o.resumo)}</small></span></label>`).join('')}</div>`}
+      ${f.opcionais.idade ? `<div class="painel"><h3>${faixaEtaria(f)?.nome || 'Idade inválida ou em branco'}</h3>
+      ${faixaEtaria(f)?.origem ? `<p>Benefícios da origem: ${f.beneficiosOrigem.length}/${faixaEtaria(f).origem}. <button class="btn pequeno" data-acao="revisar-origem-idade">Revisar benefícios</button></p>` : ''}
+      ${faixaEtaria(f)?.peso ? `<p>${f.pesosIdade.length}/${faixaEtaria(f).peso} desvantagens</p><div class="grade c2">${Object.entries(PESOS_IDADE).map(([id, [nome, efeito]]) => `<label class="check hab"><input type="checkbox" data-acao-check="peso-idade" data-id="${id}" ${f.pesosIdade.includes(id) ? 'checked' : ''} ${f.pesosIdade.length >= faixaEtaria(f).peso && !f.pesosIdade.includes(id) ? 'disabled' : ''}><span><b>${nome}</b> <small>${efeito}</small></span></label>`).join('')}</div>` : ''}
+    </div>` : ''}
+    ${f.elementoAfinidade ? `<label class="check opcional"><input type="checkbox" data-acao-check="afinidade-ativa" ${f.afinidadeAtiva ? 'checked' : ''}><span><b>Afinidade desenvolvida</b><small>Livro de Regras p. 124: depois de se conectar ao elemento em NEX 50%, a afinidade se desenvolve na primeira vez que você transcende (recebe um poder paranormal). O site marca sozinho; use para corrigir.</small></span></label>` : ''}
+    ${nexSeparado(f) ? `<label class="check opcional"><input type="checkbox" data-acao-check="opcional" data-k="transcenderSan" ${f.opcionais.transcenderSan ? 'checked' : ''}><span><b>Transcender custa Sanidade (interpretação mais dura)</b><small>Com NEX separado, a Sanidade vem do nível e o livro não diz o que o Transcender tira. Padrão do site: não tira nada. Marcando, cada Transcender tira a Sanidade de um nível.</small></span></label>` : ''}`;
+}
+// A janela fica aberta enquanto se marca: redesenha o conteúdo e devolve o foco
+export function atualizarRegras(f) {
+  const caixa = document.querySelector('.modal .regras-ficha'); if (!caixa) return;
+  const { acao, acaoCheck, k, id } = document.activeElement?.dataset || {};
+  caixa.innerHTML = htmlRegras(f);
+  const alvo = acaoCheck ? `[data-acao-check="${acaoCheck}"]${k ? `[data-k="${k}"]` : id ? `[data-id="${id}"]` : ''}` : acao ? `[data-acao="${acao}"]` : '';
+  if (alvo) caixa.querySelector(alvo)?.focus({ preventScroll: true });
+}
 // ---------- Aba NOTAS ----------
 export const ACOES_INTERLUDIO = {
   dormir: 'Dormir', relaxar: 'Relaxar', revisar: 'Revisar caso', manutencao: 'Manutenção',
@@ -33,14 +60,7 @@ export function abaNotas(f) {
     <div class="grade" style="margin-top:12px">${area('aparencia', 'Aparência', 'Como o agente se parece, marcas, roupas…', 90)}${area('personalidade', 'Personalidade', 'Como age, manias, medos, o que valoriza…', 90)}${area('objetivo', 'Objetivo', 'O que o agente quer, por que está na Ordem…', 90)}${area('historia', 'História', 'O que fazia antes, o primeiro contato com o paranormal…')}${area('notas', 'Anotações da missão', 'Pistas, nomes, lugares…', 220)}</div>
   </section>${blocoInterludio(f)}
   <section class="painel" style="margin-top:14px"><h2 class="faixa">Regras desta ficha</h2>
-    <p><span class="etiqueta ${f.modo === 'sah' ? 'sah' : 'lr'}">${esc(MODOS[f.modo].nome)}</span></p>
-    ${`<div class="opcionais">${Object.entries(OPCIONAIS).filter(([k]) => f.modo === 'sah' || OPCIONAIS_LIVRES.includes(k)).map(([k, o]) => `<label class="check opcional"><input type="checkbox" data-acao-check="opcional" data-k="${k}" ${f.opcionais[k] ? 'checked' : ''}><span><b>${esc(o.nome)}</b><small>${esc(o.resumo)}</small></span></label>`).join('')}</div>`}
-      ${f.opcionais.idade ? `<div class="painel"><h3>${faixaEtaria(f)?.nome || 'Idade inválida ou em branco'}</h3>
-      ${faixaEtaria(f)?.origem ? `<p>Benefícios da origem: ${f.beneficiosOrigem.length}/${faixaEtaria(f).origem}. <button class="btn pequeno" data-acao="revisar-origem-idade">Revisar benefícios</button></p>` : ''}
-      ${faixaEtaria(f)?.peso ? `<p>${f.pesosIdade.length}/${faixaEtaria(f).peso} desvantagens</p><div class="grade c2">${Object.entries(PESOS_IDADE).map(([id, [nome, efeito]]) => `<label class="check hab"><input type="checkbox" data-acao-check="peso-idade" data-id="${id}" ${f.pesosIdade.includes(id) ? 'checked' : ''} ${f.pesosIdade.length >= faixaEtaria(f).peso && !f.pesosIdade.includes(id) ? 'disabled' : ''}><span><b>${nome}</b> <small>${efeito}</small></span></label>`).join('')}</div>` : ''}
-    </div>` : ''}
-    ${f.elementoAfinidade ? `<label class="check opcional"><input type="checkbox" data-acao-check="afinidade-ativa" ${f.afinidadeAtiva ? 'checked' : ''}><span><b>Afinidade desenvolvida</b><small>Livro de Regras p. 124: depois de se conectar ao elemento em NEX 50%, a afinidade se desenvolve na primeira vez que você transcende (recebe um poder paranormal). O site marca sozinho; use para corrigir.</small></span></label>` : ''}
-    ${nexSeparado(f) ? `<label class="check opcional"><input type="checkbox" data-acao-check="opcional" data-k="transcenderSan" ${f.opcionais.transcenderSan ? 'checked' : ''}><span><b>Transcender custa Sanidade (interpretação mais dura)</b><small>Com NEX separado, a Sanidade vem do nível e o livro não diz o que o Transcender tira. Padrão do site: não tira nada. Marcando, cada Transcender tira a Sanidade de um nível.</small></span></label>` : ''}
+    ${htmlRegras(f)}
     <div class="linha" style="margin-top:14px"><button class="btn" data-acao="duplicar-ficha">Duplicar ficha</button><button class="btn perigo" data-acao="apagar-ficha">Apagar agente</button></div>
   </section>`;
 }
@@ -48,6 +68,15 @@ export function abaNotas(f) {
 export function acoesNotas(ctx, h) {
   const { f, salvar, quem } = h;
   return {
+    'regras-ficha': () => abrirModal('Regras da ficha', `<div class="regras-ficha">${htmlRegras(f())}</div>`, '', true),
+    'mudar-modo': el => {
+      const ficha = f(), libera = ficha.modo !== 'sah';
+      if (!libera && usaSaH(ficha).length) return;
+      if (libera && ehSobrevivente(ficha) && !confirm('Com o Sobrevivendo ao Horror, o NEX do sobrevivente passa a contar separado do estágio. Liberar nesta ficha?')) return;
+      Object.assign(ficha, normalizar({ ...ficha, modo: libera ? 'sah' : 'padrao' })); ctx.salvarFicha(ficha); ctx.render(); atualizarRegras(ficha);
+      ctx.avisar(libera ? 'Sobrevivendo ao Horror liberado nesta ficha.' : 'A ficha voltou para as Regras Padrão.');
+      if (el.dataset.poder) acoesFicha(ctx)['escolher-poder']({ dataset: { versatilidade: el.dataset.versatilidade } });
+    },
         'novo-projeto-fabricacao': () => {
       const ficha = f(), d = derivar(ficha);
       if (ficha.modo !== 'sah' || !d.PER.profissao.grau) return ctx.avisar('Fabricação em campo exige treino na Profissão apropriada.');
@@ -87,7 +116,7 @@ export function acoesNotas(ctx, h) {
       salvar();
       proxima.dt = String(p.dt);
       let resultado;
-      try { resultado = await rolarTesteUI({ titulo: `Fabricar · ${p.nome}`, quem: quem(), dados: per.dados, bonus: per.bonus + p.penalidade }); }
+      try { resultado = await rolarTesteUI({ titulo: `Fabricar · ${p.nome}`, quem: quem(), pericia: 'profissao', dados: per.dados, bonus: per.bonus + p.penalidade }); }
       finally { proxima.dt = ''; }
       if (resultado.total >= p.dt) {
         ficha.itens.push({ uid: uid(), nome: p.nome, categoria: p.categoria, espacos: p.espacos, qtd: p.qtd,
@@ -99,12 +128,13 @@ export function acoesNotas(ctx, h) {
         'interludio-acao': async el => {
       const ficha = f(), id = el.dataset.id;
       if (!Object.hasOwn(ACOES_INTERLUDIO, id) || ficha.interludio.acoes.length >= 2 || (id === 'relaxar' && ficha.interludio.acoes.includes(id))) return;
-      const d = derivar(ficha);
+      let d = derivar(ficha);
       if (id === 'dormir') zerarUsos(ficha, 'dia');
       if (['dormir', 'relaxar'].includes(id) && ficha.itens.some(i => i.nome === 'Dedo Decepado' && i.ativo && i.qtd && i.diasVestido >= 7)) {
         ficha.interludio.acoes.push(id); salvar();
         const risco = await rolarDanoUI({ titulo: 'Dedo Decepado · descanso', quem: quem(), formula: '1d4', rotulo: 'EFEITO' });
         if (risco?.total === 1) return ctx.avisar('O Dedo Decepado impediu a recuperação deste descanso.', true);
+        d = derivar(ficha);
       } else ficha.interludio.acoes.push(id);
       const qualidade = ficha.interludio.descanso - (temPeso(ficha, 'sono') ? 1 : 0);
       const qtd = Math.floor((temOpcional(ficha, 'patentes') ? d.patente.n : d.limitePE) * ([0.5, 1, 2, 3][qualidade] ?? 0));

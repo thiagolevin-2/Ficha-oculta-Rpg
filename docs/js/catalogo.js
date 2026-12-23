@@ -1501,7 +1501,7 @@ export const PODER_PARANORMAL = Object.fromEntries(PODERES_PARANORMAIS.map(p => 
 //     ataque, ataqueDados, dano, margemTodas, dtRitual. Valores 'int'/'pre'/'vig'/'agi'/'for' = o atributo.
 // ganhaPeTemp: PE temporários ganhos. rolar: fórmula rolada ao usar. nivelMin: só a partir desse nível da trilha/NEX.
 export const USAVEIS = {
-  'Soluções Improvisadas': { custo: 2, dura: 'instante', nota: 'rola de novo 1 dado do teste que acabou de fazer' },
+  'Soluções Improvisadas': { custo: 2, dura: 'instante', nota: 'use o botão Rolar de novo, no resultado do teste (ele já cobra os PE)' },
   'Determinação Inquestionável': { custo: 5, dura: 'instante' },
   'Achado Conveniente': { custo: 5, dura: 'instante' },
   // Combatente (trilhas)
@@ -1558,12 +1558,12 @@ export const USAVEIS = {
   'Traçado Conjuratório': { custo: 1, dura: 'cena', ef: { pericia: { ocultismo: 2 }, resistencia: 2, dtRitual: 2 }, nota: 'enquanto estiver dentro do símbolo' },
   'Palavras de Devoção': { custo: 3, dura: 'cena', ef: { rdMental: 5 }, nota: 'você e quem rezou junto' },
   'Teimosia Obstinada': { custo: 2, dura: 'proxima', ef: { pericia: { vontade: 5 } }, nota: 'contra efeito mental' },
-  'Resposta Rápida': { custo: 2, dura: 'instante' },
+  'Resposta Rápida': { custo: 2, dura: 'instante', nota: 'use o botão Rolar de novo, no resultado do teste de Percepção (ele já cobra os PE)' },
   // SaH trilhas
-  'O Sorriso': { custo: 2, dura: 'instante', nota: 'repete Diplomacia/Enganação' },
+  'O Sorriso': { custo: 2, dura: 'instante', nota: 'use o botão Rolar de novo, no resultado do teste (ele já cobra os PE)' },
   'Método Investigativo': { custo: 2, dura: 'instante' },
   'Conhecimento Prático': { custo: 2, dura: 'instante' },
-  'Poder da Fé': { custo: 2, dura: 'instante', nota: 'repete uma resistência com Religião' },
+  'Poder da Fé': { custo: 2, dura: 'instante', nota: 'use o botão Rolar de novo, no resultado do teste de resistência (ele já cobra os PE)' },
   'Pancada Forte': { custo: 1, dura: 'instante' },
   'Esotérico': { custo: 1, dura: 'instante' },
   // Origens
@@ -1586,7 +1586,7 @@ export const USAVEIS = {
   'Potencial Reaproveitado': { custo: 0, dura: 'instante', ganhaPeTemp: 2, nota: 'passou numa resistência' },
   'Aura de Pavor': { custo: 2, dura: 'instante' },
   'Absorver Conhecimento': { custo: 1, dura: 'instante' },
-  'Apatia Herege': { custo: 2, dura: 'instante' },
+  'Apatia Herege': { custo: 2, dura: 'instante', nota: 'use o botão Rolar de novo, no resultado do teste de Vontade (ele já cobra os PE)' },
   'Conexão Empática': { custo: 2, dura: 'cena' },
   'Escapar da Morte': { custo: 0, dura: 'instante', nota: 'uma vez por cena' },
 };

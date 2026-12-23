@@ -1,18 +1,18 @@
 // Abas HABILIDADES e PODERES: classe, trilha, origem, Versatilidade, afinidade, Transcender e poderes paranormais.
 
-import { classeDaFicha, daClasse, habilidadeVale, herdaBase, ocupaVaga, textoNatureza } from './natureza.js?v=0.74';
-import { botoesMecanica } from './ficha-mecanica.js?v=0.74';
-import { colocarNaFicha, noLivro, opcoesDoLivro } from './homebrew.js?v=0.74';
-import { viaPoder, circuloDeAprender, origemAtiva, aumentoPermitido, derivar, normalizar, poderesParaFicha, cumpreRequisito, ehSobrevivente, temOpcional, poderesDeOutrasClasses } from './regras.js?v=0.74';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, CLASSES, ORIGEM, TRILHAS, TRILHA, PODER, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, FORA_DO_TRANSCENDER, ORIGENS, TREINAMENTO_ESPECIAL, TREINO_ESCOLHA, ITEM_INFO, MODIFICACAO, PERGUNTAS_TRANSCENDER, limiteTranscenderItens } from './catalogo.js?v=0.74';
-import { esc, sigilo, semAcento, uid } from './util.js?v=0.74';
-import { AMALDICOADOS } from './amaldicoados.js?v=0.74';
-import { modsDe } from './modificacao.js?v=0.74';
-import { estado } from './ficha-base.js?v=0.74';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.74';
-import { ELEM, campoImagem, ELEMENTOS_OPCOES, alfa, botaoUsar, botoesDados, fonteTag, hab, janelaEscolha, janelaMultipla, textoCompleto } from './ficha-base.js?v=0.74';
-import { temAfinidadeRitual } from './ficha-rituais.js?v=0.74';
-import { acoesFicha } from './fichaUI.js?v=0.74';
+import { classeDaFicha, daClasse, habilidadeVale, herdaBase, ocupaVaga, textoNatureza } from './natureza.js?v=0.77';
+import { botoesMecanica } from './ficha-mecanica.js?v=0.77';
+import { colocarNaFicha, noLivro, opcoesDoLivro } from './homebrew.js?v=0.77';
+import { viaPoder, circuloDeAprender, origemAtiva, aumentoPermitido, derivar, normalizar, poderesParaFicha, cumpreRequisito, ehSobrevivente, temOpcional, poderesDeOutrasClasses } from './regras.js?v=0.77';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, CLASSES, ORIGEM, TRILHAS, TRILHA, PODER, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, FORA_DO_TRANSCENDER, ORIGENS, TREINAMENTO_ESPECIAL, TREINO_ESCOLHA, ITEM_INFO, MODIFICACAO, PERGUNTAS_TRANSCENDER, limiteTranscenderItens } from './catalogo.js?v=0.77';
+import { esc, sigilo, semAcento, uid } from './util.js?v=0.77';
+import { AMALDICOADOS } from './amaldicoados.js?v=0.77';
+import { modsDe } from './modificacao.js?v=0.77';
+import { estado } from './ficha-base.js?v=0.77';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.77';
+import { ELEM, campoImagem, ELEMENTOS_OPCOES, alfa, botaoUsar, botoesDados, fonteTag, hab, janelaEscolha, janelaMultipla, textoCompleto } from './ficha-base.js?v=0.77';
+import { temAfinidadeRitual } from './ficha-rituais.js?v=0.77';
+import { acoesFicha } from './fichaUI.js?v=0.77';
 
 // ---------- Versatilidade (NEX 50%): quadro com o que foi escolhido ----------
 export function versatilidadeEscolhida(f, d) {
@@ -386,6 +386,7 @@ export function acoesPoderes(ctx, h) {
       const lista = poderesParaFicha(ficha).filter(p => !(d.transcenderSeparado && p.id === 'transcender')).sort(alfa);
       const grupos = [['Classe', p => p.classe === ficha.classe], ['Todas as classes', p => p.classe === 'todas'], ['Gerais (SaH)', p => p.classe === 'geral' || (p.classe !== ficha.classe && p.classe !== 'todas')]];
       abrirModal(estado.pelaVersatilidade ? 'Versatilidade: escolha um poder de classe' : 'Escolher poder', `<input type="search" placeholder="Procurar poder…" data-filtro-modal autofocus aria-label="Procurar poder" style="margin-bottom:10px">
+        ${ficha.modo === 'sah' ? '' : `<div class="aviso-regra"><p>Procurando um <b>poder geral</b>, como Atraente ou Atlético? Eles são do Sobrevivendo ao Horror e entram no lugar de um poder de classe.</p><button class="btn pequeno" style="margin-top:6px" data-acao="mudar-modo" data-poder="1" data-versatilidade="${estado.pelaVersatilidade ? 1 : ''}">Liberar nesta ficha</button></div>`}
         ${poderesDoLivro(ficha, d, estado.pelaVersatilidade)}
         ${grupos.map(([nome, fn]) => { const ps = lista.filter(fn); return ps.length ? `<h3 class="titulo-vermelho">${nome}</h3><div class="cartoes">${ps.map(p => { const tem = ficha.poderes.some(x => x.id === p.id); const ok = cumpreRequisito(ficha, d, p.req); return `<button class="cartao" data-acao="add-poder" data-id="${p.id}" data-busca="${esc(semAcento(p.nome + ' ' + p.resumo))}" ${!ok || !viaPoder(ficha, d, p) || (tem && !p.repete) || bloqueadoPossuido(d, ficha, p) ? 'disabled' : ''}><span class="linha"><b>${esc(p.nome)}</b><span class="espaco"></span>${fonteTag(p.fonte)}</span>${p.req ? `<small style="color:${ok ? 'var(--ok)' : 'var(--perigo)'}">Pré: ${esc(p.req)}</small>` : ''}<small>${esc(p.resumo)}</small>${bloqueadoPossuido(d, ficha, p) ? '<small class="apagado">Possuído: novos poderes de ocultista viram Transcender.</small>' : ''}</button>`; }).join('')}</div>` : ''; }).join('')}`, '', true);
     },

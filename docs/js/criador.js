@@ -1,10 +1,10 @@
-import { OPCIONAIS_LIVRES, ORIGEM, PERICIA, MODOS, OPCIONAIS, ATRIBUTOS, CRIACAO_ATRIBUTOS, CLASSES, ORIGENS, PERICIAS, NEX, TREINAMENTO_ESPECIAL } from './catalogo.js?v=0.74';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.74';
-import { esc, semAcento, sigilo, imagemOpcional, inteiro, lerTextos } from './util.js?v=0.74';
-import { classeDaFicha, classeNova, limparClasse } from './natureza.js?v=0.74';
-import { noLivro, paraFicha } from './homebrew.js?v=0.74';
-import { simboloDaRoda } from './simbolos.js?v=0.74';
-import { novaFicha, normalizar, derivar, faixaEtaria, PESOS_IDADE, tetoEtario } from './regras.js?v=0.74';
+import { OPCIONAIS_LIVRES, ORIGEM, PERICIA, MODOS, OPCIONAIS, ATRIBUTOS, CRIACAO_ATRIBUTOS, CLASSES, ORIGENS, PERICIAS, NEX, TREINAMENTO_ESPECIAL } from './catalogo.js?v=0.77';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.77';
+import { esc, semAcento, sigilo, imagemOpcional, inteiro, lerTextos } from './util.js?v=0.77';
+import { classeDaFicha, classeNova, limparClasse } from './natureza.js?v=0.77';
+import { noLivro, paraFicha } from './homebrew.js?v=0.77';
+import { simboloDaRoda } from './simbolos.js?v=0.77';
+import { novaFicha, normalizar, derivar, faixaEtaria, PESOS_IDADE, tetoEtario } from './regras.js?v=0.77';
 // ═══════════ origens-ui ═══════════
 const carregarOrigens = async () => (await lerTextos()).origens || {};
 
@@ -146,7 +146,7 @@ function podeAvancarAte(r, alvo) { for (let i = 0; i < alvo; i++) if (problemasD
 function passoModo(r) {
   const op = Object.entries(OPCIONAIS).filter(([k]) => r.modo === 'sah' || OPCIONAIS_LIVRES.includes(k)).map(([k, o]) => `<label class="check opcional"><input type="checkbox" data-cri-op="${k}" ${r.opcionais[k] ? 'checked' : ''} ${k === 'determinacao' && r.opcionais.patentes ? 'disabled' : ''}>
      <span><b>${esc(o.nome)}</b> <small class="dossie-txt">${esc(o.pagina)}</small><small>${esc(o.resumo)}</small></span></label>`).join('');
-  return `<p class="apagado">Antes de abrir a ficha, escolha com quais regras este agente vai existir. Dá para ter agentes dos dois tipos salvos ao mesmo tempo.</p>
+  return `<p class="apagado">Antes de abrir a ficha, escolha com quais regras este agente vai existir. Dá para mudar depois, no botão Regras da ficha.</p>
   <div class="modos">
     <button class="modo" data-acao="cri-modo" data-modo="padrao" aria-pressed="${r.modo === 'padrao'}">
       <span class="sigilo sigilo-grande" style="--img:var(--svg-sigilo-conhecimento);--cor:var(--vela)"></span>

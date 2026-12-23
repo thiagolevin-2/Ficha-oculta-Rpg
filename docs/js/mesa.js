@@ -18,9 +18,9 @@
 //   comandos (cmd):    dano (tipo 'pv' | 'mental') · cura (recurso 'pv' | 'pe' | 'san' | 'pd') · condicoes {lista} · recursos {recursos}
 //                      propria {homebrew, tirar} (condição de homebrew) · item {lista, item | homebrew, qtd} (entrega no inventário)
 
-import { normalizarHomebrew } from './homebrew.js?v=0.74';
-import { avisar, inteiro, numero, uid } from './util.js?v=0.74';
-import { cenaRecebida, imagensDoMapa, luzDoToken } from './cenario.js?v=0.74';
+import { normalizarHomebrew } from './homebrew.js?v=0.77';
+import { avisar, inteiro, numero, uid } from './util.js?v=0.77';
+import { cenaRecebida, imagensDoMapa, luzDoToken } from './cenario.js?v=0.77';
 
 const PEERJS = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const PREFIXO = 'fichaoculta-mesa-';
@@ -143,8 +143,8 @@ export function resumoFicha(f, d) {
 }
 // Rolagem no formato do feed (sem nada da ficha além do resultado)
 export function itemDoFeed(item, quem = '') {
-  const txt = item.valores ? `${item.valores.join(' · ')}${item.bonus ? ` ${item.bonus > 0 ? '+' : ''}${item.bonus}` : ''}` : item.formula || '';
-  return { quem: item.quem || quem, titulo: item.titulo || 'Rolagem', total: item.total, critico: !!item.critico, texto: txt, quando: Date.now() };
+  const txt = item.valores ? `${item.valores.join(' · ')}${item.bonus ? ` ${item.bonus > 0 ? '+' : ''}${item.bonus}` : ''}` : item.formula || '', fisico = (item.fisico ? ' · dado físico' : '') + (item.rerrolado ? ' · rolou de novo' : '');
+  return { quem: item.quem || quem, titulo: item.titulo || 'Rolagem', total: item.total, critico: !!item.critico, texto: txt + fisico, quando: Date.now() };
 }
 // Ordem de iniciativa pública: nomes e de quem é a vez. Os PV das ameaças só vão se o mestre ligar.
 // para: o jogador que vai receber. A linha dele leva voce: true, para o aviso de "Sua vez".

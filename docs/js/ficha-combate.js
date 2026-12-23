@@ -1,19 +1,19 @@
 // Aba COMBATE: armas, ataques e dano (normal, crítico, médio), itens amaldiçoados, PE gastos por habilidade.
 
-import { registrarMaldições, AMALDICOADOS, NOMES_AMALDICOADOS, PROTECAO_ELEMENTAL, passivoAmaldicoado } from './amaldicoados.js?v=0.74';
-import { origemAtiva, derivar, normalizar, temOpcional, usaPD, opcoesGasto } from './regras.js?v=0.74';
-import { sofrerDano, recuperar, marcarCondicao, textoTeste, media } from './combate.js?v=0.74';
-import { ATRIBUTOS, PERICIA, CLASSES, ORIGEM, PODER, ARMAS, PROTECOES, ITENS_CATALOGO, ITEM_INFO, CONDICOES, TIPOS_DANO, PODER_PARANORMAL, USAVEIS, MALDICOES_ARMA, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.74';
-import { esc, comSinal, sigilo, semAcento, inteiro, uid } from './util.js?v=0.74';
+import { registrarMaldições, AMALDICOADOS, NOMES_AMALDICOADOS, PROTECAO_ELEMENTAL, passivoAmaldicoado } from './amaldicoados.js?v=0.77';
+import { origemAtiva, derivar, normalizar, temOpcional, usaPD, opcoesGasto } from './regras.js?v=0.77';
+import { sofrerDano, recuperar, marcarCondicao, textoTeste, media } from './combate.js?v=0.77';
+import { ATRIBUTOS, PERICIA, CLASSES, ORIGEM, PODER, ARMAS, PROTECOES, ITENS_CATALOGO, ITEM_INFO, CONDICOES, TIPOS_DANO, PODER_PARANORMAL, USAVEIS, MALDICOES_ARMA, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.77';
+import { esc, comSinal, sigilo, semAcento, inteiro, uid } from './util.js?v=0.77';
 
 
-import { rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.74';
-import { botaoDiasMaldicao, botaoElementoMaldicao, botoesConjuracao, botoesUsosMaldicoes, cartoesMod, efeitoDoItem, estaEquipado } from './ficha-inventario.js?v=0.74';
-import { painelMecanica } from './ficha-mecanica.js?v=0.74';
-import { painelAcoes, painelEfeitos } from './ficha-agente.js?v=0.74';
-import { abaMacros } from './ficha-macros.js?v=0.74';
-import { DURA, cat, miniatura, campoImagem, consumirProximas, gastar, janelaEscolha, janelaGasto } from './ficha-base.js?v=0.74';
-import { acoesFicha } from './fichaUI.js?v=0.74';
+import { rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.77';
+import { botaoDiasMaldicao, botaoElementoMaldicao, botoesConjuracao, botoesUsosMaldicoes, cartoesMod, efeitoDoItem, estaEquipado } from './ficha-inventario.js?v=0.77';
+import { painelMecanica } from './ficha-mecanica.js?v=0.77';
+import { painelAcoes, painelEfeitos } from './ficha-agente.js?v=0.77';
+import { abaMacros } from './ficha-macros.js?v=0.77';
+import { DURA, cat, miniatura, campoImagem, consumirProximas, gastar, janelaEscolha, janelaGasto } from './ficha-base.js?v=0.77';
+import { acoesFicha } from './fichaUI.js?v=0.77';
 
 // ---------- Aba COMBATE ----------
 export function abaCombate(f, d, ui = {}) {
@@ -277,24 +277,24 @@ export function acoesCombate(ctx, h) {
           msgs.push(t.texto);
           if (t.destroi) destruir = true;
           if (t.condicao) marcarCondicao(ficha, t.condicao, `Item amaldiçoado: ${it.nome}`);
-          if (t.segue) { const r2 = await rolarDanoUI({ titulo: `${it.nome}: ${t.segue.rotulo === 'CURA' ? 'cura' : 'dano'}`, quem: quem(), formula: t.segue.f, rotulo: t.segue.rotulo }); if (r2 && t.segue.aplicar) await aplicar(r2, t.segue.aplicar, r2.total); else if (r2) msgs.push(`${t.segue.f} = ${r2.total}`); }
+          if (t.segue) { const r2 = await rolarDanoUI({ titulo: `${it.nome}: ${t.segue.rotulo === 'CURA' ? 'cura' : 'dano'}`, quem: quem(), formula: t.segue.f, rotulo: t.segue.rotulo, contra: /^dano/.test(t.segue.aplicar || '') }); if (r2 && t.segue.aplicar) await aplicar(r2, t.segue.aplicar, r2.total); else if (r2) msgs.push(`${t.segue.f} = ${r2.total}`); }
         }
       };
       // teste de resistência / perícia
       if (u.teste) {
         const t = u.teste, dt = t.dt + (t.porUso ? t.porUso * it.usosDia : 0), P = d.PER[t.pericia];
-        const r = await testar({ titulo: `${it.nome}: ${PERICIA[t.pericia].nome} DT ${dt}`, quem: quem(), dados: P.dados, bonus: P.bonus }, P.atrUsado, ficha, dt);
+        const r = await testar({ titulo: `${it.nome}: ${PERICIA[t.pericia].nome} DT ${dt}`, quem: quem(), pericia: P.id, dados: P.dados, bonus: P.bonus }, P.atrUsado, ficha, dt);
         if (r && r.total < dt) {
           const falha = (t.falhaPor5 && r.total <= dt - 5) ? t.falhaPor5 : t.falha;
           msgs.push(`falhou (${r.total} contra DT ${dt}): ${falha.texto}`);
           if (falha.condicao) marcarCondicao(ficha, falha.condicao, `Item amaldiçoado: ${it.nome} (falhou no teste)`);
           if (falha.destroi) destruir = true;
-          if (falha.dano) { const r2 = await rolarDanoUI({ titulo: `${it.nome}: consequência`, quem: quem(), formula: falha.dano.f, rotulo: falha.dano.tipo === 'anos' ? 'ANOS' : 'DANO' }); if (r2 && falha.dano.tipo !== 'anos') await aplicar(r2, falha.dano.tipo === 'mental' ? 'danoMental' : 'danoPV', r2.total); else if (r2) msgs.push(`${r2.total} ano(s)`); }
+          if (falha.dano) { const r2 = await rolarDanoUI({ titulo: `${it.nome}: consequência`, quem: quem(), formula: falha.dano.f, rotulo: falha.dano.tipo === 'anos' ? 'ANOS' : 'DANO', contra: true }); if (r2 && falha.dano.tipo !== 'anos') await aplicar(r2, falha.dano.tipo === 'mental' ? 'danoMental' : 'danoPV', r2.total); else if (r2) msgs.push(`${r2.total} ano(s)`); }
         } else if (r) msgs.push(`passou (${r.total} contra DT ${dt})`);
       }
       // rolagem do item
       if (u.rolar) {
-        const r = await rolarDanoUI({ titulo, quem: quem(), formula: u.rolar.f, rotulo: u.rolar.rotulo || 'EFEITO' });
+        const r = await rolarDanoUI({ titulo, quem: quem(), formula: u.rolar.f, rotulo: u.rolar.rotulo || 'EFEITO', contra: /^dano/.test(u.rolar.aplicar || '') });
         if (r) { if (u.rolar.aplicar) await aplicar(r, u.rolar.aplicar, r.total); else msgs.push(`${u.rolar.f} = ${r.total}`); }
       }
       it.usosDia = Math.min(99, it.usosDia + 1);
@@ -345,7 +345,7 @@ export function acoesCombate(ctx, h) {
         'rolar-dano': el => {
       const a = derivar(f()).ataques[Number(el.dataset.i)]; if (!a) return;
       const crit = el.dataset.crit === '1';
-      rolarDanoUI({ titulo: `${crit ? 'Dano crítico' : 'Dano'} · ${a.nome}`, quem: quem(), formula: a.formula, multiplicador: crit ? a.mult : 1, gruposCritico: a.gruposCritico, adicional: crit ? a.criticoExtra : '' });
+      rolarDanoUI({ titulo: `${crit ? 'Dano crítico' : 'Dano'} · ${a.nome}`, quem: quem(), formula: a.formula, multiplicador: crit ? a.mult : 1, gruposCritico: a.gruposCritico, adicional: crit ? a.criticoExtra : '', arma: true });
     },
         'add-arma': () => {
       const ficha = f(); const prof = derivar(ficha).prof;

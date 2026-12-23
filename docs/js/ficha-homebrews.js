@@ -1,14 +1,14 @@
 // ficha-homebrews.js — aba HOMEBREWS da ficha: o que é próprio do agente, criar, importar e resolver o que veio do C.R.I.S.
-import { ehSobrevivente, niveisTrilha, normalizar } from './regras.js?v=0.74';
-import { classeNova, faltaDizer, nivelAlcancado, habilidadeVale, textoNatureza } from './natureza.js?v=0.74';
-import { classificar, homebrewsDaFicha, responderHomebrew } from './cris-homebrew.js?v=0.74';
-import { abaHomebrew, abrirForm, botaoEnviar, colocarNaFicha, guardarNoLivro, linhasDados, livroProprio, modificacoesDosItens, TIPOS_FICHA } from './homebrew.js?v=0.74';
-import { botoesMecanica } from './ficha-mecanica.js?v=0.74';
-import { textoMecanica } from './mecanica.js?v=0.74';
-import { NEX } from './catalogo.js?v=0.74';
-import { enviarHomebrew } from './mesa.js?v=0.74';
-import { fecharModal } from './rolagem.js?v=0.74';
-import { esc } from './util.js?v=0.74';
+import { ehSobrevivente, niveisTrilha, normalizar } from './regras.js?v=0.77';
+import { classeNova, faltaDizer, nivelAlcancado, habilidadeVale, textoNatureza } from './natureza.js?v=0.77';
+import { classificar, homebrewsDaFicha, responderHomebrew } from './cris-homebrew.js?v=0.77';
+import { abaHomebrew, abrirForm, botaoEnviar, colocarNaFicha, guardarNoLivro, linhasDados, livroProprio, modificacoesDosItens, TIPOS_FICHA } from './homebrew.js?v=0.77';
+import { botoesMecanica } from './ficha-mecanica.js?v=0.77';
+import { textoMecanica } from './mecanica.js?v=0.77';
+import { NEX } from './catalogo.js?v=0.77';
+import { enviarHomebrew } from './mesa.js?v=0.77';
+import { fecharModal } from './rolagem.js?v=0.77';
+import { esc } from './util.js?v=0.77';
 
 export const rotuloNivel = (f, nivel) => (ehSobrevivente(f) ? `Estágio ${nivel}` : `NEX ${NEX[nivel - 1]}%`);
 const ref = r => `data-lista="${r.lista}" data-uid="${esc(r.uid)}"`;

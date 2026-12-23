@@ -1,11 +1,11 @@
 // Aliados, drones e veículos (parte de baixo do Inventário), remédios modificados e os usos de perícia dos Arquivos Secretos.
-import { ALIADO, ALIADOS, AVARIAS, DRONES, FORA_UTILITARIO, MOD_ITEM, NOME_DRONE, PERICIA, PERICIAS, POTENCIAS, REGALIAS, REMEDIOS, USOS_PERICIA, VEICULOS, tipoItemMod, ITENS_CATALOGO } from './catalogo.js?v=0.74';
-import { aliadosDaFicha, categoriaEquipamento, dadosDoTeste, derivar, limiteDeAliados, normalizar, numerosDrone, temOpcional, vagasDroneTrilha } from './regras.js?v=0.74';
-import { marcarCondicao, recuperar, sofrerDano } from './combate.js?v=0.74';
-import { registrarMaldições } from './amaldicoados.js?v=0.74';
-import { DURA, botoesDados, cat, consumirProximas, fonteTag, gastar, janelaEscolha, janelaMultipla } from './ficha-base.js?v=0.74';
-import { fecharModal, rolarDanoUI, rolarTesteUI } from './rolagem.js?v=0.74';
-import { esc, inteiro, uid } from './util.js?v=0.74';
+import { ALIADO, ALIADOS, AVARIAS, DRONES, FORA_UTILITARIO, MOD_ITEM, NOME_DRONE, PERICIA, PERICIAS, POTENCIAS, REGALIAS, REMEDIOS, USOS_PERICIA, VEICULOS, tipoItemMod, ITENS_CATALOGO } from './catalogo.js?v=0.77';
+import { aliadosDaFicha, categoriaEquipamento, dadosDoTeste, derivar, limiteDeAliados, normalizar, numerosDrone, temOpcional, vagasDroneTrilha } from './regras.js?v=0.77';
+import { marcarCondicao, recuperar, sofrerDano } from './combate.js?v=0.77';
+import { registrarMaldições } from './amaldicoados.js?v=0.77';
+import { DURA, botoesDados, cat, consumirProximas, fonteTag, gastar, janelaEscolha, janelaMultipla } from './ficha-base.js?v=0.77';
+import { fecharModal, rolarDanoUI, rolarTesteUI } from './rolagem.js?v=0.77';
+import { esc, inteiro, uid } from './util.js?v=0.77';
 
 const linkLivro = (fonte, pagina) => `<a href="#/acervo/${fonte === 'LR' ? 'base' : fonte.toLowerCase()}/${pagina}">${fonte} p. ${fonte === 'LR' ? pagina - 10 : pagina}</a>`;
 const metros = n => String(n).replace('.', ',') + ' m';
@@ -129,7 +129,7 @@ export function acoesAliados(ctx, h) {
     const total = Math.max(0, bruto - numerosVeiculo(v).rd), massivo = total >= v.pvMax / 2;
     v.pv = Math.max(0, v.pv - total); salvar();
     if (!massivo) return ctx.avisar(`${v.nome}: −${total} PV.`);
-    const r = await rolarDanoUI({ titulo: `${v.nome}: dano massivo`, quem: quem(), formula: '1d8', rotulo: 'AVARIA', usarMedia: false });
+    const r = await rolarDanoUI({ titulo: `${v.nome}: dano massivo`, quem: quem(), formula: '1d8', rotulo: 'AVARIA', usarMedia: false, contra: true });
     if (!r) return;
     v.avarias.push(r.total - 1); if (v.avarias.length > 12) v.avarias.shift();
     salvar(); ctx.avisar(`${v.nome}: −${total} PV. ${AVARIAS[r.total - 1].join(': ')}`, true);
@@ -163,7 +163,7 @@ export function acoesAliados(ctx, h) {
       if (u.nome === 'Ainda é Útil') { ficha.condicoes = ficha.condicoes.filter(c => c !== 'morrendo'); ficha.recursos.morrendo = 0; msgs.push('estabilizado'); }
       salvar();
       if (u.teste) await rolarTesteUI({ titulo, quem: quem(), dados: { qtd: u.teste[0], pior: false }, bonus: u.teste[1] });
-      const formula = u.dorDoAmor ? '1d8+1' : u.rolar, r = formula && await rolarDanoUI({ titulo, quem: quem(), formula, rotulo: u.dorDoAmor ? 'DANO' : u.rotulo });
+      const formula = u.dorDoAmor ? '1d8+1' : u.rolar, r = formula && await rolarDanoUI({ titulo, quem: quem(), formula, rotulo: u.dorDoAmor ? 'DANO' : u.rotulo, contra: !!u.dorDoAmor });
       if (r && u.dorDoAmor) { sofrerDano(ficha, derivar(ficha), r.total, { ignorarTemp: true }); ficha.recursos.peTemp += 10; msgs.push(`−${r.total} PV, +10 PE temporários`); }
       else if (r && u.rotulo === 'CURA' && confirm(`Recuperar ${r.total} PV em você? Cancele se foi em outra pessoa.`)) { recuperar(ficha, derivar(ficha), 'pv', r.total); msgs.push(`+${r.total} PV`); }
       else if (r) msgs.push(`${formula} = ${r.total}`);
@@ -200,18 +200,19 @@ export function acoesAliados(ctx, h) {
           if (mim && c === 'cura') recuperar(ficha, derivar(ficha), 'pv', r.total); else if (mim) ficha.recursos.pvTemp += r.total;
           msgs.push(`+${r.total} ${nome}`);
         }
+        salvar();
         const fisico = feitos.find(x => x.fisico);
         if (fisico && mim) { ativar(ficha, 'Aplicador de Adrenalina', 'cena', 'No fim da cena, você fica fatigado por uma cena.', { ...fisico.ef, pericia: Object.fromEntries(PERICIAS.filter(p => ['for', 'agi', 'vig'].includes(p.atr)).map(p => [p.id, fisico.fisico + (mais === 'bonus' ? 5 : 0)])) }); msgs.push('+3 m e bônus em For, Agi e Vig até o fim da cena'); }
         for (const m of mim ? item.maldicoes || [] : []) {
           const espiral = m.endsWith('Esforço Espiral');
           if (!espiral && !m.endsWith('Aceleração Espiral')) continue;
           const d = derivar(ficha), k = d.pd ? 'pd' : 'pe';
-          if (espiral) { const r = await rolarDanoUI({ titulo: 'Esforço Espiral', quem: quem(), formula: '1d8+1', rotulo: 'CURA' }); if (r) { recuperar(ficha, d, k, r.total); msgs.push(`+${r.total} ${k.toUpperCase()}`); } }
+          if (espiral) { const r = await rolarDanoUI({ titulo: 'Esforço Espiral', quem: quem(), formula: '1d8+1', rotulo: 'CURA' }); if (r) { recuperar(ficha, derivar(ficha), k, r.total); msgs.push(`+${r.total} ${k.toUpperCase()}`); } }
           else if (confirm(`Aceleração Espiral: gastar 3 ${k.toUpperCase()} por uma ação padrão a mais nesta cena?`)) { if (semPE(ficha, d, 3, 'Aceleração Espiral')) msgs.push(`${k.toUpperCase()} insuficiente para a ação a mais`); else { ativar(ficha, 'Aceleração Espiral', 'cena', 'Uma ação padrão a mais (não serve para conjurar ritual). Desative ao usar.'); msgs.push('ação padrão a mais'); } }
-          const P = derivar(ficha).PER.fortitude, t = await testar({ titulo: `${espiral ? 'Esforço' : 'Aceleração'} Espiral: Fortitude DT 20`, quem: quem(), dados: P.dados, bonus: P.bonus }, P.atrUsado, ficha, 20);
+          const P = derivar(ficha).PER.fortitude, t = await testar({ titulo: `${espiral ? 'Esforço' : 'Aceleração'} Espiral: Fortitude DT 20`, quem: quem(), pericia: P.id, dados: P.dados, bonus: P.bonus }, P.atrUsado, ficha, 20);
           if (t.total >= 20) continue;
           if (espiral) { marcarCondicao(ficha, 'frustrado', 'Esforço Espiral'); msgs.push('falhou: envelhece 1 ano e fica frustrado até o fim da cena'); }
-          else { const r = await rolarDanoUI({ titulo: 'Aceleração Espiral: um órgão envelhece', quem: quem(), formula: '2d8', rotulo: 'DANO' }); if (r) { sofrerDano(ficha, derivar(ficha), r.total, { ignorarTemp: true }); msgs.push(`falhou: −${r.total} PV`); } }
+          else { const r = await rolarDanoUI({ titulo: 'Aceleração Espiral: um órgão envelhece', quem: quem(), formula: '2d8', rotulo: 'DANO', contra: true }); if (r) { sofrerDano(ficha, derivar(ficha), r.total, { ignorarTemp: true }); msgs.push(`falhou: −${r.total} PV`); } }
         }
         gravar(ctx, ficha);
         ctx.avisar(`${item.nome} usado${mim ? '' : ' em outra pessoa'}${msgs.length ? ': ' + msgs.join(' · ') : ''}.`);
@@ -240,7 +241,7 @@ export function acoesAliados(ctx, h) {
     'veiculo-manobra': async el => {
       const v = veic(el); if (!v) return;
       const P = derivar(f()).PER.pilotagem, n = numerosVeiculo(v);
-      const r = await testar({ titulo: `${v.nome}: manobra`, quem: quem(), dados: dadosDoTeste(P.valorAtr, P.ajuste - n.pneus), bonus: P.bonus + (tem(v, 'velocidade') ? 5 : 0) }, P.atrUsado);
+      const r = await testar({ titulo: `${v.nome}: manobra`, quem: quem(), pericia: P.id, decide: true, dados: dadosDoTeste(P.valorAtr, P.ajuste - n.pneus), bonus: P.bonus + (tem(v, 'velocidade') ? 5 : 0) }, P.atrUsado);
       consumirProximas(ctx); v.manobra = manobraPor(r.total, tem(v, 'inducao')); salvar();
       ctx.avisar(v.manobra ? `${v.nome}: ${metros(numerosVeiculo(v).desl)} por rodada até o fim da cena.` : 'Abaixo de DT 5: o veículo não ganha deslocamento de manobra.', !v.manobra);
     },
@@ -253,7 +254,7 @@ export function acoesAliados(ctx, h) {
     },
     'veiculo-parada': async el => {
       const v = veic(el); if (!v?.dados) return;
-      const furado = v.avarias.includes(6) ? 1 : 0, rola = v.dados - furado, r = rola ? await rolarDanoUI({ titulo: `${v.nome}: combustível`, quem: quem(), formula: `${rola}d6`, rotulo: 'COMBUSTÍVEL', usarMedia: false }) : { grupos: [] }; if (!r) return;
+      const furado = v.avarias.includes(6) ? 1 : 0, rola = v.dados - furado, r = rola ? await rolarDanoUI({ titulo: `${v.nome}: combustível`, quem: quem(), formula: `${rola}d6`, rotulo: 'COMBUSTÍVEL', usarMedia: false, cadaDado: true }) : { grupos: [] }; if (!r) return;
       const perde = furado + r.grupos.flatMap(g => g.valores).filter(x => x === 1).length;
       v.dados -= perde; salvar(); ctx.avisar(v.dados ? `Combustível: −${perde} dado(s), restam ${v.dados}d6.` : 'Acabou o combustível.', !v.dados);
     },
@@ -270,7 +271,7 @@ export function acoesAliados(ctx, h) {
       if (P.bloqueada) return ctx.avisar('Reparar exige treino na Profissão ligada a consertos.', true);
       if (ficha.interludio.acoes.length >= 2) return ctx.avisar('Sem ações de interlúdio disponíveis (aba Notas).', true);
       ficha.interludio.acoes.push('manutencao'); salvar();
-      const { total } = await testar({ titulo: `Reparar ${v.nome}`, quem: quem(), dados: P.dados, bonus: P.bonus }, P.atrUsado);
+      const { total } = await testar({ titulo: `Reparar ${v.nome}`, quem: quem(), pericia: P.id, decide: true, dados: P.dados, bonus: P.bonus }, P.atrUsado);
       const [pv, tira] = total >= 30 ? [v.pvMax, 99] : total >= 25 ? [v.pvMax / 2, 99] : total >= 20 ? [v.pvMax / 2, 3] : total >= 15 ? [v.pvMax / 2, 1] : total >= 10 ? [20, 0] : [0, 0];
       v.pv = Math.min(v.pvMax, v.pv + Math.floor(pv));
       const sobra = v.avarias.length > tira && tira > 0; if (!sobra && tira) v.avarias = [];
@@ -284,8 +285,8 @@ export function acoesAliados(ctx, h) {
       if (semPE(ficha, d, u.custo, u.nome)) return ctx.avisar(`${d.pd ? 'PD' : 'PE'} insuficiente.`, true);
       if (u.cena) ficha.usosCena[`uso:${u.id}`] = 1;
       salvar();
-      if (u.id === 'rastrear') await rolarDanoUI({ titulo: `${u.nome}: ações completas`, quem: quem(), formula: '1d4+1', rotulo: 'AÇÕES' });
-      const { total } = await testar({ titulo: `${u.nome} · DT ${dt}`, quem: quem(), dados: P.dados, bonus: P.bonus }, P.atrUsado, ficha, dt);
+      if (u.id === 'rastrear') await rolarDanoUI({ titulo: `${u.nome}: ações completas`, quem: quem(), formula: '1d4+1', rotulo: 'AÇÕES', contra: true });
+      const { total } = await testar({ titulo: `${u.nome} · DT ${dt}`, quem: quem(), pericia: P.id, dados: P.dados, bonus: P.bonus }, P.atrUsado, ficha, dt);
       consumirProximas(ctx);
       if (total < dt) return ctx.avisar(`${u.nome}: falhou (${total} contra DT ${dt}).`, true);
       const cincos = Math.floor((total - dt) / 5);
