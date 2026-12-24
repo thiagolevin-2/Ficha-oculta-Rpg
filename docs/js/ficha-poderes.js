@@ -1,18 +1,18 @@
 // Abas HABILIDADES e PODERES: classe, trilha, origem, Versatilidade, afinidade, Transcender e poderes paranormais.
 
-import { classeDaFicha, daClasse, habilidadeVale, herdaBase, ocupaVaga, textoNatureza } from './natureza.js?v=0.77';
-import { botoesMecanica } from './ficha-mecanica.js?v=0.77';
-import { colocarNaFicha, noLivro, opcoesDoLivro } from './homebrew.js?v=0.77';
-import { viaPoder, circuloDeAprender, origemAtiva, aumentoPermitido, derivar, normalizar, poderesParaFicha, cumpreRequisito, ehSobrevivente, temOpcional, poderesDeOutrasClasses } from './regras.js?v=0.77';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, CLASSES, ORIGEM, TRILHAS, TRILHA, PODER, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, FORA_DO_TRANSCENDER, ORIGENS, TREINAMENTO_ESPECIAL, TREINO_ESCOLHA, ITEM_INFO, MODIFICACAO, PERGUNTAS_TRANSCENDER, limiteTranscenderItens } from './catalogo.js?v=0.77';
-import { esc, sigilo, semAcento, uid } from './util.js?v=0.77';
-import { AMALDICOADOS } from './amaldicoados.js?v=0.77';
-import { modsDe } from './modificacao.js?v=0.77';
-import { estado } from './ficha-base.js?v=0.77';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.77';
-import { ELEM, campoImagem, ELEMENTOS_OPCOES, alfa, botaoUsar, botoesDados, fonteTag, hab, janelaEscolha, janelaMultipla, textoCompleto } from './ficha-base.js?v=0.77';
-import { temAfinidadeRitual } from './ficha-rituais.js?v=0.77';
-import { acoesFicha } from './fichaUI.js?v=0.77';
+import { classeDaFicha, daClasse, habilidadeVale, herdaBase, ocupaVaga, textoNatureza } from './natureza.js?v=0.78';
+import { botoesMecanica } from './ficha-mecanica.js?v=0.78';
+import { colocarNaFicha, noLivro, opcoesDoLivro } from './homebrew.js?v=0.78';
+import { viaPoder, circuloDeAprender, origemAtiva, aumentoPermitido, derivar, normalizar, poderesParaFicha, cumpreRequisito, ehSobrevivente, temOpcional, poderesDeOutrasClasses } from './regras.js?v=0.78';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, CLASSES, ORIGEM, TRILHAS, TRILHA, PODER, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, FORA_DO_TRANSCENDER, ORIGENS, TREINAMENTO_ESPECIAL, TREINO_ESCOLHA, ITEM_INFO, MODIFICACAO, PERGUNTAS_TRANSCENDER, limiteTranscenderItens } from './catalogo.js?v=0.78';
+import { esc, sigilo, semAcento, uid } from './util.js?v=0.78';
+import { AMALDICOADOS } from './amaldicoados.js?v=0.78';
+import { modsDe } from './modificacao.js?v=0.78';
+import { estado } from './ficha-base.js?v=0.78';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.78';
+import { ELEM, campoImagem, ELEMENTOS_OPCOES, alfa, botaoUsar, botoesDados, fonteTag, hab, janelaEscolha, janelaMultipla, textoCompleto } from './ficha-base.js?v=0.78';
+import { temAfinidadeRitual } from './ficha-rituais.js?v=0.78';
+import { acoesFicha } from './fichaUI.js?v=0.78';
 
 // ---------- Versatilidade (NEX 50%): quadro com o que foi escolhido ----------
 export function versatilidadeEscolhida(f, d) {

@@ -1,19 +1,19 @@
 // Aba AGENTE: sinais vitais, Status operacional (condições e efeitos), defesa, pendências e níveis. Ações gerais da ficha.
 
-import { textoMecanica } from './mecanica.js?v=0.77';
-import { registrarMaldições } from './amaldicoados.js?v=0.77';
-import { abrirOrigem, pentagramaAtributos } from './criador.js?v=0.77';
-import { ESTADOS_FOTO, faixaEtaria, temPeso, origemAtiva, aumentoPermitido, tetoEtario, derivar, normalizar, ehSobrevivente, temOpcional, nexSeparado, opcoesGasto, periciaComAtributo } from './regras.js?v=0.77';
-import { sofrerDano, recuperar, resolverCondicoesDoTurno, marcarCondicao, perderFoco, iniciarTurno, encerrarTurno, fimDeCena, lembreteSustentados, textoTeste } from './combate.js?v=0.77';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, ORIGEM, PODER, ITENS_CATALOGO, CONDICOES, PATENTES, FERIMENTOS, EXPOSICOES, PODER_PARANORMAL, USAVEIS, CRIACAO_ATRIBUTOS, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.77';
-import { esc, inteiro, uid, reduzirImagem, escolherArquivo, baixarArquivo, abertos, botaoAbrir, recolhida } from './util.js?v=0.77';
-import { estado } from './ficha-base.js?v=0.77';
-import { rolarTesteUI, rolarDanoUI, rolarSolto, qualDado, ensaiar, abrirModal, fecharModal } from './rolagem.js?v=0.77';
-import { DURA, campoImagem, HABILIDADES_MANUAIS, ICONE_D20, botaoUsar, consumirProximas, descreverEf, gastar, janelaEscolha, janelaGasto, janelaMultipla } from './ficha-base.js?v=0.77';
-import { acoesFicha, imprimirFicha } from './fichaUI.js?v=0.77';
-import { janelaDano } from './ficha-combate.js?v=0.77';
-import { registrosTranscender } from './ficha-poderes.js?v=0.77';
-import { usosPericia } from './ficha-aliados.js?v=0.77';
+import { textoMecanica } from './mecanica.js?v=0.78';
+import { registrarMaldições } from './amaldicoados.js?v=0.78';
+import { abrirOrigem, pentagramaAtributos } from './criador.js?v=0.78';
+import { ESTADOS_FOTO, faixaEtaria, temPeso, origemAtiva, aumentoPermitido, tetoEtario, derivar, normalizar, ehSobrevivente, temOpcional, nexSeparado, opcoesGasto, periciaComAtributo } from './regras.js?v=0.78';
+import { sofrerDano, recuperar, resolverCondicoesDoTurno, marcarCondicao, perderFoco, iniciarTurno, encerrarTurno, fimDeCena, lembreteSustentados, textoTeste } from './combate.js?v=0.78';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, ORIGEM, PODER, ITENS_CATALOGO, CONDICOES, PATENTES, FERIMENTOS, EXPOSICOES, PODER_PARANORMAL, USAVEIS, CRIACAO_ATRIBUTOS, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.78';
+import { esc, inteiro, uid, reduzirImagem, escolherArquivo, baixarArquivo, abertos, botaoAbrir, recolhida } from './util.js?v=0.78';
+import { estado } from './ficha-base.js?v=0.78';
+import { rolarTesteUI, rolarDanoUI, rolarSolto, qualDado, ensaiar, abrirModal, fecharModal } from './rolagem.js?v=0.78';
+import { DURA, campoImagem, HABILIDADES_MANUAIS, ICONE_D20, botaoUsar, consumirProximas, descreverEf, gastar, janelaEscolha, janelaGasto, janelaMultipla } from './ficha-base.js?v=0.78';
+import { acoesFicha, imprimirFicha } from './fichaUI.js?v=0.78';
+import { janelaDano } from './ficha-combate.js?v=0.78';
+import { registrosTranscender } from './ficha-poderes.js?v=0.78';
+import { usosPericia } from './ficha-aliados.js?v=0.78';
 
 // ---------- Aba AGENTE ----------
 export function recurso(sigla, nome, cor, atual, max, campo, extra = '') {
@@ -57,7 +57,7 @@ export function abaAgente(f, d) {
     <div class="numeros-chave" style="margin-top:12px">
       <div class="chave"><b>${d.defesa}</b><span>Defesa</span></div>
       <div class="chave"><b>${d.desl}m <small>/ ${Math.floor(d.desl / 1.5)}q</small></b><span title="1 quadrado = 1,5 m">Desloc.</span></div>
-      <div class="chave"><b>${d.limitePE}</b><span>Limite ${d.pd ? 'PD' : 'PE'}/turno</span></div>
+      <div class="chave"><b>${d.limiteAcao}</b><span>Limite ${d.pd ? 'PD' : 'PE'}/turno</span></div>
       <div class="chave"><b>${d.rd || 0}</b><span>RD</span></div>
       ${d.bloqueio != null ? `<div class="chave"><b>${d.bloqueio}</b><span>Bloqueio (RD)</span></div>` : ''}
       ${d.esquiva != null ? `<div class="chave"><b>${d.esquivaTotal}</b><span>Esquiva</span></div>` : ''}
@@ -105,6 +105,7 @@ export function usaveisDaFicha(f, d) {
   for (const h of d.habilidades) nomes.add(h.nome);
   for (const h of d.trilhaHabs) if (h.liberada) nomes.add(h.nome);
   if (ORIGEM[f.origem] && origemAtiva(f)) nomes.add(ORIGEM[f.origem].poder);
+  if (f.poderes.some(p => p.id === 'flashback') && ORIGEM[f.escolhas.flashback]) nomes.add(ORIGEM[f.escolhas.flashback].poder);
   for (const p of f.poderes) if (PODER[p.id]) nomes.add(PODER[p.id].nome);
   for (const p of f.paranormais) nomes.add(PODER_PARANORMAL[p.id].nome);
   return [...nomes].filter(n => USAVEIS[n] && !HABILIDADES_MANUAIS.has(n) && botaoUsar(n, d));

@@ -1,8 +1,8 @@
 // natureza.js — o que cada homebrew É para as regras (poder de classe, habilidade de trilha, classe nova…): opções, contas e avisos.
-import { CLASSES, NEX, PERICIAS, TRILHA, TRILHAS } from './catalogo.js?v=0.77';
-import { cumpreRequisito, ehSobrevivente, nivelEquivalente, nivelProgressao, temOpcional, trilhaDaFicha, trilhaLiberada } from './regras.js?v=0.77';
-import { cabeMod } from './modificacao.js?v=0.77';
-import { comMecanica, doLivroHb } from './mecanica.js?v=0.77';
+import { CLASSES, NEX, PERICIAS, TRILHA, TRILHAS } from './catalogo.js?v=0.78';
+import { cumpreRequisito, ehSobrevivente, nivelEquivalente, nivelProgressao, temOpcional, trilhaDaFicha, trilhaLiberada } from './regras.js?v=0.78';
+import { cabeMod } from './modificacao.js?v=0.78';
+import { comMecanica, doLivroHb } from './mecanica.js?v=0.78';
 
 const txt = (v, m) => (typeof v === 'string' ? v : '').slice(0, m), int = (v, min, max, p) => { const n = Math.round(Number(v)); return Number.isFinite(n) && v !== '' && v != null ? Math.min(max, Math.max(min, n)) : p; };
 const um = (ops, v) => (ops.some(([k]) => k === String(v ?? '')) ? String(v ?? '') : ''), nomeDe = (ops, v) => ops.find(([k]) => k === String(v ?? ''))?.[1] || '';

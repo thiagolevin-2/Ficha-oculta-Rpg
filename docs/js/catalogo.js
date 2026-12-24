@@ -646,6 +646,11 @@ export const ORIGENS = [
   O('profetizado', 'Profetizado', ['vontade', '*'], 'Luta ou Fuga', 'Sabe como vai morrer. +2 em Vontade; quando um sinal da premonição aparece, ganha +2 PE temporários na cena.', 'SaH', { pericia: { vontade: 2 } }),
   O('psicologo', 'Psicólogo', ['intuicao', 'profissao'], 'Terapia', 'Usa Profissão (psicólogo) como Diplomacia; 2 PE para trocar uma resistência falha contra dano mental (sua ou de aliado).', 'SaH'),
   O('reporter', 'Repórter Investigativo', ['atualidades', 'investigacao'], 'Encontrar a Verdade', 'Usa Investigação para persuadir; 2 PE para +5 em Investigação.', 'SaH'),
+  // ----- Marca-páginas do quadrinho O Segredo na Floresta -----
+  O('duble', 'Dublê', ['pilotagem', 'reflexos'], 'Destemido', '+5 no teste de perícia em que falhar causa, na hora, dano ou uma condição negativa.', 'HQ'),
+  O('gauderio-abutre', 'Gaudério Abutre', ['luta', 'pilotagem'], 'Fraternidade Gaudéria', 'Uma vez por rodada, gaste 1 PE para trocar de lugar com um aliado adjacente e virar o alvo do ataque ou efeito. No seu próximo turno, +2 para atacar o agressor.', 'HQ'),
+  O('ginasta', 'Ginasta', ['acrobacia', 'reflexos'], 'Mobilidade Acrobática', '+2 na Defesa e +3 m de deslocamento.', 'HQ', { defesa: 2, desl: 3 }),
+  O('revoltado', 'Revoltado', ['furtividade', 'vontade'], 'Antes Só…', 'Sem nenhum aliado em alcance curto: +1 na Defesa, em testes de perícia e no limite de PE por turno.', 'HQ'),
 ];
 // Origens que permitem GASTAR PE numa rolagem para ganhar bônus (aparece na janela "Gastar PE" ao rolar).
 // atr: perícias baseadas nesses atributos; pericias: só essas; exceto: menos essas.
@@ -662,6 +667,7 @@ const GASTOS_ORIGEM = {
   reporter: { custo: 2, bonus: 5, pericias: ['investigacao'] },
   mateiro: { custo: 2, pericias: ['sobrevivencia'], rerrolar: true, nota: 'rola de novo e fica com o melhor' },
   'seguranca-ex-panacea': { custo: 2, bonus: 5, pericias: ['luta'], nota: 'teste de manobra de combate' },
+  duble: { custo: 0, bonus: 5, nota: 'se falhar causar dano ou uma condição negativa' },
 };
 for (const [id, g] of Object.entries(GASTOS_ORIGEM)) { const o = ORIGENS.find(x => x.id === id); if (o) o.gasto = g; }
 // efeitos automáticos extras de origens
@@ -1496,9 +1502,9 @@ export const PODER_PARANORMAL = Object.fromEntries(PODERES_PARANORMAIS.map(p => 
 
 // ---------- Habilidades USÁVEIS (botão "Usar") ----------
 // Chave = nome da habilidade/poder/origem. custo: PE (ou PD); 'aliados' = 1 por aliado; 'pv' = paga com PV.
-// dura: 'instante' (só gasta), 'rodada', 'cena' (vira efeito ativo até o jogador desligar ou "Fim da cena"), 'proxima' (vale na próxima rolagem).
+// dura: 'instante' (só gasta), 'rodada', 'turno' (vale no próximo turno), 'cena' (vira efeito ativo até o jogador desligar ou "Fim da cena"), 'proxima' (vale na próxima rolagem).
 // ef: bônus enquanto ativo — defesa, resistencia, rd, rdMental, desl, todasPericias, dadosTodas, pericia:{id:n}, dadosPericia:{id:n},
-//     ataque, ataqueDados, dano, margemTodas, dtRitual. Valores 'int'/'pre'/'vig'/'agi'/'for' = o atributo.
+//     ataque, ataqueDados, dano, margemTodas, dtRitual, limiteAcao (PE por turno, sem mudar DTs). Valores 'int'/'pre'/'vig'/'agi'/'for' = o atributo.
 // ganhaPeTemp: PE temporários ganhos. rolar: fórmula rolada ao usar. nivelMin: só a partir desse nível da trilha/NEX.
 export const USAVEIS = {
   'Soluções Improvisadas': { custo: 2, dura: 'instante', nota: 'use o botão Rolar de novo, no resultado do teste (ele já cobra os PE)' },
@@ -1578,6 +1584,8 @@ export const USAVEIS = {
   'Conhecimento Oculto': { custo: 0, dura: 'cena', ef: { todasPericias: 2 }, nota: 'contra a criatura identificada (vale a missão toda)' },
   'Luta ou Fuga': { custo: 0, dura: 'cena', ganhaPeTemp: 2, nota: 'quando surge um sinal da premonição' },
   'Acalentar': { custo: 0, dura: 'proxima', ef: { pericia: { religiao: 5 } }, nota: 'para acalmar' },
+  'Fraternidade Gaudéria': { custo: 1, dura: 'turno', ef: { ataque: 2 }, nota: 'reação, uma vez por rodada: troque de lugar com o aliado adjacente; o +2 é só contra o agressor' },
+  'Antes Só…': { custo: 0, dura: 'cena', ef: { defesa: 1, todasPericias: 1, ataque: 1, limiteAcao: 1 }, nota: 'enquanto não houver aliado em alcance curto' }, // ataque: também é teste de perícia (LR p. 82), e todasPericias não entra nele
   // Poderes paranormais
   'Campo Protetor': { custo: 1, dura: 'rodada', ef: { defesa: 5 } },
   'Manipular Entropia': { custo: 2, dura: 'instante' },

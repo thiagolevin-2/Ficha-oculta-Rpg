@@ -1,11 +1,11 @@
 // Aliados, drones e veículos (parte de baixo do Inventário), remédios modificados e os usos de perícia dos Arquivos Secretos.
-import { ALIADO, ALIADOS, AVARIAS, DRONES, FORA_UTILITARIO, MOD_ITEM, NOME_DRONE, PERICIA, PERICIAS, POTENCIAS, REGALIAS, REMEDIOS, USOS_PERICIA, VEICULOS, tipoItemMod, ITENS_CATALOGO } from './catalogo.js?v=0.77';
-import { aliadosDaFicha, categoriaEquipamento, dadosDoTeste, derivar, limiteDeAliados, normalizar, numerosDrone, temOpcional, vagasDroneTrilha } from './regras.js?v=0.77';
-import { marcarCondicao, recuperar, sofrerDano } from './combate.js?v=0.77';
-import { registrarMaldições } from './amaldicoados.js?v=0.77';
-import { DURA, botoesDados, cat, consumirProximas, fonteTag, gastar, janelaEscolha, janelaMultipla } from './ficha-base.js?v=0.77';
-import { fecharModal, rolarDanoUI, rolarTesteUI } from './rolagem.js?v=0.77';
-import { esc, inteiro, uid } from './util.js?v=0.77';
+import { ALIADO, ALIADOS, AVARIAS, DRONES, FORA_UTILITARIO, MOD_ITEM, NOME_DRONE, PERICIA, PERICIAS, POTENCIAS, REGALIAS, REMEDIOS, USOS_PERICIA, VEICULOS, tipoItemMod, ITENS_CATALOGO } from './catalogo.js?v=0.78';
+import { aliadosDaFicha, categoriaEquipamento, dadosDoTeste, derivar, limiteDeAliados, normalizar, numerosDrone, temOpcional, vagasDroneTrilha } from './regras.js?v=0.78';
+import { marcarCondicao, recuperar, sofrerDano } from './combate.js?v=0.78';
+import { registrarMaldições } from './amaldicoados.js?v=0.78';
+import { DURA, botoesDados, cat, consumirProximas, fonteTag, gastar, janelaEscolha, janelaMultipla } from './ficha-base.js?v=0.78';
+import { fecharModal, rolarDanoUI, rolarTesteUI } from './rolagem.js?v=0.78';
+import { esc, inteiro, uid } from './util.js?v=0.78';
 
 const linkLivro = (fonte, pagina) => `<a href="#/acervo/${fonte === 'LR' ? 'base' : fonte.toLowerCase()}/${pagina}">${fonte} p. ${fonte === 'LR' ? pagina - 10 : pagina}</a>`;
 const metros = n => String(n).replace('.', ',') + ' m';

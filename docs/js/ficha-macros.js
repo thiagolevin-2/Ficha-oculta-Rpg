@@ -1,17 +1,17 @@
 // Abas MACROS e ROLAGENS: macros de ataque/teste/dano e a bandeja de dados.
 
-import { dadosDoTeste, derivar, normalizar, LIMITE_DANOS_EXTRAS_MACRO } from './regras.js?v=0.77';
-import { rolar, analisar, separar } from './combate.js?v=0.77';
-import { ATRIBUTOS, RITUAIS, PERICIAS, PERICIA, TIPOS_DANO } from './catalogo.js?v=0.77';
-import { esc, comSinal, inteiro, semAcento, uid } from './util.js?v=0.77';
-import { estado } from './ficha-base.js?v=0.77';
-import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.77';
-import { opcoesAtributos } from './ficha-agente.js?v=0.77';
-import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.77';
-import { NOME_FORMA, faltasDaForma, formaLiberada, formaRitual, versoesDoRitual } from './ficha-rituais.js?v=0.77';
-import { acoesFicha, mandarAoPapel } from './fichaUI.js?v=0.77';
-import { htmlEstiloDados } from './dados3d.js?v=0.77';
-import { comBonusRitual, formulaDaForma, gastar } from './ficha-base.js?v=0.77';
+import { dadosDoTeste, derivar, normalizar, LIMITE_DANOS_EXTRAS_MACRO } from './regras.js?v=0.78';
+import { rolar, analisar, separar } from './combate.js?v=0.78';
+import { ATRIBUTOS, RITUAIS, PERICIAS, PERICIA, TIPOS_DANO } from './catalogo.js?v=0.78';
+import { esc, comSinal, inteiro, semAcento, uid } from './util.js?v=0.78';
+import { estado } from './ficha-base.js?v=0.78';
+import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.78';
+import { opcoesAtributos } from './ficha-agente.js?v=0.78';
+import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.78';
+import { NOME_FORMA, faltasDaForma, formaLiberada, formaRitual, versoesDoRitual } from './ficha-rituais.js?v=0.78';
+import { acoesFicha, mandarAoPapel } from './fichaUI.js?v=0.78';
+import { htmlEstiloDados } from './dados3d.js?v=0.78';
+import { comBonusRitual, formulaDaForma, gastar } from './ficha-base.js?v=0.78';
 
 // Rolagens personalizadas: todos os dados (d2 = moeda, d100 = percentual), fórmulas livres, teste do Ordem e rolagens salvas na ficha.
 export const DADOS_LIVRES = [[2, 'Moeda'], [4, 'd4'], [6, 'd6'], [8, 'd8'], [10, 'd10'], [12, 'd12'], [20, 'd20'], [100, 'd100']];

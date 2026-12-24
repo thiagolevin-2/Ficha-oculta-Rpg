@@ -1,10 +1,10 @@
 // ficha-mecanica.js — efeito mecânico: o editor (aba do homebrew e janela na ficha) e o botão Usar.
-import { derivar, normalizar } from './regras.js?v=0.77';
-import { marcarCondicao, recuperar, sofrerDano } from './combate.js?v=0.77';
-import { ACAO, ALCANCE, ALVOS, CONTADOS, CUSTOS, DT_COM, EM, ESCALA, FAZ, FORMAS, LISTAS, PASSA, QUANDO, RESISTE, SOZINHOS, aoUsar, daLista, fatorDe, USOS, efeitoValido, fontes, naForma, normalizarMecanica, temUso, textoEfeito, textoMecanica, textoResiste, textoUsos, zerarUsos } from './mecanica.js?v=0.77';
-import { abrirModal, fecharModal, rolarDanoUI } from './rolagem.js?v=0.77';
-import { gastar } from './ficha-base.js?v=0.77';
-import { esc, uid } from './util.js?v=0.77';
+import { derivar, normalizar } from './regras.js?v=0.78';
+import { marcarCondicao, recuperar, sofrerDano } from './combate.js?v=0.78';
+import { ACAO, ALCANCE, ALVOS, CONTADOS, CUSTOS, DT_COM, EM, ESCALA, FAZ, FORMAS, LISTAS, PASSA, QUANDO, RESISTE, SOZINHOS, aoUsar, daLista, fatorDe, USOS, efeitoValido, fontes, naForma, normalizarMecanica, temUso, textoEfeito, textoMecanica, textoResiste, textoUsos, zerarUsos } from './mecanica.js?v=0.78';
+import { abrirModal, fecharModal, rolarDanoUI } from './rolagem.js?v=0.78';
+import { gastar } from './ficha-base.js?v=0.78';
+import { esc, uid } from './util.js?v=0.78';
 
 // ---------- editor ----------
 // opção com um terceiro valor entra no grupo com esse nome

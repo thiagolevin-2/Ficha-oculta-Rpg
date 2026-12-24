@@ -1,10 +1,10 @@
-import { OPCIONAIS_LIVRES, ORIGEM, PERICIA, MODOS, OPCIONAIS, ATRIBUTOS, CRIACAO_ATRIBUTOS, CLASSES, ORIGENS, PERICIAS, NEX, TREINAMENTO_ESPECIAL } from './catalogo.js?v=0.77';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.77';
-import { esc, semAcento, sigilo, imagemOpcional, inteiro, lerTextos } from './util.js?v=0.77';
-import { classeDaFicha, classeNova, limparClasse } from './natureza.js?v=0.77';
-import { noLivro, paraFicha } from './homebrew.js?v=0.77';
-import { simboloDaRoda } from './simbolos.js?v=0.77';
-import { novaFicha, normalizar, derivar, faixaEtaria, PESOS_IDADE, tetoEtario } from './regras.js?v=0.77';
+import { OPCIONAIS_LIVRES, ORIGEM, PERICIA, MODOS, OPCIONAIS, ATRIBUTOS, CRIACAO_ATRIBUTOS, CLASSES, ORIGENS, PERICIAS, NEX, TREINAMENTO_ESPECIAL } from './catalogo.js?v=0.78';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.78';
+import { esc, semAcento, sigilo, imagemOpcional, inteiro, lerTextos } from './util.js?v=0.78';
+import { classeDaFicha, classeNova, limparClasse } from './natureza.js?v=0.78';
+import { noLivro, paraFicha } from './homebrew.js?v=0.78';
+import { simboloDaRoda } from './simbolos.js?v=0.78';
+import { novaFicha, normalizar, derivar, faixaEtaria, PESOS_IDADE, tetoEtario } from './regras.js?v=0.78';
 // ═══════════ origens-ui ═══════════
 const carregarOrigens = async () => (await lerTextos()).origens || {};
 
@@ -12,13 +12,14 @@ export function corpoOrigem(origem, fonte) {
   const pericias = origem.pericias.map(id => PERICIA[id]?.nome || 'À escolha').join(' · ');
   const livro = fonte?.livro === 'base' ? 'Livro de Regras v1.3'
     : fonte?.livro === 'sah' ? 'Sobrevivendo ao Horror'
+    : fonte?.livro === 'hq' ? 'Marca-páginas do quadrinho O Segredo na Floresta'
     : fonte?.livro ? `Arquivos Secretos nº ${fonte.livro.slice(2)}` : '';
   const pagina = fonte ? fonte.pagina - (fonte.livro === 'base' ? 10 : fonte.livro === 'sah' ? 1 : 0) : 0;
   const detalhe = fonte?.texto
     ? `<p class="texto-completo" style="white-space:pre-line">${esc(fonte.texto)}</p>`
     : `<p>${esc(origem.resumo)}</p><p class="apagado">A descrição do livro ficou indisponível. Abra o Acervo para consultar a origem.</p>`;
   return `<p><b>Perícias:</b> ${esc(pericias)}<br><b>Poder:</b> ${esc(origem.poder)}</p>${detalhe}
-    ${fonte ? `<p><a href="#/acervo/${esc(fonte.livro)}/${Number(fonte.pagina)}">${esc(livro)} · p. ${pagina}</a></p>` : ''}`;
+    ${fonte?.pagina ? `<p><a href="#/acervo/${esc(fonte.livro)}/${Number(fonte.pagina)}">${esc(livro)} · p. ${pagina}</a></p>` : livro ? `<p class="apagado">${esc(livro)}</p>` : ''}`;
 }
 
 export async function abrirOrigem(id, noCriador = false) {
@@ -59,7 +60,7 @@ export function novoRascunho() {
   return { passo: 0, modo: '', opcionais: { determinacao: false, nivelExp: false, patentes: false, ferimentos: false, progressaoNex: false }, ficha: novaFicha('padrao'), fixas: {}, livres: [], origemLivres: ['', ''], filtro: '' };
 }
 
-const fonteTag = f => f === 'SaH' ? '<span class="etiqueta sah">SaH</span>' : '<span class="etiqueta lr">Livro</span>';
+const fonteTag = f => f === 'SaH' ? '<span class="etiqueta sah">SaH</span>' : f && f !== 'LR' ? `<span class="etiqueta">${esc(f)}</span>` : '<span class="etiqueta lr">Livro</span>';
 
 const TAG_LIVRO = '<span class="etiqueta">Homebrew</span>';
 // A classe e a origem escolhidas, do livro de regras ou do livro de homebrews

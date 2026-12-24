@@ -1,14 +1,14 @@
 // Aba NOTAS: anotações e ações de interlúdio (fabricação).
 
-import { zerarUsos } from './mecanica.js?v=0.77';
-import { parametrosFabricacao, faixaEtaria, temPeso, PESOS_IDADE, derivar, nexSeparado, normalizar, ehSobrevivente, temOpcional, usaSaH } from './regras.js?v=0.77';
-import { OPCIONAIS_LIVRES, MODOS, OPCIONAIS, ELEMENTOS } from './catalogo.js?v=0.77';
-import { esc, inteiro, uid } from './util.js?v=0.77';
+import { zerarUsos } from './mecanica.js?v=0.78';
+import { parametrosFabricacao, faixaEtaria, temPeso, PESOS_IDADE, derivar, nexSeparado, normalizar, ehSobrevivente, temOpcional, usaSaH } from './regras.js?v=0.78';
+import { OPCIONAIS_LIVRES, MODOS, OPCIONAIS, ELEMENTOS } from './catalogo.js?v=0.78';
+import { esc, inteiro, uid } from './util.js?v=0.78';
 
 
-import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.77';
-import { cat } from './ficha-base.js?v=0.77';
-import { acoesFicha } from './fichaUI.js?v=0.77';
+import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.78';
+import { cat } from './ficha-base.js?v=0.78';
+import { acoesFicha } from './fichaUI.js?v=0.78';
 
 // ---------- Regras da ficha (aba Notas e botão "Regras" do cabeçalho) ----------
 function trocaDeModo(f) {

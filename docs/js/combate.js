@@ -226,7 +226,7 @@ export function lembreteSustentados(ficha, d) {
 export function iniciarTurno(ficha) {
   ficha.gastoTurno = 0;
   ficha.numTurno = (ficha.numTurno || 0) + 1; // separa os gastos de PE por turno
-  ficha.efeitos = ficha.efeitos.filter(efeito => efeito.dura !== 'rodada');
+  ficha.efeitos = ficha.efeitos.filter(efeito => efeito.dura !== 'rodada').map(e => (e.dura === 'turno' ? { ...e, dura: 'rodada' } : e)); // 'turno': começa a valer agora e sai no turno seguinte
   for (const r of ficha.sustentados || []) r.pago = false;
   zerarUsos(ficha, 'rodada');
 }
@@ -292,5 +292,5 @@ export function desfazerVirada(ficha, reg) {
     const v = ['gastoTurno', 'numTurno'].includes(k) ? reg.antes[k] : reverter(reg.antes[k], reg.depois[k], ficha[k], k === 'recursos' ? reg.cheio : undefined);
     if (v === undefined) delete ficha[k]; else ficha[k] = structuredClone(v);
   }
-}import { zerarUsos } from './mecanica.js?v=0.77';
+}import { zerarUsos } from './mecanica.js?v=0.78';
 

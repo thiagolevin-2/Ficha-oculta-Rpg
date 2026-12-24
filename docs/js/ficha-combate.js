@@ -1,19 +1,19 @@
 // Aba COMBATE: armas, ataques e dano (normal, crítico, médio), itens amaldiçoados, PE gastos por habilidade.
 
-import { registrarMaldições, AMALDICOADOS, NOMES_AMALDICOADOS, PROTECAO_ELEMENTAL, passivoAmaldicoado } from './amaldicoados.js?v=0.77';
-import { origemAtiva, derivar, normalizar, temOpcional, usaPD, opcoesGasto } from './regras.js?v=0.77';
-import { sofrerDano, recuperar, marcarCondicao, textoTeste, media } from './combate.js?v=0.77';
-import { ATRIBUTOS, PERICIA, CLASSES, ORIGEM, PODER, ARMAS, PROTECOES, ITENS_CATALOGO, ITEM_INFO, CONDICOES, TIPOS_DANO, PODER_PARANORMAL, USAVEIS, MALDICOES_ARMA, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.77';
-import { esc, comSinal, sigilo, semAcento, inteiro, uid } from './util.js?v=0.77';
+import { registrarMaldições, AMALDICOADOS, NOMES_AMALDICOADOS, PROTECAO_ELEMENTAL, passivoAmaldicoado } from './amaldicoados.js?v=0.78';
+import { origemAtiva, derivar, normalizar, temOpcional, usaPD, opcoesGasto } from './regras.js?v=0.78';
+import { sofrerDano, recuperar, marcarCondicao, textoTeste, media } from './combate.js?v=0.78';
+import { ATRIBUTOS, PERICIA, CLASSES, ORIGEM, PODER, ARMAS, PROTECOES, ITENS_CATALOGO, ITEM_INFO, CONDICOES, TIPOS_DANO, PODER_PARANORMAL, USAVEIS, MALDICOES_ARMA, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.78';
+import { esc, comSinal, sigilo, semAcento, inteiro, uid } from './util.js?v=0.78';
 
 
-import { rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.77';
-import { botaoDiasMaldicao, botaoElementoMaldicao, botoesConjuracao, botoesUsosMaldicoes, cartoesMod, efeitoDoItem, estaEquipado } from './ficha-inventario.js?v=0.77';
-import { painelMecanica } from './ficha-mecanica.js?v=0.77';
-import { painelAcoes, painelEfeitos } from './ficha-agente.js?v=0.77';
-import { abaMacros } from './ficha-macros.js?v=0.77';
-import { DURA, cat, miniatura, campoImagem, consumirProximas, gastar, janelaEscolha, janelaGasto } from './ficha-base.js?v=0.77';
-import { acoesFicha } from './fichaUI.js?v=0.77';
+import { rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.78';
+import { botaoDiasMaldicao, botaoElementoMaldicao, botoesConjuracao, botoesUsosMaldicoes, cartoesMod, efeitoDoItem, estaEquipado } from './ficha-inventario.js?v=0.78';
+import { painelMecanica } from './ficha-mecanica.js?v=0.78';
+import { painelAcoes, painelEfeitos } from './ficha-agente.js?v=0.78';
+import { abaMacros } from './ficha-macros.js?v=0.78';
+import { DURA, cat, miniatura, campoImagem, consumirProximas, gastar, janelaEscolha, janelaGasto } from './ficha-base.js?v=0.78';
+import { acoesFicha } from './fichaUI.js?v=0.78';
 
 // ---------- Aba COMBATE ----------
 export function abaCombate(f, d, ui = {}) {
@@ -85,7 +85,7 @@ export function abaAmaldicoados(f, d) {
   ${painelEfeitos(f, d)}`;
 }
 export function abaCombateArmas(f, d) {
-  return `<section class="painel"><div class="titulo-secao"><h2 class="faixa sangue">Ataques</h2><div class="linha"><span class="etiqueta${f.gastoTurno > d.limitePE ? ' alerta' : ''}" title="Só conta: o site não bloqueia gastos acima do limite.">Neste turno: ${f.gastoTurno}/${d.limitePE} ${d.pd ? 'PD' : 'PE'}${f.gastoTurno > d.limitePE ? ' (acima do limite)' : ''}</span><button class="btn pequeno" data-acao="novo-turno">Novo turno</button><button class="btn pequeno fantasma" data-acao="fim-cena">Fim da cena</button><button class="btn pequeno" data-acao="add-arma">+ Arma</button></div></div>
+  return `<section class="painel"><div class="titulo-secao"><h2 class="faixa sangue">Ataques</h2><div class="linha"><span class="etiqueta${f.gastoTurno > d.limiteAcao ? ' alerta' : ''}" title="Só conta: o site não bloqueia gastos acima do limite.">Neste turno: ${f.gastoTurno}/${d.limiteAcao} ${d.pd ? 'PD' : 'PE'}${f.gastoTurno > d.limiteAcao ? ' (acima do limite)' : ''}</span><button class="btn pequeno" data-acao="novo-turno">Novo turno</button><button class="btn pequeno fantasma" data-acao="fim-cena">Fim da cena</button><button class="btn pequeno" data-acao="add-arma">+ Arma</button></div></div>
     ${d.ataques.length ? `<div class="tabela-rolagem"><table class="tabela"><thead><tr><th>Arma</th><th>Ataque</th><th>Dano</th><th>Crítico</th><th class="esconde-celular">Alcance</th><th></th></tr></thead><tbody>
     ${d.ataques.map((a, i) => `<tr><td>${miniatura(a.imagem, a.nome)}<b>${esc(a.nome)}</b><br><small>${esc(a.periciaNome)} · ${a.prof}${a.temProf ? '' : ' <span class="etiqueta alerta">sem proficiência −1d20</span>'}${a.notas?.length ? `<br><small class="apagado">${a.notas.map(esc).join(' · ')}</small>` : ''}</small></td>
       <td><button class="rolavel" data-acao="rolar-ataque" data-i="${i}" ${a.bloqueadaTamanho ? 'disabled title="Arma de duas mãos para personagem Pequeno"' : ''}><span class="d">${textoTeste(a.dados, a.bonus)}</span></button></td>
@@ -323,7 +323,7 @@ export function acoesCombate(ctx, h) {
     },
         'gastar-pe-escolher': () => {
       const ficha = f(), d = derivar(ficha), k = d.pd ? 'PD' : 'PE', ops = opcoesDeGastoManual(ficha, d);
-      abrirModal(`Gastar ${k}: o que você vai usar?`, `<p class="apagado">Você tem <b>${d.atual[d.pd ? 'pd' : 'pe']} ${k}</b>${ficha.recursos.peTemp ? ` + ${ficha.recursos.peTemp} temporários` : ''} · neste turno: ${ficha.gastoTurno}/${d.limitePE}. Marque o que vai usar e ajuste o custo se precisar. Os temporários são gastos primeiro.</p>
+      abrirModal(`Gastar ${k}: o que você vai usar?`, `<p class="apagado">Você tem <b>${d.atual[d.pd ? 'pd' : 'pe']} ${k}</b>${ficha.recursos.peTemp ? ` + ${ficha.recursos.peTemp} temporários` : ''} · neste turno: ${ficha.gastoTurno}/${d.limiteAcao}. Marque o que vai usar e ajuste o custo se precisar. Os temporários são gastos primeiro.</p>
         <input type="search" placeholder="Procurar habilidade…" data-filtro-modal aria-label="Procurar habilidade" style="margin-bottom:8px">
         <div class="lista-hab">${ops.map((o, j) => `<label class="check hab" data-busca="${esc(semAcento(o.nome))}"><input type="checkbox" data-gasto-man="${j}" data-gasto-nome="${esc(o.nome)}"><span><b>${esc(o.nome)}</b> <small class="apagado">${esc(o.fonte)}</small></span><input type="number" min="0" max="99" value="${o.custo}" data-gasto-man-custo="${j}" aria-label="Custo de ${esc(o.nome)}" style="width:70px;margin-left:auto"></label>`).join('')}
           <label class="check hab"><input type="checkbox" data-gasto-man="outro"><span><input data-gasto-man-nome placeholder="Outro (escreva o nome)" maxlength="60" style="width:100%"></span><input type="number" min="0" max="99" value="1" data-gasto-man-custo="outro" aria-label="Custo do outro gasto" style="width:70px;margin-left:auto"></label></div>`,

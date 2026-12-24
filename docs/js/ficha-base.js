@@ -1,12 +1,12 @@
 // Peças comuns da ficha: textos dos livros, cartões de habilidade, janelas de escolha, gasto de PE e as ferramentas das ações.
 
-import { registrarMaldições, cobrarMaldição } from './amaldicoados.js?v=0.77';
-import { perfilRitual, temPeso, derivar, temOpcional, textoDaRegra } from './regras.js?v=0.77';
-import { sofrerDano, recuperar } from './combate.js?v=0.77';
-import { PERICIA, ELEMENTOS, USAVEIS } from './catalogo.js?v=0.77';
-import { esc, romano, semAcento, lerTextos } from './util.js?v=0.77';
-import { rolarTesteUI, rolarSolto, abrirModal } from './rolagem.js?v=0.77';
-import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.77';
+import { registrarMaldições, cobrarMaldição } from './amaldicoados.js?v=0.78';
+import { perfilRitual, temPeso, derivar, temOpcional, textoDaRegra, usaPD } from './regras.js?v=0.78';
+import { sofrerDano, recuperar } from './combate.js?v=0.78';
+import { PERICIA, ELEMENTOS, USAVEIS } from './catalogo.js?v=0.78';
+import { esc, romano, semAcento, lerTextos } from './util.js?v=0.78';
+import { rolarTesteUI, rolarSolto, abrirModal } from './rolagem.js?v=0.78';
+import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.78';
 
 // ═══════════ ficha-estado ═══════════
 // Estado da tela da ficha que precisa ser lido e alterado por mais de um arquivo (abas, janelas e ações).
@@ -50,17 +50,17 @@ export const alvoDeFicha = (ctx, id) => ctx.fichas().find(f => f.id === id);
 export const opcoesAlvos = (ctx, atual) => ctx.fichas().map(f =>
   `<option value="${esc(f.id)}" ${f.id === atual.id ? 'selected' : ''}>${esc(f.nome || 'Agente')}</option>`).join('');
 export const ELEM = Object.fromEntries(ELEMENTOS.map(e => [e.id, e]));
-export const fonteTag = f => f === 'SaH' ? '<span class="etiqueta sah">SaH</span>' : String(f).startsWith('AS') ? `<span class="etiqueta">${esc(f)}</span>` : '';
+export const fonteTag = f => f === 'SaH' ? '<span class="etiqueta sah">SaH</span>' : String(f).startsWith('AS') || f === 'HQ' ? `<span class="etiqueta">${esc(f)}</span>` : '';
 export const cat = n => (n ? romano(n) : '0');
 export function avisosDeRegra(d) {
   return d.avisos.length ? `<details class="avisos-ficha" data-guardar-aberto="avisos"><summary class="ui">⚠ ${d.avisos.length} aviso(s) de regra</summary><ul>${d.avisos.map(a => `<li>${esc(a)}</li>`).join('')}</ul></details>` : '';
 }
 // Painel de EFEITOS ATIVOS: tudo que dura a cena/rodada/próxima rolagem. O jogador desliga quando quiser.
-export const DURA = { cena: 'até o fim da cena', rodada: 'até o seu próximo turno', proxima: 'só na próxima rolagem' };
+export const DURA = { cena: 'até o fim da cena', rodada: 'até o seu próximo turno', turno: 'no seu próximo turno', proxima: 'só na próxima rolagem' };
 export function descreverEf(ef, f) {
   const nomeV = v => (typeof v === 'string' ? `+${f.atributos[v]} (${v.toUpperCase()})` : (v >= 0 ? '+' : '') + v);
   const partes = [];
-  const rot = { defesa: 'Defesa', resistencia: 'resistências', rd: 'RD', rdMental: 'RD mental', desl: 'desloc.', todasPericias: 'todas as perícias', dadosTodas: 'd20 a mais em perícias', ataque: 'ataque', ataqueDados: 'd20 a mais no ataque', dano: 'dano', margemTodas: 'margem de ameaça', dtRitual: 'DT de rituais' };
+  const rot = { defesa: 'Defesa', resistencia: 'resistências', rd: 'RD', rdMental: 'RD mental', desl: 'desloc.', todasPericias: 'todas as perícias', dadosTodas: 'd20 a mais em perícias', ataque: 'ataque', ataqueDados: 'd20 a mais no ataque', dano: 'dano', margemTodas: 'margem de ameaça', dtRitual: 'DT de rituais', limiteAcao: `limite de ${usaPD(f) ? 'PD' : 'PE'} por turno` };
   for (const [k, v] of Object.entries(ef)) {
     if (k === 'pericia' || k === 'dadosPericia') { for (const [p, x] of Object.entries(v)) partes.push(`${nomeV(x)}${k === 'dadosPericia' ? 'd20' : ''} ${PERICIA[p]?.nome || p}`); }
     else if (k === 'arma') partes.push('arma de sangue nos ataques');
@@ -159,7 +159,7 @@ export function janelaGasto(f, d, alvo, ops) {
         ${o.nota ? `<p>${esc(o.nota)}</p>` : ''}</div>`
     : `<label class="check hab"><input type="checkbox" id="gasto-${o.id}"><span><b>${esc(o.nome)}</b> — ${o.custo} ${k}: ${o.bonus ? `+${o.bonus}` : ''}${o.dados ? `+${o.dados}d20` : ''}${o.dadoExtra ? `+${o.dadoExtra}` : ''}${o.margem ? `+${o.margem} na margem` : ''}${o.mult ? `+${o.mult} no multiplicador` : ''}${o.furtivoD8 ? 'furtivo em d8' : ''}${o.nota ? ` <small class="apagado">(${esc(o.nota)})</small>` : ''}</span></label>`).join('');
   const dadosAlvo = JSON.stringify(alvo).replace(/"/g, '&quot;');
-  abrirModal(titulo, `<p class="apagado">Você tem <b>${d.atual[d.pd ? 'pd' : 'pe']} ${k}</b> (limite ${d.limitePE} por turno). Marque o que quer gastar nesta rolagem:</p><div class="lista-hab">${linhas}</div>`,
+  abrirModal(titulo, `<p class="apagado">Você tem <b>${d.atual[d.pd ? 'pd' : 'pe']} ${k}</b> (limite ${d.limiteAcao} por turno). Marque o que quer gastar nesta rolagem:</p><div class="lista-hab">${linhas}</div>`,
     `<button class="btn fantasma" data-acao="rolar-sem-gasto" data-alvo="${dadosAlvo}">Rolar sem gastar</button><button class="btn sangue" data-acao="rolar-com-gasto" data-alvo="${dadosAlvo}">Gastar e rolar</button>`);
 }
 // ---------- JANELA DE ESCOLHA genérica: opções clicáveis, cada uma explicada, em ordem alfabética ----------

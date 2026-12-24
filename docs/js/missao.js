@@ -1,7 +1,7 @@
 // missao.js — aba Missão da Área do Mestre: casos (ficha de investigação) e relatórios.
 // Tudo aqui é só do mestre: nada vai para a mesa online.
-import { esc, uid } from './util.js?v=0.77';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.77';
+import { esc, uid } from './util.js?v=0.78';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.78';
 
 const txt = (v, m = 200) => (typeof v === 'string' ? v : '').slice(0, m);
 const linhas = v => String(v || '').split('\n').map(l => l.trim()).filter(Boolean);

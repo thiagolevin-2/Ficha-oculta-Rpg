@@ -1,11 +1,11 @@
-import { condicoesEfetivas } from './combate.js?v=0.77';
-import { comMecanica, doLivroHb, passivosMecanica, temQuando } from './mecanica.js?v=0.77';
-import { avisosNatureza, classeDaFicha, classeNova, herdaBase, limparClasse, limparHabilidade, limparPoder, nivelAlcancado, ocupaVaga, semNatureza } from './natureza.js?v=0.77';
-import { comModsProprias, modsDe } from './modificacao.js?v=0.77';
-import { ARMAS, ITENS_CATALOGO, OPCIONAIS, OPCIONAIS_LIVRES, QUATRO_ELEMENTOS, RITUAIS_DO_MONSTRUOSO, TEXTOS_DA_REGRA } from './catalogo.js?v=0.77';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, nivelDoNex, CLASSES, ORIGEM, TRILHA, PODER, PODERES, VIRARAM_GERAIS, PATENTES, patenteDosPP, PROG_PATENTE, CIRCULOS, DESLOCAMENTO_BASE, EFEITO_CONDICAO, CRIACAO_ATRIBUTOS, PROTECOES, ALTERACOES_GERAIS, ALTERACOES_ELEMENTO, PODERES_PARANORMAIS, PODER_PARANORMAL, FORA_DO_TRANSCENDER, USAVEIS, TROCAS_PERICIA, MODIFICACAO, RITUAIS } from './catalogo.js?v=0.77';
-import { TREINO_ESCOLHA, ALIADO, ALIADO_ITEM, AVARIAS, CAPACIDADE_ARMAS, DRONES, limiteTranscenderItens, MOD_ACESSORIOS, MOD_ITEM, NOME_DRONE, PASSIVOS_ITENS, POTENCIAS, REGALIAS } from './catalogo.js?v=0.77';
-import { passivosDeItens, passivoAmaldicoado, AMALDICOADOS, CONJURACAO, ELEMENTOS_MALDICAO, nomeMaldicao } from './amaldicoados.js?v=0.77';
+import { condicoesEfetivas } from './combate.js?v=0.78';
+import { comMecanica, doLivroHb, passivosMecanica, temQuando } from './mecanica.js?v=0.78';
+import { avisosNatureza, classeDaFicha, classeNova, herdaBase, limparClasse, limparHabilidade, limparPoder, nivelAlcancado, ocupaVaga, semNatureza } from './natureza.js?v=0.78';
+import { comModsProprias, modsDe } from './modificacao.js?v=0.78';
+import { ARMAS, ITENS_CATALOGO, OPCIONAIS, OPCIONAIS_LIVRES, QUATRO_ELEMENTOS, RITUAIS_DO_MONSTRUOSO, TEXTOS_DA_REGRA } from './catalogo.js?v=0.78';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, nivelDoNex, CLASSES, ORIGEM, TRILHA, PODER, PODERES, VIRARAM_GERAIS, PATENTES, patenteDosPP, PROG_PATENTE, CIRCULOS, DESLOCAMENTO_BASE, EFEITO_CONDICAO, CRIACAO_ATRIBUTOS, PROTECOES, ALTERACOES_GERAIS, ALTERACOES_ELEMENTO, PODERES_PARANORMAIS, PODER_PARANORMAL, FORA_DO_TRANSCENDER, USAVEIS, TROCAS_PERICIA, MODIFICACAO, RITUAIS } from './catalogo.js?v=0.78';
+import { TREINO_ESCOLHA, ALIADO, ALIADO_ITEM, AVARIAS, CAPACIDADE_ARMAS, DRONES, limiteTranscenderItens, MOD_ACESSORIOS, MOD_ITEM, NOME_DRONE, PASSIVOS_ITENS, POTENCIAS, REGALIAS } from './catalogo.js?v=0.78';
+import { passivosDeItens, passivoAmaldicoado, AMALDICOADOS, CONJURACAO, ELEMENTOS_MALDICAO, nomeMaldicao } from './amaldicoados.js?v=0.78';
 // ═══════════ aprendizado ═══════════
 export const RITUAIS_DE_TRILHA = {
   'canalizar-o-medo': 'conduite',
@@ -174,7 +174,7 @@ const VAL = v => (['int', 'pre', 'vig', 'agi', 'for'].includes(v) ? v : Number.i
 function limparEf(ef) {
   const o = {};
   if (!ef || typeof ef !== 'object') return o;
-  for (const k of ['defesa', 'resistencia', 'rd', 'rdMental', 'desl', 'todasPericias', 'dadosTodas', 'ataque', 'ataqueDados', 'dano', 'margemTodas', 'dtRitual']) if (ef[k] != null) o[k] = VAL(ef[k]);
+  for (const k of ['defesa', 'resistencia', 'rd', 'rdMental', 'desl', 'todasPericias', 'dadosTodas', 'ataque', 'ataqueDados', 'dano', 'margemTodas', 'dtRitual', 'limiteAcao']) if (ef[k] != null) o[k] = VAL(ef[k]);
   for (const k of ['pericia', 'dadosPericia']) if (ef[k] && typeof ef[k] === 'object') o[k] = Object.fromEntries(Object.entries(ef[k]).filter(([p]) => PERICIA[p]).map(([p, v]) => [p, VAL(v)]));
   if (ef.arma) o.arma = true;
   return o;
@@ -332,7 +332,7 @@ export function normalizar(f) {
         })),
         criticoProprio: !!p?.criticoProprio, margem: int(p?.margem, 2, 20, 20), mult: int(p?.mult, 2, 6, 2) })) })),
     rolagensSalvas: lista(f.rolagensSalvas, 40).filter(r => r && txt(r.formula, 40) && /d/i.test(r.formula) && FORMULA.test(txt(r.formula, 40))).map(r => ({ uid: txt(r.uid, 60) || uid(), nome: txt(r.nome, 60) || 'Rolagem', formula: txt(r.formula, 40).replace(/\s+/g, '') })),
-    efeitos: lista(f.efeitos, 30).map(e => ({ uid: txt(e?.uid, 60) || uid(), nome: txt(e?.nome, 80) || 'Efeito', dura: ['cena', 'rodada', 'proxima'].includes(e?.dura) ? e.dura : 'cena', nota: txt(e?.nota, 200), ef: limparEf(e?.ef), ...(e?.mec ? { mec: txt(e.mec, 60) } : {}) })),
+    efeitos: lista(f.efeitos, 30).map(e => ({ uid: txt(e?.uid, 60) || uid(), nome: txt(e?.nome, 80) || 'Efeito', dura: ['cena', 'rodada', 'turno', 'proxima'].includes(e?.dura) ? e.dura : 'cena', nota: txt(e?.nota, 200), ef: limparEf(e?.ef), ...(e?.mec ? { mec: txt(e.mec, 60) } : {}) })),
     usosCena: Object.fromEntries(Object.entries(f.usosCena || {}).slice(0, 40).map(([k, v]) => [txt(k, 60), int(v, 0, 99, 0)])),
     gastoTurno: int(f.gastoTurno, 0, 999, 0),
     numTurno: int(f.numTurno, 0, 1e9, 0), numCena: int(f.numCena, 0, 1e9, 0),
@@ -729,7 +729,7 @@ export function derivar(f, { armaUid, periciaAtaque, atributoDano, ritualExtra, 
   const temPoder = id => f.poderes.some(p => p.id === id);
   // efeitos ativos (ligados pelo jogador; somem no "Fim da cena")
   const valor = v => (typeof v === 'string' ? at[v] || 0 : v || 0);
-  const ativo = { defesa: 0, resistencia: 0, rd: 0, rdMental: 0, desl: 0, todasPericias: 0, dadosTodas: 0, ataque: 0, ataqueDados: 0, dano: 0, margemTodas: 0, dtRitual: 0, pericia: {}, dadosPericia: {}, arma: false };
+  const ativo = { defesa: 0, resistencia: 0, rd: 0, rdMental: 0, desl: 0, todasPericias: 0, dadosTodas: 0, ataque: 0, ataqueDados: 0, dano: 0, margemTodas: 0, dtRitual: 0, limiteAcao: 0, pericia: {}, dadosPericia: {}, arma: false };
   for (const e of f.efeitos) for (const [k, v] of Object.entries(e.ef)) {
     if (k === 'pericia' || k === 'dadosPericia') for (const [p, x] of Object.entries(v)) ativo[k][p] = (ativo[k][p] || 0) + valor(x);
     else if (k === 'arma') ativo.arma = true; else ativo[k] += valor(v);
@@ -1071,10 +1071,10 @@ export function derivar(f, { armaUid, periciaAtaque, atributoDano, ritualExtra, 
     podeInvestir: !efeitosCondicao.has('imovel') && !efeitosCondicao.has('lento') && !efeitosCondicao.has('caido') && !temPeso(f, 'devagar'),
     custoCondicao: efeitosCondicao.has('alquebrado') ? 1 : 0, reflexosFalha: ['indefeso', 'inconsciente', 'paralisado'].some(c => efeitosCondicao.has(c)), manobraIdade: (pequeno ? -2 : 0) - (temPeso(f, 'definhamento') ? 5 : 0),
     pendencias: pend, afinidade: f.afinidadeAtiva ? f.elementoAfinidade : '', transcenderLivres, limiteRituais, bonusRituais, porGrau, contaPericias: treino, nomesAtivos: f.efeitos.map(e => e.nome),
-    nivel: n, nivelEq: neq, textoNivel: textoNivel(f), nexAtual, alteracoesNex, nexSeparado: nexSeparado(f), progressaoNex: usaProgressaoNex(f), complexa, pd, pv, pe, san, pdMax, peRetido, atual, machucado, limitePE, limiteRitual,
+    nivel: n, nivelEq: neq, textoNivel: textoNivel(f), nexAtual, alteracoesNex, nexSeparado: nexSeparado(f), progressaoNex: usaProgressaoNex(f), complexa, pd, pv, pe, san, pdMax, peRetido, atual, machucado, limitePE, limiteRitual: limiteRitual + ativo.limiteAcao,
     defesa, rd, desl, cargaMax, cargaUsada, sobrecarregado, itemMochila: itemMochila?.uid || '', temMochilaUtil, penalCarga, prof, pericias, PER, ataques, habilidades, trilha, trilhaHabs,
     poderesEscolhidos, expansao, forcaSaber, slotsPoder, slotsAtributo, slotsGrau, versatilidade, trilhaEm, transcenderes, limiteTranscender, transcenderSeparado, transcenderNexLivre, transcenderTrilhaLivre, pontosPossessao, possuido: tem('possuido'), limiteParanormais, paranormaisUsados, paranormalDaOrigem, porElemento, ativo, sangueFervente,
-    limiteAcao: limitePE + soma('limiteAcao'), circuloMax, vagasRituais, vagasEspecificas, vagasAbertas, rituaisGanhos, elementoDaTrilha: monstruoso ? elTrilha : null, elementoDaOrigem: ['exorcizado', 'ferido-por-ritual'].some(daOrigem) ? elOrigem : null, dtRitual, rituais, patente, usoCategoria,
+    limiteAcao: limitePE + soma('limiteAcao') + ativo.limiteAcao, circuloMax, vagasRituais, vagasEspecificas, vagasAbertas, rituaisGanhos, elementoDaTrilha: monstruoso ? elTrilha : null, elementoDaOrigem: ['exorcizado', 'ferido-por-ritual'].some(daOrigem) ? elOrigem : null, dtRitual, rituais, patente, usoCategoria,
     iniciativa, bloqueio, esquiva, esquivaTotal, defesaPartes, rdMental, rdElemento, sentidoTatico, combateDefensivo, avisos: [...new Set(avisos)], efs, ajusteDados,
     progressao: progressaoTexto(f, n),
   };
@@ -1219,23 +1219,25 @@ export function opcoesGasto(f, d, alvo) {
     }
     if (['sobrevivente', 'mundano'].includes(f.classe)) ops.push({ id: 'empenho', nome: 'Empenho', custo: 1, bonus: 2 });
     if (f.trilha === 'esperto' && trilhaLiberada(f, 4) && f.escolhas.perito.includes(p.id) && p.grau >= 1) ops.push({ id: 'entendido', nome: 'Entendido', custo: 1, dadoExtra: '1d4' });
+    const temPoder = id => f.poderes.some(x => x.id === id), origens = [origemAtiva(f) && f.origem, temPoder('flashback') && f.escolhas.flashback].filter(id => ORIGEM[id]); // a própria e a do Flashback
     // trocar a perícia do teste (origens) e usar Intelecto como base (Conhecimento Aplicado / Prático)
     for (const t of TROCAS_PERICIA) {
       const [tipo, id] = t.fonte.split(':');
-      if (tipo === 'origem' && (f.origem !== id || !origemAtiva(f))) continue;
+      if (tipo === 'origem' && !origens.includes(id)) continue;
       if (t.para === p.id || (t.de && !t.de.includes(p.id))) continue;
       ops.push({ id: 'troca-' + t.para, nome: `${t.nome}: usar ${PERICIA[t.para].nome}`, custo: t.custo, troca: t.para, nota: t.nota || '' });
     }
-    const temPoder = id => f.poderes.some(x => x.id === id);
     const pratico = f.trilha === 'bibliotecario' && trilhaLiberada(f, 2);
     if ((temPoder('conhecimento-aplicado') || pratico) && p.atrUsado !== 'int' && !['luta', 'pontaria'].includes(p.id))
       ops.push({ id: 'atr-int', nome: pratico ? 'Conhecimento Prático: usar Intelecto' : 'Conhecimento Aplicado: usar Intelecto', custo: pratico && temPoder('conhecimento-aplicado') ? 1 : 2, atr: 'int' });
     if (temPoder('maos-firmes') && p.id === 'furtividade') ops.push({ id: 'maos-firmes', nome: 'Mãos Firmes', custo: 2, dados: 1, nota: 'esconder-se ou mexer em objetos' });
     if (temPoder('minha-dor-me-impulsiona') && ['acrobacia', 'atletismo', 'furtividade'].includes(p.id) && d.atual.pv <= d.pv - 5) ops.push({ id: 'minha-dor', nome: 'Minha Dor me Impulsiona', custo: 1, dadoExtra: '1d6' });
-    const g = origemAtiva(f) ? ORIGEM[f.origem]?.gasto : null;
-    if (g && !g.rerrolar && (!g.atr || g.atr.includes(p.atrUsado)) && (!g.pericias || g.pericias.includes(p.id)) && !(g.exceto || []).includes(p.id))
-      ops.push({ id: 'origem', nome: ORIGEM[f.origem].poder, custo: g.custo, bonus: g.bonus, nota: g.nota || '' });
-    if (p.id === 'vontade' && usaPD(f) && (origemAtiva(f) && f.origem === 'vitima' || temPoder('flashback') && f.escolhas.flashback === 'vitima')) ops.push({ id: 'cicatrizes', nome: 'Cicatrizes Psicológicas', custo: 0, dados: 1, nota: 'só contra efeitos de medo' });
+    origens.forEach((id, i) => {
+      const g = ORIGEM[id].gasto;
+      if (g && !g.rerrolar && (!g.atr || g.atr.includes(p.atrUsado)) && (!g.pericias || g.pericias.includes(p.id)) && !(g.exceto || []).includes(p.id))
+        ops.push({ id: i ? 'flashback' : 'origem', nome: ORIGEM[id].poder, custo: g.custo, bonus: g.bonus, nota: g.nota || '' });
+    });
+    if (p.id === 'vontade' && usaPD(f) && origens.includes('vitima')) ops.push({ id: 'cicatrizes', nome: 'Cicatrizes Psicológicas', custo: 0, dados: 1, nota: 'só contra efeitos de medo' });
     if (temPoder('papinho-sedutor') && p.atrUsado === 'pre') ops.push({ id: 'papinho', nome: 'Papinho Sedutor', custo: 1, bonus: 5, nota: 'para seduzir alguém' });
     if (f.trilha === 'maledictologo' && trilhaLiberada(f, 2) && p.id === 'ocultismo') ops.push({ id: 'identificacao-macabra', nome: 'Identificação Macabra', custo: 1, dadoExtra: '1d10', nota: 'identificar item amaldiçoado ou ritual' });
   }

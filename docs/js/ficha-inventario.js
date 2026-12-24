@@ -1,22 +1,22 @@
 // Aba INVENTÁRIO: itens, proteções, modificações e maldições, componentes e acessórios.
-import { temPassivo, textoMecanica } from './mecanica.js?v=0.77';
-import { botoesMecanica } from './ficha-mecanica.js?v=0.77';
-import { carregarModelosItens, salvarModelosItens } from './armazenamento.js?v=0.77';
-import { registrarMaldições, AMALDICOADOS, CONJURACAO, PROTECAO_ELEMENTAL, ELEMENTOS_MALDICAO, nomeMaldicao, passivoAmaldicoado } from './amaldicoados.js?v=0.77';
-import { derivar, doDrone, normalizar, ehSobrevivente, temOpcional, TIPOS_EFEITO_ITEM, quantidadeMaldicoes, categoriaEquipamento } from './regras.js?v=0.77';
-import { sofrerDano } from './combate.js?v=0.77';
-import { ATRIBUTOS, PERICIAS, PERICIA, CIRCULOS, ITENS_CATALOGO, ITEM_INFO, PATENTES, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, FORA_DO_TRANSCENDER, MODIFICACOES, MODIFICACAO } from './catalogo.js?v=0.77';
-import { modificacoesDoLivro, textoModificacao, trocarModificacao } from './homebrew.js?v=0.77';
-import { modsDe, serveEm } from './modificacao.js?v=0.77';
-import { MOD_ACESSORIOS, moverPacoteParaReserva, PASSIVOS_ITENS, DRONES, MOD_ITENS, MOD_ITEM, NOME_DRONE, POTENCIAS, tipoItemMod } from './catalogo.js?v=0.77';
-import { esc, comSinal, romano, sigilo, semAcento, uid } from './util.js?v=0.77';
+import { temPassivo, textoMecanica } from './mecanica.js?v=0.78';
+import { botoesMecanica } from './ficha-mecanica.js?v=0.78';
+import { carregarModelosItens, salvarModelosItens } from './armazenamento.js?v=0.78';
+import { registrarMaldições, AMALDICOADOS, CONJURACAO, PROTECAO_ELEMENTAL, ELEMENTOS_MALDICAO, nomeMaldicao, passivoAmaldicoado } from './amaldicoados.js?v=0.78';
+import { derivar, doDrone, normalizar, ehSobrevivente, temOpcional, TIPOS_EFEITO_ITEM, quantidadeMaldicoes, categoriaEquipamento } from './regras.js?v=0.78';
+import { sofrerDano } from './combate.js?v=0.78';
+import { ATRIBUTOS, PERICIAS, PERICIA, CIRCULOS, ITENS_CATALOGO, ITEM_INFO, PATENTES, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, FORA_DO_TRANSCENDER, MODIFICACOES, MODIFICACAO } from './catalogo.js?v=0.78';
+import { modificacoesDoLivro, textoModificacao, trocarModificacao } from './homebrew.js?v=0.78';
+import { modsDe, serveEm } from './modificacao.js?v=0.78';
+import { MOD_ACESSORIOS, moverPacoteParaReserva, PASSIVOS_ITENS, DRONES, MOD_ITENS, MOD_ITEM, NOME_DRONE, POTENCIAS, tipoItemMod } from './catalogo.js?v=0.78';
+import { esc, comSinal, romano, sigilo, semAcento, uid } from './util.js?v=0.78';
 
 
-import { rolarTesteUI, abrirModal, fecharModal } from './rolagem.js?v=0.77';
-import { NOME_EL, descreverPassivo } from './ficha-combate.js?v=0.77';
-import { ELEM, alfa, cat, miniatura, campoImagem, fonteTag, janelaEscolha } from './ficha-base.js?v=0.77';
-import { acoesFicha } from './fichaUI.js?v=0.77';
-import { complementoMod, configDrone, escolherTipoDrone, secaoAliados } from './ficha-aliados.js?v=0.77';
+import { rolarTesteUI, abrirModal, fecharModal } from './rolagem.js?v=0.78';
+import { NOME_EL, descreverPassivo } from './ficha-combate.js?v=0.78';
+import { ELEM, alfa, cat, miniatura, campoImagem, fonteTag, janelaEscolha } from './ficha-base.js?v=0.78';
+import { acoesFicha } from './fichaUI.js?v=0.78';
+import { complementoMod, configDrone, escolherTipoDrone, secaoAliados } from './ficha-aliados.js?v=0.78';
 
 // ---------- Modificar e Amaldiçoar (cartões que abrem janelas; a ficha recalcula categoria, espaços e carga) ----------
 export const MALDICOES_ACESSORIO = Object.keys(AMALDICOADOS).filter(n => n.startsWith('Acessório amaldiçoado: '));

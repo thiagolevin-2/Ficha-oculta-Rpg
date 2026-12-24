@@ -1,5 +1,5 @@
-import { modsDe } from './modificacao.js?v=0.77';
-import { PODER_PARANORMAL, RITUAIS } from './catalogo.js?v=0.77';
+import { modsDe } from './modificacao.js?v=0.78';
+import { PODER_PARANORMAL, RITUAIS } from './catalogo.js?v=0.78';
 export const ELEMENTOS_MALDICAO = ['conhecimento', 'energia', 'morte', 'sangue', 'medo'];
 export const PROTECAO_ELEMENTAL = 'Acessório amaldiçoado: Proteção Elemental';
 // ═══════════ amaldicoados ═══════════
