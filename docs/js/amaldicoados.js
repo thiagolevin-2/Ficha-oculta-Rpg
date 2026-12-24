@@ -1,5 +1,5 @@
-import { modsDe } from './modificacao.js?v=0.81';
-import { PODER_PARANORMAL, RITUAIS } from './catalogo.js?v=0.81';
+import { modsDe } from './modificacao.js?v=0.82';
+import { PODER_PARANORMAL, RITUAIS } from './catalogo.js?v=0.82';
 export const ELEMENTOS_MALDICAO = ['conhecimento', 'energia', 'morte', 'sangue', 'medo'];
 export const PROTECAO_ELEMENTAL = 'Acessório amaldiçoado: Proteção Elemental';
 // ═══════════ amaldicoados ═══════════
@@ -53,7 +53,7 @@ export const AMALDICOADOS = {
   ] },
   // ───────── Livro de Regras · Morte ─────────
   'Amarras Mortais': { el: 'morte', usos: [
-    { nome: 'Agarrar em alcance curto (+10)', acao: 'padrão', custo: 2, ef: { pericia: { luta: 10 } }, dura: 'proxima', nota: 'Alvo Grande ou menor. Ação de movimento para puxar o agarrado até ficar adjacente.' },
+    { nome: 'Agarrar em alcance curto (+10)', acao: 'padrão', custo: 2, ef: { pericia: { luta: 10 }, ataque: 0 }, dura: 'proxima', nota: 'Alvo Grande ou menor. Ação de movimento para puxar o agarrado até ficar adjacente.' },
   ] },
   'Casaco de Lodo': { el: 'morte', vestir: 'Vestido', nota: 'Resistência 5 a corte, impacto, perfuração e Morte; vulnerável a balístico e Energia. Ajuste ao sofrer dano.' },
   'Vislumbre do Fim': { el: 'morte', vestir: 'Vestido', usos: [
@@ -160,7 +160,7 @@ export const AMALDICOADOS = {
     { nome: 'Injetar (você ou adjacente)', acao: 'padrão', dura: 'cena', ef: {}, consome: true, nota: 'Vulnerável a balístico e Energia; na próxima vez que cairia a 0 PV nesta cena, fica com 1 PV.' },
   ] },
   'Instantâneo mortal': { el: 'morte', vestir: 'Empunhado', usos: [
-    { nome: 'Procurar pista com a foto (+1d20)', acao: 'livre', custo: 1, ef: { dadosTodas: 1 }, dura: 'proxima', nota: 'Só se a perícia tiver relação com a morte retratada (mestre decide).' },
+    { nome: 'Procurar pista com a foto (+1d20)', acao: 'livre', custo: 1, ef: { dadosTodas: 1, ataqueDados: 0 }, dura: 'proxima', nota: 'Só se a perícia tiver relação com a morte retratada (mestre decide).' },
   ] },
   'Projétil de Lodo, curto': { el: 'morte', nota: 'Todo o dano da arma vira Morte. No fim da cena a arma se degrada até se desfazer.', usos: [{ nome: 'Disparar', acao: 'padrão', consome: true }] },
   'Projétil de Lodo, longo': { el: 'morte', nota: 'Todo o dano da arma vira Morte. No fim da cena a arma se degrada até se desfazer.', usos: [{ nome: 'Disparar', acao: 'padrão', consome: true }] },
@@ -235,7 +235,7 @@ export const AMALDICOADOS = {
     { nome: 'Copiar? (1d4: par explode de novo)', acao: 'livre', rolar: { f: '1d4', rotulo: 'EFEITO', aplicar: 'tabela' }, tabela: { 2: { texto: 'Par: nova explosão na área.', segue: { f: '8d6', rotulo: 'DANO' } }, 4: { texto: 'Par: nova explosão na área.', segue: { f: '8d6', rotulo: 'DANO' } }, outro: { texto: 'Ímpar: fim das cópias.' } } },
   ] },
   'Faixas da Vidência': { el: 'morte', vestir: 'Vestidas', passivo: { pericia: { intimidacao: 2 } }, nota: '+5 na Defesa e resistências contra efeitos de alcance médio, –5 contra efeitos de além de 9 m. +2 em Intimidação (já aplicado).', usos: [
-    { nome: 'Procurar pista (+2)', acao: 'livre', custo: 1, ef: { todasPericias: 2 }, dura: 'proxima' },
+    { nome: 'Procurar pista (+2)', acao: 'livre', custo: 1, ef: { todasPericias: 2, ataque: 0 }, dura: 'proxima' },
   ] },
   'Joias da Mente': { el: 'conhecimento', vestir: 'Vestidas (as duas peças)', passivo: { pericia: { diplomacia: 2 }, rdMental: 10 } },
   'Larva da Fúria': { el: 'sangue', usos: [

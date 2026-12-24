@@ -1,10 +1,10 @@
-// cris.js — traz agentes do C.R.I.S. (crisordemparanormal.com, encerra em 23/12/2026).
+// cris.js — traz agentes do C.R.I.S. (crisordemparanormal.com, encerrou em 23/12/2026).
 // Dois caminhos: o link público (enquanto o C.R.I.S. estiver no ar) ou a cópia .json baixada por este site.
-import { ARMAS, ATRIBUTOS, CLASSES, ELEMENTOS, ITENS_CATALOGO, NEX, nivelDoNex, ORIGENS, PATENTES, patenteDosPP, PERICIAS, PODERES, PODERES_PARANORMAIS, PROTECOES, RITUAIS, TIPOS_DANO, TRILHAS } from './catalogo.js?v=0.81';
-import { normalizar, derivar, propsDaArma } from './regras.js?v=0.81';
-import { baixarArquivo, esc, escolherArquivo, reduzirImagem, semAcento } from './util.js?v=0.81';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.81';
-import { homebrewsDaFicha } from './cris-homebrew.js?v=0.81';
+import { ARMAS, ATRIBUTOS, CLASSES, ELEMENTOS, ITENS_CATALOGO, NEX, nivelDoNex, ORIGENS, PATENTES, patenteDosPP, PERICIAS, PODERES, PODERES_PARANORMAIS, PROTECOES, RITUAIS, TIPOS_DANO, TRILHAS } from './catalogo.js?v=0.82';
+import { normalizar, derivar, propsDaArma } from './regras.js?v=0.82';
+import { baixarArquivo, esc, escolherArquivo, reduzirImagem, semAcento } from './util.js?v=0.82';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.82';
+import { homebrewsDaFicha } from './cris-homebrew.js?v=0.82';
 
 const API = 'https://firestore.googleapis.com/v1/projects/cris-ordem-paranormal/databases/(default)/documents/';
 const FOTOS = { sheetPictureURL: 'retrato', sheetPictureHurtURL: 'machucado', sheetPictureDyingURL: 'morrendo', sheetPictureDisturbedURL: 'perturbado', sheetPictureCrazyURL: 'enlouquecendo' };
@@ -223,9 +223,11 @@ function converter(lista) {
 }
 function abrirJanela() {
   achados = []; erros = []; busca++;
-  abrirModal('Importar do C.R.I.S.', `<p style="margin-top:0">O C.R.I.S. encerra em <b>23/12/2026</b>. Cole o link de cada agente (abra a ficha lá e copie o endereço). Depois dessa data, só a cópia baixada funciona.</p>
-    <label class="campo"><span>Links dos agentes, um por linha</span><textarea id="cris-links" rows="4" placeholder="https://crisordemparanormal.com/agente/…" autofocus></textarea></label>
-    <div class="linha" style="margin:8px 0;flex-wrap:wrap"><button class="btn sangue" data-acao="cris-buscar">Procurar fichas</button><button class="btn" data-acao="importar">Abrir uma cópia (.json)</button></div>
+  abrirModal('Importar do C.R.I.S.', `<p style="margin-top:0">O C.R.I.S. encerrou em <b>23/12/2026</b>. Se você baixou a cópia (.json) dos seus agentes antes disso, abra ela aqui.</p>
+    <div class="linha" style="margin:8px 0"><button class="btn sangue" data-acao="importar" autofocus>Abrir uma cópia (.json)</button></div>
+    <p class="apagado">Só tem o endereço do agente? Tente abaixo: funciona apenas enquanto o servidor do C.R.I.S. ainda responder.</p>
+    <label class="campo"><span>Links dos agentes, um por linha</span><textarea id="cris-links" rows="4" placeholder="https://crisordemparanormal.com/agente/…"></textarea></label>
+    <div class="linha" style="margin:8px 0;flex-wrap:wrap"><button class="btn" data-acao="cris-buscar">Procurar fichas</button></div>
     <div id="cris-resultado" aria-live="polite"></div>`, '', true);
 }
 // O "Importar" de sempre também aceita a cópia do C.R.I.S.

@@ -1,15 +1,15 @@
 // Aba RITUAIS: grimório, prévia, cartões e a janela de conjurar (conjuração complexa, reter, ritual desconhecido) em etapas.
 
-import { vagaAberta, perfilRitual, podeResolverRitual, problemaAoAprender, derivar, nexSeparado, normalizar, temOpcional, opcoesGasto } from './regras.js?v=0.81';
-import { sofrerDano, recuperar, manterSustentado, marcarCondicao, adicionarMarcador, pararSustentado, analisar } from './combate.js?v=0.81';
-import { ATRIBUTOS, ELEMENTOS, CIRCULOS, CONDICOES, RITUAIS } from './catalogo.js?v=0.81';
-import { esc, sigilo, semAcento, inteiro, uid, botaoAbrir, recolhida } from './util.js?v=0.81';
-import { botoesMecanica } from './ficha-mecanica.js?v=0.81';
-import { estado } from './ficha-base.js?v=0.81';
-import { rolarTesteUI, rolarDanoUI, rolarSolto, oferecerEfeitoRitual, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.81';
-import { ELEM, ELEMENTOS_OPCOES, miniatura, campoImagem, abrirPaginaSah, alvoDeFicha, blocoOcr, fonteTag, comBonusRitual, formulaDaForma, gastar, janelaEscolha, nomesElementos, opcoesAlvos, textoCompleto, textoOcr } from './ficha-base.js?v=0.81';
-import { estaEquipado, temConjuracao } from './ficha-inventario.js?v=0.81';
-import { acoesFicha } from './fichaUI.js?v=0.81';
+import { vagaAberta, perfilRitual, podeResolverRitual, problemaAoAprender, derivar, nexSeparado, normalizar, temOpcional, opcoesGasto, somarDados } from './regras.js?v=0.82';
+import { sofrerDano, recuperar, manterSustentado, marcarCondicao, adicionarMarcador, pararSustentado, analisar } from './combate.js?v=0.82';
+import { ATRIBUTOS, ELEMENTOS, CIRCULOS, CONDICOES, RITUAIS } from './catalogo.js?v=0.82';
+import { esc, sigilo, semAcento, inteiro, uid, botaoAbrir, recolhida } from './util.js?v=0.82';
+import { botoesMecanica } from './ficha-mecanica.js?v=0.82';
+import { estado } from './ficha-base.js?v=0.82';
+import { rolarTesteUI, rolarDanoUI, rolarSolto, oferecerEfeitoRitual, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.82';
+import { ELEM, ELEMENTOS_OPCOES, miniatura, campoImagem, abrirPaginaSah, alvoDeFicha, blocoOcr, fonteTag, comBonusRitual, formulaDaForma, gastar, janelaEscolha, nomesElementos, opcoesAlvos, textoCompleto, textoOcr } from './ficha-base.js?v=0.82';
+import { estaEquipado, temConjuracao } from './ficha-inventario.js?v=0.82';
+import { acoesFicha } from './fichaUI.js?v=0.82';
 
 // ═══════════ rituais-regras ═══════════
 // Regras de RITUAIS que não dependem da tela: requisitos das formas, versões e modos (dano e resistência),
@@ -755,7 +755,7 @@ export async function testarConcentracao(ctx, c, e, h) {
   const { d, K, r, protecao, dtProtecao, dtVontade } = c;
   const { quem } = h;
   // concentração
-  if (dtVontade) { const pv = d.PER.vontade; proxima.dt = String(dtVontade); let t; try { t = await rolarTesteUI({ titulo: `Concentração · ${r.nome}${protecao && dtVontade === dtProtecao ? ` (proteção ${protecao === 2 ? 'pesada' : 'leve'})` : ''}`, quem: quem(), pericia: 'vontade', dados: pv.dados, bonus: pv.bonus }); } finally { proxima.dt = ''; } if (t.total < dtVontade) { ctx.avisar(`Falhou na concentração (${t.total} < ${dtVontade}): o ritual não funciona e os ${K} foram perdidos.`, true); return; } }
+  if (dtVontade) { const pv = d.PER.vontade; proxima.dt = String(dtVontade); let t; try { t = await rolarTesteUI({ titulo: `Concentração · ${r.nome}${protecao && dtVontade === dtProtecao ? ` (proteção ${protecao === 2 ? 'pesada' : 'leve'})` : ''}`, quem: quem(), pericia: 'vontade', extra: pv.extra, dados: pv.dados, bonus: pv.bonus + (d.rituais.find(x => x.uid === r.uid)?.marcado ? 5 : 0) }); } finally { proxima.dt = ''; } if (t.total < dtVontade) { ctx.avisar(`Falhou na concentração (${t.total} < ${dtVontade}): o ritual não funciona e os ${K} foram perdidos.`, true); return; } }
   return true;
 }
 // 5. Teste de Ocultismo (Custo do Paranormal; Medo e ritual desconhecido na conjuração complexa) e resolução do efeito.
@@ -778,12 +778,12 @@ export async function testarOcultismo(ctx, c, e, h) {
   if (!medo || complexa) {
     const pena = efs.length && !praticaMateriais(ficha);
     const oc = d.PER.ocultismo, dt = 20 + custo + (desconhecido ? 5 : 0);
-    const base = oc.dados.pior ? 2 - oc.dados.qtd : oc.dados.qtd, q = base + opsOc.reduce((s, o) => s + (o.dados || 0), 0) - (pena ? 1 : 0) + (componente ? 1 : 0);
+    const dadosOc = opsOc.reduce((s, o) => s + (o.dados || 0), 0) - (pena ? 1 : 0) + (componente ? 1 : 0);
     let bonusOc = opsOc.reduce((s, o) => s + (o.bonus || 0), 0);
     const notasOc = [...opsOc.map(o => o.nome), ...(efs.length ? [`efeito elemental${pena ? ' −1d20' : ''}`] : []), ...(componente ? ['componente +1d20'] : []), ...(desconhecido ? ['ritual desconhecido DT +5'] : [])];
     const usos = {}; for (const o of opsOc) if (o.dadoExtra) { const x = await rolarSolto(`Ocultismo: ${o.nome}`, o.dadoExtra, quem(), { usos }); bonusOc += x; notasOc.push(`${o.dadoExtra}=${x}`); }
     proxima.dt = String(dt);
-    const t = await testar({ titulo: `${medo ? 'Ocultismo' : 'Custo do Paranormal'} · ${r.nome}${nomeForma}${notasOc.length ? ` (${notasOc.join(', ')})` : ''}`, quem: quem(), pericia: 'ocultismo', dados: q >= 1 ? { qtd: q, pior: false } : { qtd: 2 - q, pior: true }, bonus: oc.bonus + bonusOc }, oc.atrUsado, ficha, dt);
+    const t = await testar({ titulo: `${medo ? 'Ocultismo' : 'Custo do Paranormal'} · ${r.nome}${nomeForma}${notasOc.length ? ` (${notasOc.join(', ')})` : ''}`, quem: quem(), pericia: 'ocultismo', dados: somarDados(oc.dados, dadosOc), bonus: oc.bonus + bonusOc }, oc.atrUsado, ficha, dt);
     proxima.dt = '';
     if (t.total < dt && medo) {
       // Medo: sem Custo do Paranormal, mas o ritual não funciona e os custos (PE e Sanidade do Medo) são pagos
@@ -838,7 +838,7 @@ export function acoesRituais(ctx, h) {
       const ficha = f(), d = derivar(ficha), i = Number(el.dataset.i), r = ficha.rituaisRetidos[i]; if (!r) return;
       const oc = d.PER.ocultismo, dt = 20 + r.custo;
       proxima.dt = String(dt);
-      let t; try { t = await rolarTesteUI({ titulo: `Soltar ${r.nome} com calma · Ocultismo DT ${dt}`, quem: quem(), pericia: 'ocultismo', dados: oc.dados, bonus: oc.bonus }); } finally { proxima.dt = ''; }
+      let t; try { t = await rolarTesteUI({ titulo: `Soltar ${r.nome} com calma · Ocultismo DT ${dt}`, quem: quem(), pericia: 'ocultismo', extra: oc.extra, dados: oc.dados, bonus: oc.bonus }); } finally { proxima.dt = ''; }
       const fx = f(), j = fx.rituaisRetidos.findIndex(x => x.uid === r.uid); if (j < 0) return;
       fx.rituaisRetidos.splice(j, 1);
       const k = d.pd ? 'pd' : 'pe';

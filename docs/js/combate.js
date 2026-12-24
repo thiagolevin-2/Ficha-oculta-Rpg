@@ -111,7 +111,7 @@ export function textoDano(formula, opcoes, adicional) {
   } catch { return formula; }
 }
 // "3d20+5" no jeito do livro: 3O+5 (O = dado). Aqui escrevemos "3d20 +5" e "pior de 2d20" quando atributo 0.
-export const textoTeste = ({ qtd, pior }, bonus) => `${pior ? 'pior de ' : ''}${qtd}d20${bonus ? ' ' + comSinal(bonus) : ''}`;
+export const textoTeste = ({ qtd, pior }, bonus, extra = '') => `${pior ? 'pior de ' : ''}${qtd}d20${bonus ? ' ' + comSinal(bonus) : ''}${extra ? ` +${extra}` : ''}`;
 
 // ═══════════ dano ═══════════
 const dado = d;
@@ -148,7 +148,7 @@ export function recuperar(ficha, d, recurso, quantidade) {
   return novo;
 }
 
-const EVOLUCAO_CONDICAO = { fraco: 'debilitado', debilitado: 'inconsciente', fatigado: 'exausto', exausto: 'inconsciente', frustrado: 'esmorecido' };
+export const EVOLUCAO_CONDICAO = { abalado: 'apavorado', fraco: 'debilitado', debilitado: 'inconsciente', fatigado: 'exausto', exausto: 'inconsciente', frustrado: 'esmorecido' };
 const DERIVADAS = {
   petrificado: ['inconsciente'], inconsciente: ['indefeso'], paralisado: ['imovel', 'indefeso'],
   indefeso: ['desprevenido'], cego: ['desprevenido', 'lento'], atordoado: ['desprevenido'], surpreendido: ['desprevenido'],
@@ -214,8 +214,7 @@ export function resolverCondicoesDoTurno(ficha, calcular, rolarDado = dado, test
     d = calcular(ficha);
   }
   if (d.condicoesEfetivas.has('sangrando')) {
-    const n = ficha.atributos.vig + d.ajusteDados.vig + d.ajusteDados.todos;
-    const t = testar({ qtd: n >= 1 ? n : 2 - n, pior: n < 1, titulo: 'Sangramento: teste de Vigor (DT 20)' });
+    const { qtd, pior } = d.dadosAtributo.vig, t = testar({ qtd, pior, titulo: 'Sangramento: teste de Vigor (DT 20)' });
     if (t.total >= 20) {
       ficha.condicoes = ficha.condicoes.filter(x => x !== 'sangrando');
       avisos.push('Sangramento estabilizado pelo teste de Vigor.');
@@ -318,5 +317,5 @@ export function desfazerVirada(ficha, reg) {
     const v = ['gastoTurno', 'numTurno'].includes(k) ? reg.antes[k] : reverter(reg.antes[k], reg.depois[k], ficha[k], k === 'recursos' ? reg.cheio : undefined);
     if (v === undefined) delete ficha[k]; else ficha[k] = structuredClone(v);
   }
-}import { zerarUsos } from './mecanica.js?v=0.81';
+}import { zerarUsos } from './mecanica.js?v=0.82';
 

@@ -1,17 +1,17 @@
-import { sofrerDano, resolverCondicoesDoTurno, iniciarTurno, encerrarTurno, fimDeCena, lembreteSustentados, media, d as dado, textoTeste, registrarVirada, desfazerVirada } from './combate.js?v=0.81';
-import { DOENCAS, VENENOS, ELEMENTOS, ATRIBUTOS, CONDICOES, EVENTOS_INVESTIGACAO, CLASSES, LIVROS_DIGITALIZADOS } from './catalogo.js?v=0.81';
-import { temPeso, derivar, normalizar, fotoDoEstado } from './regras.js?v=0.81';
-import { classeDaFicha } from './natureza.js?v=0.81';
-import { carregarMestre, mestreDeFora, mestreTrocado, salvarMestre } from './armazenamento.js?v=0.81';
-import { avisar, esc, uid, inteiro, semAcento, sigilo, escolherArquivo, comSinal, reduzirImagem, abertos, botaoAbrir, recolhida } from './util.js?v=0.81';
-import { rolarTesteUI, rolarDanoUI, testeSolto, ensaiar, abrirModal, fecharModal, ouvintesRolagem } from './rolagem.js?v=0.81';
-import { SUB_MISSAO, normalizarCaso, normalizarRelatorio, telaCasos, telaRelatorios, janelaMissao, acoesMissao } from './missao.js?v=0.81';
-import { comandoEntrega, janelaEntregar } from './entrega.js?v=0.81';
-import { condicaoPropria, noLivro, opcoesDoLivro, normalizarHomebrew, abaHomebrew, campoHomebrew, acoesHomebrew, exportarPacote } from './homebrew.js?v=0.81';
-import { acoesCrisHomebrew, abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.81';
-import { mesa, assistindo, tirarDaMesa, publicarMapa, ligarMesaACampanha, itemDoFeed, quandoJogadorVoltar, exibirAosJogadores, abrirMesa, fecharMesa, publicarIniciativa, comandoParaJogador, linkConvite, mostrarAosJogadores, imagemValida, enviarHomebrew, guardarRecebidos, publicarLivro } from './mesa.js?v=0.81';
-import { camposDaCampanha, ligarCampanhas, garantirCampanha, campanhaAberta, codigoDaCampanha, guardarCodigo, jogadorNaCampanha, rolagemNaSessao, botaoSessao, telaCampanhas, abaCampanha, acoesCampanha } from './campanha.js?v=0.81';
-import { camposDoMapa, ligarMapas, abaMapa, acoesMapa, campoMapa } from './mapa.js?v=0.81';
+import { sofrerDano, resolverCondicoesDoTurno, iniciarTurno, encerrarTurno, fimDeCena, lembreteSustentados, media, d as dado, textoTeste, registrarVirada, desfazerVirada } from './combate.js?v=0.82';
+import { DOENCAS, VENENOS, ELEMENTOS, ATRIBUTOS, CONDICOES, EVENTOS_INVESTIGACAO, CLASSES, LIVROS_DIGITALIZADOS } from './catalogo.js?v=0.82';
+import { temPeso, derivar, normalizar, fotoDoEstado } from './regras.js?v=0.82';
+import { classeDaFicha } from './natureza.js?v=0.82';
+import { carregarMestre, mestreDeFora, mestreTrocado, salvarMestre } from './armazenamento.js?v=0.82';
+import { avisar, esc, uid, inteiro, semAcento, sigilo, escolherArquivo, comSinal, reduzirImagem, abertos, botaoAbrir, recolhida } from './util.js?v=0.82';
+import { rolarTesteUI, rolarDanoUI, testeSolto, ensaiar, abrirModal, fecharModal, ouvintesRolagem } from './rolagem.js?v=0.82';
+import { SUB_MISSAO, normalizarCaso, normalizarRelatorio, telaCasos, telaRelatorios, janelaMissao, acoesMissao } from './missao.js?v=0.82';
+import { comandoEntrega, janelaEntregar } from './entrega.js?v=0.82';
+import { condicaoPropria, noLivro, opcoesDoLivro, normalizarHomebrew, abaHomebrew, campoHomebrew, acoesHomebrew, exportarPacote } from './homebrew.js?v=0.82';
+import { acoesCrisHomebrew, abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.82';
+import { mesa, assistindo, tirarDaMesa, publicarMapa, ligarMesaACampanha, itemDoFeed, quandoJogadorVoltar, exibirAosJogadores, abrirMesa, fecharMesa, publicarIniciativa, comandoParaJogador, linkConvite, mostrarAosJogadores, imagemValida, enviarHomebrew, guardarRecebidos, publicarLivro } from './mesa.js?v=0.82';
+import { camposDaCampanha, ligarCampanhas, garantirCampanha, campanhaAberta, codigoDaCampanha, guardarCodigo, jogadorNaCampanha, rolagemNaSessao, botaoSessao, telaCampanhas, abaCampanha, acoesCampanha } from './campanha.js?v=0.82';
+import { camposDoMapa, ligarMapas, abaMapa, acoesMapa, campoMapa } from './mapa.js?v=0.82';
 // ═══════════ bestiario ═══════════
 // Fichas de referência. As habilidades de texto são resolvidas pelo mestre.
 export const AMEACAS_BASE = [
@@ -69,7 +69,7 @@ export function definirBestiario(lista) { BESTIARIO = lista.map(preparar); retur
 export async function carregarBestiario() {
   if (BESTIARIO) return BESTIARIO;
   let lista = [];
-  try { const r = await fetch('dados/bestiario.json?v=0.81'); if (r.ok) lista = await r.json(); } catch (e) { console.warn('Bestiário indisponível', e); }
+  try { const r = await fetch('dados/bestiario.json?v=0.82'); if (r.ok) lista = await r.json(); } catch (e) { console.warn('Bestiário indisponível', e); }
   return definirBestiario(lista);
 }
 const CULTISTAS = /^(iniciado|investido|líder de culto)$/i;
@@ -349,8 +349,8 @@ function participanteVivo(p, fichas) {
       recursos: !j ? [] : j.pd != null ? [['PD', j.pd, j.pdMax]] : [['PE', j.pe, j.peMax], ['SAN', j.san, j.sanMax]] };
   }
   const ficha = p.tipo === 'agente' && p.ref ? fichas.find(f => f.id === p.ref) : null;
-  if (!ficha) return { ...p, condicoes: p.condicoes || [], proprias: p.proprias || [], recursos: [], imagem: ehAmeaca(p) ? (npcPorId(p.ref) || fichaDe(p.ref))?.imagem : '' };
-  const d = derivar(ficha);
+  let d = null; if (ficha) try { d = derivar(ficha); } catch (e) { console.warn(e); } // ficha com problema não derruba o combate
+  if (!d) return { ...p, soNome: p.tipo === 'agente', condicoes: p.condicoes || [], proprias: p.proprias || [], recursos: [], imagem: ehAmeaca(p) ? (npcPorId(p.ref) || fichaDe(p.ref))?.imagem : '' };
   return { ...p, nome: ficha.nome || p.nome, pv: d.atual.pv, pvMax: d.pv, desl: d.desl, condicoes: ficha.condicoes, proprias: ficha.marcadores.filter(m => m.homebrew), imagem: fotoDoEstado(ficha, d),
     recursos: d.pd ? [['PD', d.atual.pd, d.pdMax]] : [['PE', d.atual.pe, d.pe], ['SAN', d.atual.san, d.san]] };
 }
@@ -366,7 +366,7 @@ function linhaIniciativa(p, i, vez, aberto) {
     <div class="ini-botoes">${ehAmeaca(p) && fichaDe(p.ref)?.ataques.length ? `<button class="icone-btn" data-acao="m-atacar-alvo" data-i="${i}" aria-label="Atacar um alvo" title="Atacar um alvo">🎯</button>` : ''}<button class="icone-btn" data-acao="m-tirar" data-i="${i}" aria-label="Tirar ${esc(p.nome)} do combate">✕</button></div>
     ${aberto ? `<div class="ini-controles">
       <div class="linha"><input type="number" min="0" id="mp-q-${i}" placeholder="qtd" aria-label="Quantidade"><button class="btn pequeno" data-acao="m-dano" data-i="${i}" data-s="-1">Dano</button><button class="btn pequeno" data-acao="m-dano" data-i="${i}" data-s="1">Cura</button>
-      ${p.tipo === 'jogador' ? '' : `<label class="ini-pv"><small>PV</small><input type="number" data-m-part="${i}.pv" id="mp-pv-${i}" value="${esc(p.pv)}" aria-label="PV de ${esc(p.nome)}"></label>`}
+      ${p.tipo === 'jogador' ? '' : `<label class="ini-pv"><small>PV</small><input type="number" data-m-part="${i}.pv" id="mp-pv-${i}" value="${esc(p.pv)}" aria-label="PV de ${esc(p.nome)}"></label>`}${p.soNome ? `<label class="ini-pv"><small>de</small><input type="number" min="1" data-m-part="${i}.pvMax" id="mp-max-${i}" value="${esc(p.pvMax)}" aria-label="PV máximo de ${esc(p.nome)}"></label>` : ''}
       <button class="btn pequeno" data-acao="m-condicoes" data-i="${i}">Condições</button><button class="btn pequeno so-estreito" data-acao="m-ficha" data-i="${i}">👁 Ficha</button></div>
       <input data-m-part="${i}.nota" id="mp-nota-${i}" value="${esc(p.nota)}" placeholder="anotação…" aria-label="Anotação"></div>` : ''}
   </div>`;
@@ -382,12 +382,12 @@ function fichaNoCombate(p, i, fichas) {
   }
   const f = fichas.find(x => x.id === p.ref); if (!f) return '<p class="apagado">Entrou só pelo nome: não tem ficha.</p>';
   const d = derivar(f), rol = (extra, rotulo, dis = '') => `<button class="rolavel" data-acao="m-agente-rolar" data-id="${esc(f.id)}" ${extra} ${dis ? 'disabled' : ''}><span class="d">${rotulo}</span></button>`;
-  const per = l => `<p class="linha-stat">${l.map(x => rol(`data-pericia="${x.id}"`, `${esc(x.nome)} ${textoTeste(x.dados, x.bonus)}`)).join(' ')}</p>`;
+  const per = l => `<p class="linha-stat">${l.map(x => rol(`data-pericia="${x.id}"`, `${esc(x.nome)} ${textoTeste(x.dados, x.bonus, x.extra)}`)).join(' ')}</p>`;
   const treinadas = d.pericias.filter(x => (f.pericias[x.id] || 0) > 0 && !x.bloqueada), outras = d.pericias.filter(x => !(f.pericias[x.id] > 0) && !x.bloqueada);
   return `<div class="ameaca-bloco no-combate"><p class="apagado">${esc(CLASSES[f.classe] ? classeDaFicha(f).nome : '')} · ${esc(d.textoNivel)}</p>
     <div class="numeros-chave" style="margin:10px 0"><div class="chave"><b>${d.defesa}</b><span>Defesa</span></div><div class="chave"><b>${d.esquivaTotal ?? '—'}</b><span>Esquiva</span></div><div class="chave"><b>${d.desl}m</b><span>Desloc.</span></div></div>
     <p class="linha-stat"><b>Atributos</b>${ATRIBUTOS.map(x => `${x.sigla} ${d.atributosEfetivos[x.id]}`).join(' · ')}</p>
-    ${d.ataques.map((x, k) => `<p class="linha-stat"><b>${esc(x.nome)}</b>${rol(`data-ataque="${k}"`, textoTeste(x.dados, x.bonus), x.bloqueadaTamanho)} ${rol(`data-dano="${k}"`, esc(x.formula))}</p>`).join('')}
+    ${d.ataques.map((x, k) => `<p class="linha-stat"><b>${esc(x.nome)}</b>${rol(`data-ataque="${k}"`, textoTeste(x.dados, x.bonus, x.extra), x.bloqueadaTamanho)} ${rol(`data-dano="${k}"`, esc(x.formula))}</p>`).join('')}
     <h4 class="titulo-vermelho">Perícias treinadas</h4>${treinadas.length ? per(treinadas) : '<p class="apagado">Nenhuma.</p>'}
     <details class="texto-livro-box"><summary>Outras perícias</summary>${per(outras)}</details>
     <p class="apagado">Rola sem gastar PE nem munição. Para isso, <a href="#/agente/${esc(f.id)}">abra a ficha</a>.</p></div>`;
@@ -1106,7 +1106,7 @@ export function acoesMestre(ctx) {
         const d = derivar(ficha);
         for (const msg of resolverCondicoesDoTurno(ficha, derivar, ...sortes)) ctx.avisar(`${ficha.nome}: ${msg}`);
         const sustentar = lembreteSustentados(ficha, d); if (sustentar) ctx.avisar(`${ficha.nome}: ${sustentar}`);
-        if (d.atual.pv <= 0) ficha.recursos.morrendo = Math.min(3, ficha.recursos.morrendo + 1);
+        if (d.atual.pv <= 0) ficha.recursos.morrendo = Math.min(d.limiteMorrendo, ficha.recursos.morrendo + 1);
         if (!d.pd && d.atual.san <= 0) ficha.recursos.enlouquecendo = Math.min(3, ficha.recursos.enlouquecendo + 1);
         if (temPeso(ficha, 'tosse') && tosse(6) === 1) ctx.avisar(`${ficha.nome}: crise de tosse, perde este turno.`);
         ctx.salvarFicha(ficha);
@@ -1131,10 +1131,10 @@ export function acoesMestre(ctx) {
     'm-ficha': el => { const i = Number(el.dataset.i), p = mestre.combate.participantes[i]; if (!p) return; const vivo = participanteVivo(p, ctx.fichas()); abrirModal(vivo.nome, fichaNoCombate(vivo, i, ctx.fichas()), '', true); },
     'm-agente-rolar': el => {
       const f = ctx.fichas().find(x => x.id === el.dataset.id); if (!f) return; const d = derivar(f), quem = f.nome || 'Agente';
-      if (el.dataset.pericia) { const x = d.PER[el.dataset.pericia]; return x.id === 'reflexos' && d.reflexosFalha ? ctx.avisar('Falha automática em Reflexos.') : rolarTesteUI({ titulo: x.nome, quem, dados: x.dados, bonus: x.bonus }); }
+      if (el.dataset.pericia) { const x = d.PER[el.dataset.pericia]; return x.id === 'reflexos' && d.reflexosFalha ? ctx.avisar('Falha automática em Reflexos.') : rolarTesteUI({ titulo: x.nome, quem, extra: x.extra, dados: x.dados, bonus: x.bonus }); }
       const a = d.ataques[Number(el.dataset.ataque ?? el.dataset.dano)]; if (!a) return;
       if (el.dataset.dano != null) return rolarDanoUI({ titulo: a.nome, quem, formula: a.formula, partes: a.partes });
-      return rolarTesteUI({ titulo: `Ataque · ${a.nome}`, quem, dados: a.dados, bonus: a.bonus, margem: a.margem, mult: a.mult, gruposCritico: a.gruposCritico, tipo: 'ataque', criticoExtra: a.criticoExtra, formulaDano: a.formula, partesDano: a.partes });
+      return rolarTesteUI({ titulo: `Ataque · ${a.nome}`, quem, extra: a.extra, dados: a.dados, bonus: a.bonus, margem: a.margem, mult: a.mult, gruposCritico: a.gruposCritico, tipo: 'ataque', criticoExtra: a.criticoExtra, formulaDano: a.formula, partesDano: a.partes });
     },
     'm-dano': el => { const i = Number(el.dataset.i); const q = inteiro(document.getElementById('mp-q-' + i)?.value, 0, 99999, 0); if (!q) return; const p = mestre.combate.participantes[i]; if (!p) return;
       const msg = danoNoParticipante(ctx, p, Number(el.dataset.s) < 0 ? q : -q);
@@ -1224,7 +1224,7 @@ export function acoesMestre(ctx) {
       const def = document.getElementById('alvo-defesa')?.value !== '' ? inteiro(document.getElementById('alvo-defesa').value, 0, 99, 0) : defesaDe(ctx, alvo);
       const t = await rolarTesteUI({ titulo: `${p.nome} · ${x.nome} → ${alvo.nome}`, quem: 'Mestre', dados: { qtd: x.dados, pior: false }, bonus: x.bonus, margem: x.margem, mult: x.mult, tipo: 'ataque', formulaDano: x.dano });
       const acertou = def == null ? null : t.total >= def;
-      abrirModal(`${p.nome} → ${alvo.nome}`, `<p style="font-size:1.1rem">Ataque <b>${t.total}</b>${def != null ? ` contra Defesa <b>${def}</b>: ${acertou ? '<b class="acerto">ACERTOU</b>' : '<b class="erro">ERROU</b>'}` : ' (Defesa do alvo desconhecida)'}${t.critico ? ' · <b class="acerto">CRÍTICO</b>' : ''}</p>`,
+      abrirModal(`${p.nome} → ${alvo.nome}`, `<p style="font-size:1.1rem">Ataque <b>${t.total}</b>${def != null ? ` contra Defesa <b>${def}</b>: ${acertou ? '<b class="acerto">ACERTOU</b>' : '<b class="erro">ERROU</b>'}` : ' (Defesa do alvo desconhecida)'}${t.critico && acertou !== false ? ' · <b class="acerto">CRÍTICO</b>' : ''}</p>`,
         acertou === false ? '<button class="btn" data-acao="fechar-modal">Fechar</button>' : `<button class="btn fantasma" data-acao="fechar-modal">Não aplicar</button><button class="btn sangue" data-acao="m-atacar-alvo-dano" data-i="${el.dataset.i}" data-alvo="${ia}" data-k="${a.ataques.indexOf(x)}" data-crit="${t.critico ? 1 : 0}">Rolar dano em ${esc(alvo.nome)}</button>`, true);
     },
     'm-atacar-alvo-dano': async el => {
@@ -1301,7 +1301,9 @@ export function campoMestre(el, ctx, final = true) {
     gravar();
     return k === 'tipo' ? 'cheio' : 'leve';
   }
-  if (el.dataset.mPart) { const [i, k] = el.dataset.mPart.split('.'); const p = mestre.combate.participantes[Number(i)]; if (!p) return false; if (k === 'pv') { if (!final) return 'leve'; atualizaPv(ctx, p, inteiro(el.value, -9999, 99999)); gravar(); return 'cheio'; } p[k] = k === 'nota' ? txt(el.value, 200) : el.value === '' ? null : inteiro(el.value, -9999, 99999, 0); gravar(); return k === 'nota' ? 'leve' : 'leve'; }
+  if (el.dataset.mPart) { const [i, k] = el.dataset.mPart.split('.'); const p = mestre.combate.participantes[Number(i)]; if (!p) return false; if (k === 'pv') { if (!final) return 'leve'; atualizaPv(ctx, p, inteiro(el.value, -9999, 99999)); gravar(); return 'cheio'; }
+    if (k === 'pvMax') { if (!final) return 'leve'; const max = inteiro(el.value, 1, 99999, p.pvMax); p.pv = p.pv === p.pvMax ? max : Math.min(p.pv, max); p.pvMax = max; gravar(); return 'cheio'; } // PV cheio continua cheio
+    p[k] = k === 'nota' ? txt(el.value, 200) : el.value === '' ? null : inteiro(el.value, -9999, 99999, 0); gravar(); return k === 'nota' ? 'leve' : 'leve'; }
   if ('mBuscaEscudo' in el.dataset) { buscaEscudo = el.value; const box = document.getElementById('jf-busca-res'); if (box) box.innerHTML = resultadosBusca(el.value); return 'leve'; }
   if (campoHomebrew(el, final)) return 'leve';
   if ('mNotasBusca' in el.dataset) { // consulta rápida: esconde os post-its que não batem, sem redesenhar

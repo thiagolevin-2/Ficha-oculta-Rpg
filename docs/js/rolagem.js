@@ -1,9 +1,10 @@
 // rolagem.js — rolar testes, ataques e dano; mostrar o resultado; guardar o histórico.
 // Os dados 3D (do Arcana) só MOSTRAM um resultado já sorteado: a animação não decide nada.
-import { d as sortear, rolarTeste, rolar, media, separar, comSinal, origemDoDano } from './combate.js?v=0.81';
-import { animateDice, diceAnimationsEnabled, setDiceAnimations, diceFromValues } from './dados3d.js?v=0.81';
-import { carregarRolagens, salvarRolagens } from './armazenamento.js?v=0.81';
-import { esc, avisar } from './util.js?v=0.81';
+import { d as sortear, rolarTeste, rolar, media, separar, comSinal, origemDoDano } from './combate.js?v=0.82';
+import { animateDice, diceAnimationsEnabled, setDiceAnimations, diceFromValues } from './dados3d.js?v=0.82';
+import { carregarRolagens, salvarRolagens } from './armazenamento.js?v=0.82';
+import { esc, avisar } from './util.js?v=0.82';
+import { somarDados } from './regras.js?v=0.82';
 let historico = carregarRolagens();
 // modificadores da PRÓXIMA rolagem (bandeja): dados a mais/menos e bônus fixo
 export const proxima = { dados: 0, bonus: 0, dt: '' };
@@ -26,13 +27,13 @@ const pedeDados = quem => presencialLigado() && (!!quem && quem !== 'Mestre' || 
 const plural = (n, lados) => `${n} ${n === 1 ? 'dado' : 'dados'} de ${lados} lados (${n}d${lados})`;
 const DICA_DADO = { 2: 'd2: jogue uma moeda. Cara vale 1 e coroa vale 2.', 3: 'd3: role um d6. 1–2 vale 1, 3–4 vale 2 e 5–6 vale 3.', 100: 'd100: role dois d10, um para a dezena e outro para a unidade. 00 vale 100.' };
 // Janela por cima de tudo: não some se a tela mudar nem mexe na janela que está embaixo. Devolve os números digitados, ou null = "o site rola".
-function perguntar({ titulo, quem = '', texto, campos, conta, soDigitar = false }) {
+function perguntar({ titulo, quem = '', texto, campos = [], conta = () => '', soDigitar = false, pular = 'O site rola desta vez', confirmar = 'Confirmar' }) {
   return new Promise(resolve => {
     const j = document.createElement('dialog'); j.className = 'modal pedir-dados'; j.setAttribute('aria-label', titulo);
     j.innerHTML = `<form><header><h2>${esc(titulo)}</h2></header><div class="corpo-modal">${quem ? `<p class="apagado">${esc(quem)}</p>` : ''}<p class="pedir-texto">${texto}</p>
       <div class="pedir-campos">${campos.map((c, i) => `<label class="campo"><span>${c.rotulo}</span><input type="number" inputmode="numeric" step="1" required min="${c.min}" max="${c.max}" ${i ? '' : 'autofocus'} autocomplete="off"></label>`).join('')}</div>
       <p class="pedir-conta" aria-live="polite">&nbsp;</p></div>
-      <footer>${soDigitar ? '' : '<button type="button" class="btn fantasma">O site rola desta vez</button>'}<button class="btn sangue">Confirmar</button></footer></form>`;
+      <footer>${soDigitar ? '' : `<button type="button" class="btn fantasma">${pular}</button>`}<button class="btn sangue">${confirmar}</button></footer></form>`;
     const form = j.firstChild, campo = [...form.querySelectorAll('input')], ler = () => campo.map(c => Number(c.value));
     let pronto = false;
     const fim = r => { pronto = true; j.close(); j.remove(); resolve(r); };
@@ -80,6 +81,8 @@ export async function testeSolto({ titulo, quem, ...t }) {
 }
 // Qual foi um certo d20 já rolado na mesa (Valer-se do Caos olha o último dado)
 export const qualDado = async (titulo, quem, texto) => (await perguntar({ titulo, quem, texto, campos: [{ rotulo: 'Quanto deu', min: 1, max: 20 }], conta: ([v]) => `<b>${v}</b>`, soDigitar: true }))[0];
+// Na macro: o que depende do acerto só é cobrado se o ataque acertou
+export const perguntarAcerto = async (titulo, quem, total) => !!await perguntar({ titulo, quem, texto: `O ataque deu <b>${total}</b>. Acertou o alvo?`, pular: 'Errou', confirmar: 'Acertou' });
 // Regras que sorteiam no meio da conta (Em Chamas, Sangramento): ensaia numa cópia, pergunta cada dado que faltar e devolve
 // [rolarDado, testar] com as respostas, para a conta de verdade. [] = o site sorteia, como sempre.
 export async function ensaiar(quem, rodar) {
@@ -101,6 +104,8 @@ const opcoesDe = item => fichaQueRola(item)?.opcoes || [];
 // Mesa presencial: o que é de graça e depende do dado que saiu a pessoa faz com o dado na mão, antes de digitar
 const lembreteRerrolar = item => opcoesDe(item).filter(o => o.abre && !o.custo).map(o => `<br><small><b>${esc(o.nome)}:</b> ${esc(o.regra)}</small>`).join('');
 const gruposDe = item => item.valores ? [{ lados: 20, valores: item.valores }] : item.grupos || [];
+// Crítico: acertar com o dado na margem (LR p. 54). Errou a Defesa, o dado alto não vale nada
+const ehCritico = (item, dado) => item.tipo === 'ataque' && dado >= item.margem && !(item.dt && item.total < item.dt);
 const servem = (item, o) => gruposDe(item).flatMap((g, i) => (g.lados === 20) !== (o.dado === 'd20') ? [] : g.valores.flatMap((v, j) => v <= o.ate ? [{ i, j, v, lados: g.lados }] : []));
 const memoria = new WeakMap(); // item → { usos, depois }
 function disponiveis(item, usos, falhou) {
@@ -111,7 +116,7 @@ function disponiveis(item, usos, falhou) {
 function refazerConta(item) {
   if (!item.valores) return;
   const v = item.pior ? Math.min(...item.valores) : Math.max(...item.valores);
-  Object.assign(item, { indice: item.valores.indexOf(v), total: v + item.bonus, critico: item.tipo === 'ataque' && v >= item.margem });
+  Object.assign(item, { indice: item.valores.indexOf(v), total: v + item.bonus }); item.critico = ehCritico(item, v);
 }
 const anotar = (item, o, texto) => { item.rerrolado = [...item.rerrolado || [], `${o.nome} (${texto})`]; };
 async function rolarDeNovo(item, o, alvo) {
@@ -167,7 +172,7 @@ async function oferecerRerrolar(item, { decide, contra = false, usos = {}, pedid
   memoria.set(item, { usos, depois: item.valores ? decide === undefined && !item.dt : item.arma === true }); // na macro, o total já entrou na soma
   const dt = typeof decide === 'number' ? decide : item.dt; let trocou = false;
   for (;;) {
-    const falhou = dt && item.valores ? item.total < dt && !item.critico : null, inutil = item.valores && !item.pior && Math.max(...item.valores) === 20;
+    const falhou = dt && item.valores ? item.total < dt : null, inutil = item.valores && !item.pior && Math.max(...item.valores) === 20;
     const lista = disponiveis(item, usos, falhou), sozinha = !item.fisico && !inutil && lista.some(o => o.abre);
     if (!lista.length || !(pedido || sozinha || decide !== false && (falhou || decide === true))) return trocou;
     const ficha = fichaQueRola(item), r = await janelaRerrolar(item, falhou === false || decide === false ? lista.filter(o => o.abre) : lista, ficha);
@@ -224,19 +229,16 @@ function registrar(item) {
 const dadosAnim = (valores, indice, lados = 20) => valores.slice(0, 12).map(v => ({ sides: lados, value: v, selected: true }));
 
 // Teste de perícia/atributo/ataque. dados: { qtd, pior } (já com condições). bonus: soma fixa.
-export async function rolarTesteUI({ titulo, quem = '', dados, bonus = 0, margem = 21, mult = 2, gruposCritico = 1, tipo = 'teste', formulaDano = '', criticoExtra = '', subtitulo = '', tituloDano = '', rotuloDano = '', pericia = '', partesDano, armaUid, decide }) {
-  let qtd = dados.qtd, pior = dados.pior;
-  // aplica os dados extras da bandeja (no Ordem, +1D = um d20 a mais; com atributo 0 a conta inverte)
-  if (proxima.dados) {
-    const efetivo = (pior ? 2 - qtd : qtd) + proxima.dados; // volta ao "valor do atributo" e soma
-    if (efetivo >= 1) { qtd = efetivo; pior = false; } else { qtd = 2 - efetivo; pior = true; }
-  }
+export async function rolarTesteUI({ titulo, quem = '', dados, bonus = 0, margem = 21, mult = 2, gruposCritico = 1, tipo = 'teste', formulaDano = '', criticoExtra = '', subtitulo = '', tituloDano = '', rotuloDano = '', pericia = '', partesDano, armaUid, decide, extra = '' }) {
+  if (extra) { const n = await rolarSolto('Dado extra do teste', extra, quem); bonus += n; titulo += ` (+${extra}: ${n})`; }
+  let { qtd, pior } = somarDados(dados, proxima.dados); // dados a mais ou a menos da bandeja
   const bonusTotal = bonus + proxima.bonus;
   const dt = Number(proxima.dt) || null;
   qtd = Math.max(1, Math.min(20, qtd)); proxima.dados = 0; proxima.bonus = 0;
   const valor = pedeDados(quem) ? await pedirD20({ titulo, quem, qtd, pior, bonus: bonusTotal, dt, lembrete: lembreteRerrolar({ tipo, quem, pericia, valores: [] }) }) : null;
   const r = rolarTeste({ qtd, pior, bonus: bonusTotal, margem, valor });
-  const item = { tipo, titulo, quem, valores: r.valores, indice: r.indice, pior: r.pior, bonus: bonusTotal, total: r.total, critico: tipo === 'ataque' && r.critico, dt, formulaDano, criticoExtra, mult, gruposCritico, margem, tituloDano, rotuloDano, pericia, partesDano, armaUid };
+  const item = { tipo, titulo, quem, valores: r.valores, indice: r.indice, pior: r.pior, bonus: bonusTotal, total: r.total, dt, formulaDano, criticoExtra, mult, gruposCritico, margem, tituloDano, rotuloDano, pericia, partesDano, armaUid };
+  item.critico = ehCritico(item, r.escolhido);
   if (valor) item.fisico = qtd; // quantos d20 a pessoa rolou; valores guarda só o que valeu
   await animar(item);
   await oferecerRerrolar(item, { decide });
@@ -272,7 +274,7 @@ async function animar(item) {
   if (item.fisico || !diceAnimationsEnabled()) return;
   try {
     if (item.valores) {
-      await animateDice(dadosAnim(item.valores, item.indice), { label: item.titulo, total: item.total, subtitle: item.pior ? 'ATRIBUTO ZERO: VALE O PIOR' : `${item.valores.length}d20 · VALE O MELHOR`, dc: item.dt, natural: item.valores[item.indice], kind: item.tipo === 'ataque' ? 'attack' : 'check', criticalThreshold: item.margem || 21, quem: item.quem });
+      await animateDice(dadosAnim(item.valores, item.indice), { label: item.titulo, total: item.total, subtitle: item.pior ? 'MENOS DE 1 DADO: VALE O PIOR' : `${item.valores.length}d20 · VALE O MELHOR`, dc: item.dt, natural: item.valores[item.indice], kind: item.tipo === 'ataque' ? 'attack' : 'check', criticalThreshold: item.margem || 21, quem: item.quem });
     } else {
       // d2 vira moeda e d100 vira dois d10 (dezenas e unidades); outros tamanhos não têm modelo 3D
       await animarDados(item.grupos, { label: item.titulo, total: item.total, subtitle: item.multiplicador > 1 ? `CRÍTICO ×${item.multiplicador}` : (item.rotulo || 'DANO'), kind: item.rotulo === 'CURA' ? 'heal' : item.rotulo === 'EFEITO' ? 'effect' : 'damage', quem: item.quem });
@@ -359,7 +361,7 @@ function mostrarResultado(item) {
     const [classe, texto] = vereditoTexto(item);
     corpo = `<div class="resultado-grande">${item.critico ? '<span class="respingo-critico" aria-hidden="true"></span>' : ''}<div class="total">${item.total}</div>
       <div class="dados-d20" aria-label="Dados rolados">${htmlDadosD20(item)} ${item.bonus ? `<b>${comSinal(item.bonus)}</b>` : ''}</div>
-      <p class="apagado dossie-txt" style="margin-top:6px">${item.pior ? 'Atributo 0: fica com o PIOR dado.' : `${item.fisico || item.valores.length}d20, fica com o MELHOR.`}${item.fisico ? ' Dado físico.' : ''}${item.tipo === 'ataque' ? ` Crítico em ${item.margem}+ (×${item.mult}).` : ''}</p>
+      <p class="apagado dossie-txt" style="margin-top:6px">${item.pior ? `${item.fisico || item.valores.length}d20, fica com o PIOR.` : `${item.fisico || item.valores.length}d20, fica com o MELHOR.`}${item.fisico ? ' Dado físico.' : ''}${item.tipo === 'ataque' ? ` Crítico em ${item.margem}+ (×${item.mult}).` : ''}</p>
       ${texto ? `<div class="veredito ${classe}">${texto}</div>` : ''}</div>`;
   } else {
     const critico = item.multiplicador > 1 ? ` · crítico ×${item.multiplicador} (${item.multiplicarExpressao ? 'dano extra inteiro' : 'só os dados da arma'})` : '';

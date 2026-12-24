@@ -1,12 +1,12 @@
 // Peças comuns da ficha: textos dos livros, cartões de habilidade, janelas de escolha, gasto de PE e as ferramentas das ações.
 
-import { registrarMaldições, cobrarMaldição } from './amaldicoados.js?v=0.81';
-import { ataqueFurtivo, perfilRitual, temPeso, derivar, temOpcional, textoDaRegra, usaPD } from './regras.js?v=0.81';
-import { sofrerDano, recuperar } from './combate.js?v=0.81';
-import { PERICIA, ELEMENTOS, USAVEIS } from './catalogo.js?v=0.81';
-import { esc, romano, semAcento, lerTextos } from './util.js?v=0.81';
-import { rolarTesteUI, rolarSolto, abrirModal } from './rolagem.js?v=0.81';
-import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.81';
+import { registrarMaldições, cobrarMaldição } from './amaldicoados.js?v=0.82';
+import { ataqueFurtivo, perfilRitual, temPeso, derivar, temOpcional, textoDaRegra, usaPD } from './regras.js?v=0.82';
+import { sofrerDano, recuperar } from './combate.js?v=0.82';
+import { PERICIA, ELEMENTOS, USAVEIS } from './catalogo.js?v=0.82';
+import { esc, romano, semAcento, lerTextos, uid } from './util.js?v=0.82';
+import { rolarTesteUI, rolarSolto, qualDado, abrirModal } from './rolagem.js?v=0.82';
+import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.82';
 
 // ═══════════ ficha-estado ═══════════
 // Estado da tela da ficha que precisa ser lido e alterado por mais de um arquivo (abas, janelas e ações).
@@ -60,9 +60,10 @@ export const DURA = { cena: 'até o fim da cena', rodada: 'até o seu próximo t
 export function descreverEf(ef, f) {
   const nomeV = v => (typeof v === 'string' ? `+${f.atributos[v]} (${v.toUpperCase()})` : (v >= 0 ? '+' : '') + v);
   const partes = [];
-  const rot = { defesa: 'Defesa', resistencia: 'resistências', rd: 'RD', rdMental: 'RD mental', desl: 'desloc.', todasPericias: 'todas as perícias', dadosTodas: 'd20 a mais em perícias', ataque: 'ataque', ataqueDados: 'd20 a mais no ataque', dano: 'dano', margemTodas: 'margem de ameaça', dtRitual: 'DT de rituais', limiteAcao: `limite de ${usaPD(f) ? 'PD' : 'PE'} por turno` };
+  const rot = { defesa: 'Defesa', resistencia: 'resistências', rd: 'RD', rdMental: 'RD mental', desl: 'desloc.', todasPericias: 'todas as perícias', dadosTodas: 'd20 em todas as perícias', ataque: 'ataque', ataqueDados: 'd20 a mais no ataque', dano: 'dano', margemTodas: 'margem de ameaça', dtRitual: 'DT de rituais', limiteAcao: `limite de ${usaPD(f) ? 'PD' : 'PE'} por turno` };
   for (const [k, v] of Object.entries(ef)) {
     if (k === 'pericia' || k === 'dadosPericia') { for (const [p, x] of Object.entries(v)) partes.push(`${nomeV(x)}${k === 'dadosPericia' ? 'd20' : ''} ${PERICIA[p]?.nome || p}`); }
+    else if (['ataque', 'ataqueDados'].includes(k) && !v) partes.push('não vale em ataques');
     else if (k === 'arma') partes.push('arma de sangue nos ataques');
     else if (k === 'assassinar') partes.push('o próximo Ataque Furtivo dobra os dados');
     else partes.push(`${nomeV(v)} ${rot[k] || k}`);
@@ -152,13 +153,13 @@ if (typeof document !== 'undefined' && document.addEventListener) document.addEv
 }, true);
 // ---------- Janela "Gastar PE" antes de rolar (passo 9) ----------
 // Ataque Especial e Especialista em Matar: todas as formas de dividir o bônus, cada uma com o custo. valor "2:1" = 2 passos no ataque e 1 no dano
-const divisoes = (o, k) => Array.from({ length: o.maxPassos }, (_, j) => j + 1).flatMap(n => Array.from({ length: n + 1 }, (_, dn) => {
+export const divisoes = (o, k, atual = '') => Array.from({ length: o.maxPassos }, (_, j) => j + 1).flatMap(n => Array.from({ length: n + 1 }, (_, dn) => {
   const em = [[n - dn, 'ataque'], [dn, 'dano']].filter(([q]) => q).map(([q, onde]) => `+${q * o.valorPasso} no ${onde}`);
-  return `<option value="${n - dn}:${dn}">${o.custoPorPassos(n)} ${k}: ${em.join(' e ')}</option>`;
+  return `<option value="${n - dn}:${dn}" ${`${n - dn}:${dn}` === atual ? 'selected' : ''}>${o.custoPorPassos(n)} ${k}: ${em.join(' e ')}</option>`;
 })).join('');
 export const custoDivisao = (o, k) => (o.maxPassos > 1 ? `${o.custoPorPassos(1)} a ${o.custoPorPassos(o.maxPassos)} ${k}` : `${o.custoPorPassos(1)} ${k}`);
 export const textoDivisao = o => `Soma +${o.valorPasso}${o.maxPassos > 1 ? ` a +${o.valorPasso * o.maxPassos}` : ''} no teste de ataque, no dano, ou dividido entre os dois.${o.nota ? ` ${o.nota}` : ''}`;
-export const textoGasto = o => [[o.bonus && `+${o.bonus}`, o.dados && `+${o.dados}d20`, o.dadoExtra && `+${o.dadoExtra}`, o.margem && `+${o.margem} na margem`, o.mult && `+${o.mult} no multiplicador`].filter(Boolean).join(' '), o.nota].filter(Boolean).join('. ');
+export const textoGasto = o => [[o.bonus && `+${o.bonus}`, o.dados && `+${o.dados}d20`, o.dadoExtra && `+${o.dadoExtra}`, o.dano && `+${o.dano} no dano`, o.margem && `+${o.margem} na margem`, o.mult && `+${o.mult} no multiplicador`].filter(Boolean).join(' '), o.nota].filter(Boolean).join('. ');
 export function janelaGasto(f, d, alvo, ops) {
   const k = d.pd ? 'PD' : 'PE', ataque = alvo.tipo === 'ataque', furtivo = ataque && ataqueFurtivo(f, d);
   const titulo = ataque ? `Ataque · ${d.ataques[alvo.i].nome}` : d.PER[alvo.id].nome;
@@ -231,9 +232,9 @@ export function ferramentasFicha(ctx) {
     if (perda) ctx.avisar(`Preço da maldição: −${perda} ${derivar(ficha).pd ? 'PD' : 'Sanidade'}.`, true);
   };
   const testar = async (opcoes, atributo, ficha = f(), dificuldade) => {
-    const resultado = await rolarTesteUI({ ...opcoes, decide: dificuldade ?? opcoes.decide });
+    const resultado = await rolarTesteUI({ ...opcoes, extra: opcoes.extra ?? (derivar(ficha).extraAtributo[atributo] || ''), decide: dificuldade ?? opcoes.decide });
     const dt = dificuldade ?? resultado.dt;
-    if (atributo && dt && resultado.total < dt && !resultado.critico) cobrar(ficha, atributo);
+    if (atributo && dt && resultado.total < dt) cobrar(ficha, atributo);
     return resultado;
   };
   const mudarPv = (alvo, delta) => {
@@ -268,5 +269,25 @@ export function ferramentasFicha(ctx) {
     ctx.avisar(`${gota ? 'Gota' : 'Pulmão Ruim'}: ${q} de dano.`);
     ctx.render();
   };
-  return { f, salvar, quem, cobrar, testar, mudarPv, ataqueValido, consumirDisparo, danoDaIdade };
+  // Cobra o que foi escolhido (somarGastos), liga o que for preciso e rola os dados extras do teste. false = faltou PE
+  const pagarGastos = async g => {
+    const ficha = f(), d = derivar(ficha), mais = g.custo ? d.custoCondicao : 0;
+    g.custo += mais;
+    if (!gastar(ficha, d, g.custo, d.limiteAcao, g.minimo + mais, g.cobrar)) return false;
+    if (g.carga) ficha.cargasAntecipacao++;
+    if (g.assassinar) ficha.efeitos.push({ uid: uid(), nome: 'Assassinar', dura: 'turno', nota: USAVEIS.Assassinar.nota, ef: { ...USAVEIS.Assassinar.ef } });
+    ctx.salvarFicha(ficha);
+    const usos = {}; for (const e of g.extras) { const n = await rolarSolto('Dado extra do teste', e, quem(), { usos }); g.bonus += n; g.ataque.bonus.push([`Dado extra (${e})`, n]); g.nomes.push(`${e}=${n}`); }
+    return true;
+  };
+  // Valer-se do Caos: o dado extra é o último rolado
+  const cobrarCaos = async (item, caos) => {
+    if (!caos || !item?.valores) return;
+    const extra = item.fisico ? await qualDado('Valer-se do Caos', quem(), 'Quanto deu o <b>dado extra</b>, o último d20 que você rolou neste teste?') : item.valores[item.valores.length - 1];
+    if (extra > caos) return ctx.avisar(`Valer-se do Caos: dado extra ${extra}. Se o teste falhar, perca 1d4 de Sanidade.`);
+    const perda = await rolarSolto('Valer-se do Caos: perda', '1d4', quem(), { contra: true }), ficha = f(), d = derivar(ficha), k = d.pd ? 'pd' : 'san';
+    ficha.recursos[k] = d.atual[k] - perda;
+    ctx.salvarFicha(ficha); ctx.avisar(`Valer-se do Caos: o dado extra deu ${extra}. Perdeu ${perda} de ${d.pd ? 'PD' : 'Sanidade'}.`, true);
+  };
+  return { f, salvar, quem, cobrar, testar, mudarPv, ataqueValido, consumirDisparo, danoDaIdade, pagarGastos, cobrarCaos };
 }

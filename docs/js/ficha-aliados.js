@@ -1,11 +1,11 @@
 // Aliados, drones e veículos (parte de baixo do Inventário), remédios modificados e os usos de perícia dos Arquivos Secretos.
-import { ALIADO, ALIADOS, AVARIAS, DRONES, FORA_UTILITARIO, MOD_ITEM, NOME_DRONE, PERICIA, PERICIAS, POTENCIAS, REGALIAS, REMEDIOS, USOS_PERICIA, VEICULOS, tipoItemMod, ITENS_CATALOGO } from './catalogo.js?v=0.81';
-import { aliadosDaFicha, categoriaEquipamento, dadosDoTeste, derivar, limiteDeAliados, normalizar, numerosDrone, temOpcional, vagasDroneTrilha } from './regras.js?v=0.81';
-import { marcarCondicao, recuperar, sofrerDano } from './combate.js?v=0.81';
-import { registrarMaldições } from './amaldicoados.js?v=0.81';
-import { DURA, botoesDados, cat, consumirProximas, fonteTag, gastar, janelaEscolha, janelaMultipla } from './ficha-base.js?v=0.81';
-import { fecharModal, rolarDanoUI, rolarTesteUI } from './rolagem.js?v=0.81';
-import { esc, inteiro, uid } from './util.js?v=0.81';
+import { ALIADO, ALIADOS, AVARIAS, DRONES, FORA_UTILITARIO, MOD_ITEM, NOME_DRONE, PERICIA, PERICIAS, POTENCIAS, REGALIAS, REMEDIOS, USOS_PERICIA, VEICULOS, tipoItemMod, ITENS_CATALOGO } from './catalogo.js?v=0.82';
+import { aliadosDaFicha, categoriaEquipamento, dadosDoTeste, derivar, limiteDeAliados, normalizar, numerosDrone, temOpcional, vagasDroneTrilha } from './regras.js?v=0.82';
+import { marcarCondicao, recuperar, sofrerDano } from './combate.js?v=0.82';
+import { registrarMaldições } from './amaldicoados.js?v=0.82';
+import { DURA, botoesDados, cat, consumirProximas, fonteTag, gastar, janelaEscolha, janelaMultipla } from './ficha-base.js?v=0.82';
+import { fecharModal, rolarDanoUI, rolarTesteUI } from './rolagem.js?v=0.82';
+import { esc, inteiro, uid } from './util.js?v=0.82';
 
 const linkLivro = (fonte, pagina) => `<a href="#/acervo/${fonte === 'LR' ? 'base' : fonte.toLowerCase()}/${pagina}">${fonte} p. ${fonte === 'LR' ? pagina - 10 : pagina}</a>`;
 const metros = n => String(n).replace('.', ',') + ' m';
@@ -291,9 +291,11 @@ export function acoesAliados(ctx, h) {
       if (total < dt) return ctx.avisar(`${u.nome}: falhou (${total} contra DT ${dt}).`, true);
       const cincos = Math.floor((total - dt) / 5);
       if (u.id === 'blindar' && dt === 20) ativar(ficha, u.nome, 'cena', 'Só no próximo teste de Vontade: desative depois dele.', { pericia: { vontade: 5 } });
-      if (u.id === 'analisar') ativar(ficha, u.nome, 'cena', 'Até o fim do seu próximo turno: desative depois.', { todasPericias: 2 + cincos, ataque: 2 + cincos, defesa: 2 + cincos });
+      if (u.id === 'analisar') ativar(ficha, u.nome, 'cena', 'Até o fim do seu próximo turno: desative depois.', { todasPericias: 2 + cincos, defesa: 2 + cincos });
+      const emMim = u.id === 'resguardar' && confirm('O rito protege você?\n\nOK = em mim\nCancelar = na pessoa adjacente');
+      if (emMim) ativar(ficha, u.nome, 'cena', '', { pericia: { vontade: 2 } });
       salvar();
-      ctx.avisar(`${u.nome}: ${{ blindar: dt === 20 ? '+5 no próximo teste de Vontade.' : 'o aliado faz Vontade DT 20; se passar, recebe +5 no próximo teste de Vontade.', obter: `${1 + cincos} informação(ões).`, rastrear: 'você refez o trajeto do aparelho.', analisar: `+${2 + cincos} em testes e na Defesa.` }[u.id]}`);
+      ctx.avisar(`${u.nome}: ${{ blindar: dt === 20 ? '+5 no próximo teste de Vontade.' : 'o aliado faz Vontade DT 20; se passar, recebe +5 no próximo teste de Vontade.', obter: `${1 + cincos} informação(ões).`, rastrear: 'você refez o trajeto do aparelho.', analisar: `+${2 + cincos} em testes e na Defesa.`, resguardar: `${emMim ? 'você recebe' : 'a pessoa adjacente recebe'} +2 em testes de Vontade até o fim da cena.` }[u.id]}`);
     },
   };
 }

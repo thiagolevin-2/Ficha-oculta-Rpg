@@ -1,10 +1,10 @@
 // ficha-mecanica.js — efeito mecânico: o editor (aba do homebrew e janela na ficha) e o botão Usar.
-import { derivar, normalizar } from './regras.js?v=0.81';
-import { marcarCondicao, recuperar, sofrerDano } from './combate.js?v=0.81';
-import { ACAO, ALCANCE, ALVOS, CONTADOS, CUSTOS, DT_COM, EM, ESCALA, FAZ, FORMAS, LISTAS, PASSA, QUANDO, RESISTE, SOZINHOS, aoUsar, daLista, fatorDe, USOS, efeitoValido, fontes, naForma, normalizarMecanica, temUso, textoEfeito, textoMecanica, textoResiste, textoUsos, zerarUsos } from './mecanica.js?v=0.81';
-import { abrirModal, fecharModal, rolarDanoUI } from './rolagem.js?v=0.81';
-import { gastar } from './ficha-base.js?v=0.81';
-import { esc, uid } from './util.js?v=0.81';
+import { derivar, normalizar } from './regras.js?v=0.82';
+import { marcarCondicao, recuperar, sofrerDano } from './combate.js?v=0.82';
+import { ACAO, ALCANCE, ALVOS, CONTADOS, CUSTOS, DT_COM, EM, ESCALA, FAZ, FORMAS, LISTAS, PASSA, QUANDO, RESISTE, SOZINHOS, aoUsar, daLista, fatorDe, USOS, efeitoValido, fontes, naForma, normalizarMecanica, temUso, textoEfeito, textoMecanica, textoResiste, textoUsos, zerarUsos } from './mecanica.js?v=0.82';
+import { abrirModal, fecharModal, rolarDanoUI } from './rolagem.js?v=0.82';
+import { gastar } from './ficha-base.js?v=0.82';
+import { esc, uid } from './util.js?v=0.82';
 
 // ---------- editor ----------
 // opção com um terceiro valor entra no grupo com esse nome
@@ -83,7 +83,7 @@ export function acoesMecanica(ctx, { f, salvar, quem }) {
     },
     'mec-desligar': el => { const x = achar(el); if (!x?.mecanica) return; x.mecanica.ligado = false; salvar(); ctx.avisar(`${x.nome} desligado.`); },
     'mec-novo-dia': () => { zerarUsos(f(), 'dia'); salvar(); ctx.avisar('Usos do dia renovados.'); },
-    'mec-usar': async el => {
+    'mec-usar': async el => { // devolve true quando deu certo: a macro precisa saber
       const ficha = f(), x = achar(el), m = x?.mecanica, forma = el.dataset.forma; if (!m) return;
       if (!forma && el.dataset.lista === 'rituais' && m.efeitos.some(e => e.forma)) return abrirModal(`${x.nome}: qual forma você lançou?`, `<div class="cartoes">${[['basica', 'Básica'], ['discente', 'Discente'], ['verdadeiro', 'Verdadeira']].map(([k, n]) => `<button class="cartao" data-acao="mec-usar" data-forma="${k}" ${ref('rituais', x)}><b>${n}</b><small>${esc(m.efeitos.filter(e => naForma(e, k)).map(e => textoEfeito({ ...e, forma: '' })).join(' · ') || 'Nenhum efeito nesta forma')}</small></button>`).join('')}</div>`);
       const efeitos = m.efeitos.filter(e => naForma(e, forma)), agora = { ...m, efeitos }; if (forma) fecharModal();
@@ -117,6 +117,7 @@ export function acoesMecanica(ctx, { f, salvar, quem }) {
       }
       const fim = proxima.length && ctx.fichas().find(y => y.id === id); if (fim) { porEfeito(fim, proxima); ctx.salvarFicha(fim); ctx.render(); }
       ctx.avisar(`${titulo}${msgs.length ? `: ${msgs.join(' · ')}` : ' usado'}.`);
+      return true;
     },
   };
 }

@@ -1,13 +1,13 @@
-// cris-homebrew.js — traz homebrews do C.R.I.S. (encerra em 23/12/2026) pelo link ou pela cópia .json, e de uma ficha daqui.
-import { ARMAS, ELEMENTOS, ITEM_INFO, ITENS_CATALOGO, PROTECOES, TIPOS_DANO } from './catalogo.js?v=0.81';
-import { AMALDICOADOS } from './amaldicoados.js?v=0.81';
-import { achar, buscarDocumento, categoria, chave, imagemCopiada, linhas, lista, modsEmTexto, num, semHtml, urlFoto } from './cris.js?v=0.81';
-import { CLASSES } from './catalogo.js?v=0.81';
-import { faltaDizer } from './natureza.js?v=0.81';
-import { propsDaArma } from './regras.js?v=0.81';
-import { JEITOS_ARMA, abrirForm, fichaDestino, formulaCerta, irPara, linhasDados, modificacoesDosItens, normalizarHomebrew, perguntarEspecie, receber } from './homebrew.js?v=0.81';
-import { abrirModal } from './rolagem.js?v=0.81';
-import { baixarArquivo, comSinal, esc, escolherArquivo, reduzirImagem } from './util.js?v=0.81';
+// cris-homebrew.js — traz homebrews do C.R.I.S. (encerrou em 23/12/2026) pelo link ou pela cópia .json, e de uma ficha daqui.
+import { ARMAS, ELEMENTOS, ITEM_INFO, ITENS_CATALOGO, PROTECOES, TIPOS_DANO } from './catalogo.js?v=0.82';
+import { AMALDICOADOS } from './amaldicoados.js?v=0.82';
+import { achar, buscarDocumento, categoria, chave, imagemCopiada, linhas, lista, modsEmTexto, num, semHtml, urlFoto } from './cris.js?v=0.82';
+import { CLASSES } from './catalogo.js?v=0.82';
+import { faltaDizer } from './natureza.js?v=0.82';
+import { propsDaArma } from './regras.js?v=0.82';
+import { JEITOS_ARMA, abrirForm, fichaDestino, formulaCerta, irPara, linhasDados, modificacoesDosItens, normalizarHomebrew, perguntarEspecie, receber } from './homebrew.js?v=0.82';
+import { abrirModal } from './rolagem.js?v=0.82';
+import { baixarArquivo, comSinal, esc, escolherArquivo, reduzirImagem } from './util.js?v=0.82';
 
 const GRUPOS = { habilidade: 'homebrewPowers', ritual: 'homebrewRituals', item: 'homebrewItems', ameacas: 'homebrewCreatures' };
 export const TIPO_COPIA_HB = 'cris-homebrews';
@@ -169,9 +169,11 @@ function juntarAchados(l) { for (const a of l) try { achados.push(converter(a));
 // Fechou no meio: o que falta resolver continua lá ao abrir de novo
 function abrirJanela(manter) {
   if (manter !== true) { achados = []; erros = []; busca++; }
-  abrirModal('Homebrews do C.R.I.S.', `<p style="margin-top:0">O C.R.I.S. encerra em <b>23/12/2026</b>. Abra cada homebrew lá, copie o endereço e cole aqui. Depois dessa data, só a cópia baixada funciona.</p>
-    <label class="campo"><span>Links dos homebrews, um por linha</span><textarea id="hb-cris-links" rows="4" placeholder="https://crisordemparanormal.com/homebrews/ritual/…" autofocus></textarea></label>
-    <div class="linha" style="margin:8px 0;flex-wrap:wrap"><button class="btn sangue" data-acao="hb-cris-buscar">Procurar homebrews</button><button class="btn" data-acao="hb-importar" data-ficha="${esc(fichaDestino()?.id || '')}">Abrir uma cópia (.json)</button></div>
+  abrirModal('Homebrews do C.R.I.S.', `<p style="margin-top:0">O C.R.I.S. encerrou em <b>23/12/2026</b>. Se você baixou a cópia (.json) dos seus homebrews antes disso, abra ela aqui.</p>
+    <div class="linha" style="margin:8px 0"><button class="btn sangue" data-acao="hb-importar" data-ficha="${esc(fichaDestino()?.id || '')}" autofocus>Abrir uma cópia (.json)</button></div>
+    <p class="apagado">Só tem o endereço do homebrew? Tente abaixo: funciona apenas enquanto o servidor do C.R.I.S. ainda responder.</p>
+    <label class="campo"><span>Links dos homebrews, um por linha</span><textarea id="hb-cris-links" rows="4" placeholder="https://crisordemparanormal.com/homebrews/ritual/…"></textarea></label>
+    <div class="linha" style="margin:8px 0;flex-wrap:wrap"><button class="btn" data-acao="hb-cris-buscar">Procurar homebrews</button></div>
     <div id="hb-cris-resultado"></div>`, '', true);
   if (manter === true) mostrar();
 }

@@ -1,19 +1,20 @@
 // Aba COMBATE: armas, ataques e dano (normal, crítico, médio), itens amaldiçoados, PE gastos por habilidade.
 
-import { registrarMaldições, AMALDICOADOS, NOMES_AMALDICOADOS, PROTECAO_ELEMENTAL, passivoAmaldicoado } from './amaldicoados.js?v=0.81';
-import { ataqueFurtivo, textoAssassinar, origemAtiva, derivar, normalizar, propsDaArma, temOpcional, usaPD, opcoesGasto } from './regras.js?v=0.81';
-import { sofrerDano, recuperar, marcarCondicao, textoTeste, textoDano, media } from './combate.js?v=0.81';
-import { ATRIBUTOS, PERICIA, ORIGEM, PODER, ARMAS, PROTECOES, ITENS_CATALOGO, ITEM_INFO, CONDICOES, TIPOS_DANO, PODER_PARANORMAL, PROPRIEDADES_ARMA, USAVEIS, MALDICOES_ARMA, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.81';
-import { esc, comSinal, sigilo, semAcento, inteiro, uid } from './util.js?v=0.81';
+import { registrarMaldições, AMALDICOADOS, NOMES_AMALDICOADOS, PROTECAO_ELEMENTAL, passivoAmaldicoado } from './amaldicoados.js?v=0.82';
+import { ataqueFurtivo, textoAssassinar, origemAtiva, derivar, normalizar, propsDaArma, temOpcional, usaPD, opcoesGasto, somarPartes } from './regras.js?v=0.82';
+import { sofrerDano, recuperar, marcarCondicao, textoTeste, textoDano, media } from './combate.js?v=0.82';
+import { ATRIBUTOS, PERICIA, ORIGEM, PODER, ARMAS, PROTECOES, ITENS_CATALOGO, ITEM_INFO, CONDICOES, TIPOS_DANO, PODER_PARANORMAL, PROPRIEDADES_ARMA, USAVEIS, MALDICOES_ARMA, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.82';
+import { esc, comSinal, sigilo, semAcento, inteiro, uid } from './util.js?v=0.82';
 
 
-import { rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.81';
-import { botaoDiasMaldicao, botaoElementoMaldicao, botoesConjuracao, botoesUsosMaldicoes, cartoesMod, efeitoDoItem, estaEquipado, ITENS_ABERTOS } from './ficha-inventario.js?v=0.81';
-import { painelMecanica } from './ficha-mecanica.js?v=0.81';
-import { painelAcoes, painelEfeitos } from './ficha-agente.js?v=0.81';
-import { abaMacros } from './ficha-macros.js?v=0.81';
-import { DURA, botaoUsar, cat, custoDivisao, miniatura, campoImagem, consumirProximas, gastar, janelaEscolha, janelaGasto, textoDivisao, textoGasto } from './ficha-base.js?v=0.81';
-import { acoesFicha } from './fichaUI.js?v=0.81';
+import { rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.82';
+import { botaoDiasMaldicao, botaoElementoMaldicao, botoesConjuracao, botoesUsosMaldicoes, cartoesMod, efeitoDoItem, estaEquipado, ITENS_ABERTOS } from './ficha-inventario.js?v=0.82';
+import { painelMecanica } from './ficha-mecanica.js?v=0.82';
+import { painelAcoes, painelEfeitos } from './ficha-agente.js?v=0.82';
+import { abaMacros } from './ficha-macros.js?v=0.82';
+import { DURA, botaoUsar, cat, custoDivisao, miniatura, campoImagem, consumirProximas, gastar, janelaEscolha, janelaGasto, textoDivisao, textoGasto } from './ficha-base.js?v=0.82';
+import { acoesFicha } from './fichaUI.js?v=0.82';
+import { IMUNE } from './monstruoso.js?v=0.82';
 
 // ---------- Aba COMBATE ----------
 export function abaCombate(f, d, ui = {}) {
@@ -85,11 +86,11 @@ export function abaAmaldicoados(f, d) {
   ${painelEfeitos(f, d)}`;
 }
 // "De onde vêm esses números": o teste e o dano da arma, parte por parte
-function contaDaArma(a) {
+export function contaDaArma(a) {
   const linha = (nome, v) => `<div class="def-linha"><span>${esc(nome)}</span><b>${v}</b></div>`, sinal = v => (v < 0 ? '−' : '+') + Math.abs(v);
   const { dados, bonus } = a.partesAtaque;
   return `<details class="texto-livro-box arma-conta" data-item-uid="conta-${esc(a.uid)}" ${ITENS_ABERTOS.has(`conta-${a.uid}`) ? 'open' : ''}><summary>De onde vêm esses números</summary>
-    <div class="grade c2"><div><h4 class="titulo-vermelho">Ataque: ${textoTeste(a.dados, a.bonus)}</h4>${dados.map(([n, v], i) => linha(n, i ? `${sinal(v)}d20` : `${v}d20`)).join('')}${a.dados.pior ? linha('Menos de 1 dado: rola mais e fica com o pior', textoTeste(a.dados, 0)) : ''}${bonus.map(([n, v]) => linha(n, sinal(v))).join('')}</div>
+    <div class="grade c2"><div><h4 class="titulo-vermelho">Ataque: ${textoTeste(a.dados, a.bonus, a.extra)}</h4>${dados.map(([n, v], i) => linha(n, i ? `${sinal(v)}d20` : `${v}d20`)).join('')}${a.dados.pior ? linha('Menos de 1 dado: rola mais e fica com o pior', textoTeste(a.dados, 0)) : ''}${bonus.map(([n, v]) => linha(n, sinal(v))).join('')}</div>
     <div><h4 class="titulo-vermelho">Dano: ${esc(textoDano(a.formula))}</h4>${a.partes.map((p, i) => linha(p.nome, esc((i && !/^[+-]/.test(p.f) ? '+' : '') + p.f).replace('-', '−'))).join('')}</div></div>
     <p class="apagado">Crítico com ${a.margem < 20 ? `${a.margem} ou mais` : '20'} no dado: os dados da arma são multiplicados por ${a.mult}. Bônus fixos e dados extras entram uma vez só.${a.criticoExtra ? ` Esta arma ainda soma ${esc(a.criticoExtra)}.` : ''}</p></details>`;
 }
@@ -99,8 +100,8 @@ function cartaoDaArma(f, d, a, i) {
   return `<div class="hab arma-cartao"><div class="arma-cab">${miniatura(a.imagem, a.nome)}<b>${esc(a.nome)}</b>
       ${a.opcoes.length > 1 && !a.automatica ? `<select data-campo="armas.${n}.modo" aria-label="Como atacar com ${esc(a.nome)}">${a.opcoes.map(o => `<option value="${o.valor}" ${o.valor === a.modoUsado ? 'selected' : ''}>${esc(o.nome)}</option>`).join('')}</select>` : ''}
       ${a.automatica ? '' : `<button class="icone-btn" data-acao="editar-arma" data-i="${n}" aria-label="Editar ${esc(a.nome)}">✎</button>`}</div>
-    <p><small>${esc(a.periciaNome)} (${a.atrUsado.toUpperCase()}) · ${esc(TIPOS_DANO[a.tipo] || a.tipo)} · crítico ${a.margem < 20 ? `${a.margem}+` : '20'} ×${a.mult}${a.alcance && a.alcance !== '—' ? ` · alcance ${esc(a.alcance.toLowerCase())}` : ''}${a.temProf ? '' : ' <span class="etiqueta alerta">sem proficiência −1d20</span>'}${a.notas.length ? `<br><span class="apagado">${a.notas.map(esc).join(' · ')}</span>` : ''}</small></p>
-    <div class="arma-botoes">${botao('rolar-ataque', a.bloqueadaTamanho ? 'disabled title="Arma de duas mãos para personagem Pequeno"' : '', 'Atacar', textoTeste(a.dados, a.bonus), a.dados.pior ? 'o pior' : a.dados.qtd > 1 ? 'o melhor' : 'um dado')}
+    <p><small>${esc(a.periciaNome)} (${a.atrUsado.toUpperCase()}) · ${esc(TIPOS_DANO[a.tipo] || a.tipo)} · crítico ${a.margem < 20 ? `${a.margem}+` : '20'} ×${a.mult}${a.alcance && a.alcance !== '—' ? ` · alcance ${esc(a.alcance.toLowerCase())}` : ''}${a.temProf ? '' : ' <span class="etiqueta alerta">sem proficiência −2d20</span>'}${a.notas.length ? `<br><span class="apagado">${a.notas.map(esc).join(' · ')}</span>` : ''}</small></p>
+    <div class="arma-botoes">${botao('rolar-ataque', a.bloqueadaTamanho ? 'disabled title="Arma de duas mãos para personagem Pequeno"' : '', 'Atacar', textoTeste(a.dados, a.bonus, a.extra), a.dados.pior ? 'o pior' : a.dados.qtd > 1 ? 'o melhor' : 'um dado')}
       ${botao('rolar-dano', 'data-crit="0"', 'Dano', textoDano(a.formula), `média ${m.normal}`)}
       ${botao('rolar-dano', 'data-crit="1"', `Crítico ×${a.mult}`, critico, `média ${m.critico}`)}</div>
     ${temOpcional(f, 'municao') && a.capacidade ? `<div class="linha" style="margin-top:8px"><small>Munição: ${a.carregada}/${a.capacidade} · reserva ${a.reserva}</small><button class="btn pequeno" data-acao="recarregar" data-i="${i}">Recarregar</button><button class="btn pequeno" data-acao="adicionar-pacote" data-i="${i}">Usar pacote</button></div>` : ''}
@@ -118,7 +119,7 @@ function poderesDeAtaque(f, d) {
     g?.d8 ? linha('Se acertar', 'Assassinato Furtivo', `Os dados do Ataque Furtivo viram d8 (+${g.dados}d8). O +1d6 do poder já está contado.`, custo(`mais 2 ${k}`)) : ''].filter(Boolean);
   return linhas.length ? `<details class="texto-livro-box" data-item-uid="poderes-ataque" ${ITENS_ABERTOS.has('poderes-ataque') || g?.dobro ? 'open' : ''}><summary>Seus poderes de ataque: ${esc([g?.assassinar && `Assassinar${g.dobro ? ' (ativo)' : ''}`, ...[...vistos.values()].map(o => o.nome), g && 'Ataque Furtivo', g?.d8 && 'Assassinato Furtivo'].filter(Boolean).join(', '))}</summary>${linhas.join('')}</details>` : '';
 }
-const QUANDO_FURTIVO = 'Vale contra alvo desprevenido (corpo a corpo ou em alcance curto) ou que você esteja flanqueando, uma vez por rodada.';
+export const QUANDO_FURTIVO = 'Vale contra alvo desprevenido (corpo a corpo ou em alcance curto) ou que você esteja flanqueando, uma vez por rodada.';
 // Depois do acerto: o Ataque Furtivo entra no dano. Fica no resultado do ataque e na janela do botão Dano
 export function blocoAcerto(f, d) {
   const g = ataqueFurtivo(f, d); if (!g) return '';
@@ -128,16 +129,15 @@ export function blocoAcerto(f, d) {
     ${g.dobro ? `<p class="aviso-regra"><b>Assassinar está ativo:</b> os dados furtivos já estão dobrados. Se o alvo sofrer dano, ele faz Fortitude DT ${g.dt}.</p>` : ''}
     <p class="apagado">${QUANDO_FURTIVO}${g.usado ? ' <b>Você já usou neste turno</b> (toque em Novo turno quando a rodada virar).' : ''}</p></div>`;
 }
-// Cobra os PE do golpe escolhido e devolve o que ele soma ao dano. null = faltou PE
-export function cobrarAcerto(ctx) {
-  const dado = document.querySelector('.modal [name="acerto"]:checked')?.value; if (!dado) return { partes: [] };
+// Cobra os PE do golpe escolhido (na janela, ou na macro) e devolve o que ele soma ao dano. null = faltou PE
+export function cobrarAcerto(ctx, dado = document.querySelector('.modal [name="acerto"]:checked')?.value) {
+  if (!dado) return { partes: [] };
   const f = ctx.fichaAtual(), d = derivar(f), g = ataqueFurtivo(f, d), gastos = [['Ataque Furtivo', 1], ...(dado === 'd8' ? [['Assassinato Furtivo', 2]] : [])], custo = gastos.reduce((s, [, c]) => s + c, d.custoCondicao);
   if (!gastar(f, d, custo, undefined, undefined, gastos)) { ctx.avisar(`${d.pd ? 'PD' : 'PE'} insuficiente (precisa de ${custo}).`, true); return null; }
   f.efeitos = f.efeitos.filter(e => !e.ef.assassinar); ctx.salvarFicha(f); ctx.render();
   return { partes: [{ nome: `${dado === 'd8' ? 'Assassinato Furtivo' : 'Ataque Furtivo'}${g.dobro ? ' (dobrado por Assassinar)' : ''}`, f: g.dados + dado }],
     nota: g.dobro ? `Assassinar: se sofreu dano, o alvo faz Fortitude DT ${g.dt}. Se falhar, fica inconsciente ou morrendo, à sua escolha.` : '' };
 }
-export const somarPartes = (formula, partes) => formula + partes.map(p => '+' + p.f).join('');
 export function abaCombateArmas(f, d) {
   const k = d.pd ? 'PD' : 'PE', ajustes = [['defesa', 'Defesa'], ['rd', 'RD'], ['desl', 'Desloc. (m)'], ['resistencia', 'Testes de resist.'], ['pv', 'PV máx.'], [usaPD(f) ? 'pd' : 'pe', usaPD(f) ? 'PD máx.' : 'PE máx.'], ...(usaPD(f) ? [] : [['san', 'SAN máx.']]), ['carga', 'Carga']];
   return `<section class="painel"><div class="titulo-secao"><h2 class="faixa sangue">Ataques</h2><button class="btn pequeno" data-acao="add-arma">+ Arma</button></div>
@@ -227,7 +227,7 @@ export function janelaDano(d, qtd, recurso) {
   abrirModal(recurso === 'pv' ? 'Sofrer dano' : 'Dano mental', `<p class="apagado">Resolva as reações na mesa e informe o dano resultante.</p>
     <label class="campo"><span>Dano a registrar</span><input type="number" id="dano-qtd" min="0" value="${qtd}"></label>
     ${rd ? `<label class="check hab"><input type="checkbox" id="dano-aplicar-rd"><span>Aplicar RD ${rd}</span></label>` : ''}
-    ${resistencias.length ? `<label class="campo"><span>Resistência ao tipo de dano</span><select id="dano-elemento"><option value="">Nenhuma vale para este dano</option>${resistencias.map(([el, valor]) => `<option value="${el}">${NOME_EL[el]} · RD ${valor}</option>`).join('')}</select></label>` : ''}`,
+    ${resistencias.length ? `<label class="campo"><span>Resistência ao tipo de dano</span><select id="dano-elemento"><option value="">Nenhuma vale para este dano</option>${resistencias.map(([el, valor]) => `<option value="${el}">${NOME_EL[el]} · ${valor >= IMUNE ? 'imune' : `RD ${valor}`}</option>`).join('')}</select></label>` : ''}`,
     '<button class="btn fantasma" data-acao="fechar-modal">Cancelar</button><button class="btn sangue" data-acao="aplicar-dano" data-rec="' + recurso + '">Aplicar</button>');
 }
 // Ações (botões data-acao) da aba
@@ -372,7 +372,7 @@ export function acoesCombate(ctx, h) {
       const ops = opcoesGasto(f(), d0, { tipo: 'ataque', i });
       if (ops.length) return janelaGasto(f(), d0, { tipo: 'ataque', i }, ops);
       consumirDisparo(a);
-      testar({ titulo: `Ataque · ${a.nome}`, quem: quem(), dados: a.dados, bonus: a.bonus, margem: a.margem, mult: a.mult, gruposCritico: a.gruposCritico, tipo: 'ataque', criticoExtra: a.criticoExtra, armaUid: a.uid, formulaDano: a.formula, partesDano: a.partes }, a.atrUsado).then(() => { danoDaIdade(a.atrUsado); consumirProximas(ctx); ctx.render(); });
+      testar({ titulo: `Ataque · ${a.nome}`, quem: quem(), extra: a.extra, dados: a.dados, bonus: a.bonus, margem: a.margem, mult: a.mult, gruposCritico: a.gruposCritico, tipo: 'ataque', criticoExtra: a.criticoExtra, armaUid: a.uid, formulaDano: a.formula, partesDano: a.partes }, a.atrUsado).then(() => { danoDaIdade(a.atrUsado); consumirProximas(ctx); ctx.render(); });
     },
         'gastar-pe-escolher': () => {
       const ficha = f(), d = derivar(ficha), k = d.pd ? 'PD' : 'PE', ops = opcoesDeGastoManual(ficha, d);

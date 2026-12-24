@@ -1,9 +1,10 @@
 // mecanica.js — o "efeito mecânico" de um homebrew (habilidade, item, proteção ou arma): dados e contas, sem tela.
 // { efeitos: [{ faz, alvo, valor | formula, vezes, quando, em, forma (ritual) }], forma (a última lançada), custo: { n, tipo }, usos: { n, por }, acao, alcance, resiste: { teste, com, dt, passa }, gastos, ligado }
-import { ATRIBUTOS, CONDICOES, ELEMENTOS, PERICIAS, TIPOS_DANO } from './catalogo.js?v=0.81';
-import { media } from './combate.js?v=0.81';
-import { classeNova, habilidadeVale, nivelAlcancado } from './natureza.js?v=0.81';
-import { nivelEquivalente, origemAtiva, trilhaDaFicha, trilhaLiberada } from './regras.js?v=0.81';
+import { ATRIBUTOS, CONDICOES, ELEMENTOS, PERICIAS, TIPOS_DANO } from './catalogo.js?v=0.82';
+import { media } from './combate.js?v=0.82';
+import { novoDiaMonstro } from './monstruoso.js?v=0.82';
+import { classeNova, habilidadeVale, nivelAlcancado } from './natureza.js?v=0.82';
+import { nivelEquivalente, origemAtiva, trilhaDaFicha, trilhaLiberada } from './regras.js?v=0.82';
 
 const int = (v, min, max) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : 0; };
 export const formulaCerta = v => { if (typeof v !== 'string' || v.length > 40) return false; try { media(v); return /\d/.test(v); } catch { return false; } };
@@ -117,4 +118,4 @@ export function passivosMecanica(f, { machucado, perturbado } = {}) {
     return [ef, ...fixos.filter(e => e.faz === 'treina').map(e => ({ fonte: x.nome, treinaOuMais: e.alvo }))];
   });
 }
-export function zerarUsos(f, por) { for (const { m } of fontes(f)) if (m.usos.por === por) m.gastos = 0; }
+export function zerarUsos(f, por) { if (por === 'dia') novoDiaMonstro(f); for (const { m } of fontes(f)) if (m.usos.por === por) m.gastos = 0; }

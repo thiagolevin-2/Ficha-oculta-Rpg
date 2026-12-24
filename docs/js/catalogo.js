@@ -1077,7 +1077,7 @@ export const PROTECOES = [
   { nome: 'Proteção leve', defesa: 5, categoria: 1, espacos: 2, peso: 'leve' },
   { nome: 'Proteção pesada', defesa: 10, categoria: 2, espacos: 5, peso: 'pesada', rd: 2, penalidade: 5 },
   { nome: 'Escudo', defesa: 2, categoria: 1, espacos: 2, peso: 'escudo' },
-  { nome: 'Armadura dos Couraças', defesa: 10, categoria: 3, espacos: 0, peso: 'pesada', nota: 'RD B/I/P 5, Sangue 10. Vulnerável a Morte. +1 Defesa por semana, até +20. AS03 p. 115.' },
+  { nome: 'Armadura dos Couraças', defesa: 10, categoria: 3, espacos: 0, peso: 'pesada', dispensaProf: true, nota: 'RD B/I/P 5, Sangue 10. Vulnerável a Morte. +1 Defesa por semana, até +20. AS03 p. 115.' },
   { nome: 'Capacete Tático', defesa: 0, categoria: 2, espacos: 1, peso: 'pesada', nota: '25% de chance de ignorar dano extra de crítico ou furtivo. AS09 p. 43.' },
   { nome: 'Escudo Balístico LED', defesa: 2, categoria: 2, espacos: 2, peso: 'escudo', nota: 'Conta como proteção pesada. RD balístico 10; ação de movimento: cobertura leve ou ofuscar com a lanterna. AS09 p. 50.' },
 ];
@@ -1303,11 +1303,14 @@ export const EFEITOS_MEDO = [
   [19, 'Loucura', 'A mente sucumbe: enlouquecendo.', 'enlouquecendo'],
   [20, 'Choque sistêmico', 'O corpo entra em choque (parada cardiorrespiratória): morrendo.', 'morrendo'],
 ];
+// d20 a menos e Defesa de cada condição. todos: qualquer teste · pericias: só testes de perícia · agi, for…: os baseados no atributo · nome de perícia: só nela ·
+// ataque: qualquer ataque · corpo: ataque corpo a corpo. Com várias condições vale só a pior em cada teste (LR p. 313): piorCondicao, em regras.js
 export const EFEITO_CONDICAO = {
   abalado: { todos: -1 }, apavorado: { pericias: -2 }, cego: { agi: -2, for: -2 }, debilitado: { agi: -2, for: -2, vig: -2 },
   fraco: { agi: -1, for: -1, vig: -1 }, esmorecido: { int: -2, pre: -2 }, frustrado: { int: -1, pre: -1 },
   exausto: { agi: -2, for: -2, vig: -2, defesa: -2 }, fatigado: { agi: -1, for: -1, vig: -1, defesa: -2 },
-  desprevenido: { defesa: -5 }, vulneravel: { defesa: -2 }, enredado: { defesa: -2 }, indefeso: { defesa: -10 },
+  desprevenido: { defesa: -5, reflexos: -1 }, vulneravel: { defesa: -2 }, enredado: { defesa: -2, ataque: -1 }, indefeso: { defesa: -10 },
+  agarrado: { ataque: -1 }, caido: { corpo: -2 }, fascinado: { percepcao: -2 }, surdo: { iniciativa: -2 }, ofuscado: { ataque: -1, luta: -1, pontaria: -1, percepcao: -1 },
 };
 
 // Ferimentos debilitantes (SaH): 1d6
@@ -1524,7 +1527,7 @@ export const PODER_PARANORMAL = Object.fromEntries(PODERES_PARANORMAIS.map(p => 
 // Chave = nome da habilidade/poder/origem. custo: PE (ou PD); 'aliados' = 1 por aliado; 'pv' = paga com PV.
 // dura: 'instante' (só gasta), 'rodada', 'turno' (vale no próximo turno), 'cena' (vira efeito ativo até o jogador desligar ou "Fim da cena"), 'proxima' (vale na próxima rolagem).
 // ef: bônus enquanto ativo — defesa, resistencia, rd, rdMental, desl, todasPericias, dadosTodas, pericia:{id:n}, dadosPericia:{id:n},
-//     ataque, ataqueDados, dano, margemTodas, dtRitual, limiteAcao (PE por turno, sem mudar DTs). Valores 'int'/'pre'/'vig'/'agi'/'for' = o atributo.
+//     ataque, ataqueDados (o efeito que tem um destes diz quanto dá no ataque; sem eles, o de todas as perícias vale também no ataque), dano, margemTodas, dtRitual, limiteAcao (PE por turno, sem mudar DTs). Valores 'int'/'pre'/'vig'/'agi'/'for' = o atributo.
 // ganhaPeTemp: PE temporários ganhos. rolar: fórmula rolada ao usar. nivelMin: só a partir desse nível da trilha/NEX.
 export const USAVEIS = {
   'Soluções Improvisadas': { custo: 2, dura: 'instante', nota: 'use o botão Rolar de novo, no resultado do teste (ele já cobra os PE)' },
@@ -1578,7 +1581,7 @@ export const USAVEIS = {
   'Resistir à Pressão': { custo: 5, dura: 'cena', ef: { todasPericias: 2 }, nota: 'rodada extra de investigação com +2' },
   'Deixe os Sussurros Guiarem': { custo: 2, dura: 'cena', ef: { pericia: { investigacao: 2, percepcao: 2, intuicao: 2, ocultismo: 2 } }, nota: 'cada falha custa 1 de Sanidade' },
   'Estalos Macabros': { custo: 1, dura: 'instante' },
-  'Nos Olhos do Monstro': { custo: 3, dura: 'cena', ef: { todasPericias: 5 }, nota: 'só contra a criatura encarada (não vale em ataques)' },
+  'Nos Olhos do Monstro': { custo: 3, dura: 'cena', ef: { todasPericias: 5, ataque: 0 }, nota: 'só contra a criatura encarada (não vale em ataques)' },
   'Sentido Premonitório': { custo: 3, dura: 'cena', nota: '+1 PE no início de cada rodada para manter' },
   'Sincronia Paranormal': { custo: 2, dura: 'cena', nota: '1 PE por rodada para manter' },
   'Traçado Conjuratório': { custo: 1, dura: 'cena', ef: { pericia: { ocultismo: 2 }, resistencia: 2, dtRitual: 2 }, nota: 'enquanto estiver dentro do símbolo' },
@@ -1605,7 +1608,7 @@ export const USAVEIS = {
   'Luta ou Fuga': { custo: 0, dura: 'cena', ganhaPeTemp: 2, nota: 'quando surge um sinal da premonição' },
   'Acalentar': { custo: 0, dura: 'proxima', ef: { pericia: { religiao: 5 } }, nota: 'para acalmar' },
   'Fraternidade Gaudéria': { custo: 1, dura: 'turno', ef: { ataque: 2 }, nota: 'reação, uma vez por rodada: troque de lugar com o aliado adjacente; o +2 é só contra o agressor' },
-  'Antes Só…': { custo: 0, dura: 'cena', ef: { defesa: 1, todasPericias: 1, ataque: 1, limiteAcao: 1 }, nota: 'enquanto não houver aliado em alcance curto' }, // ataque: também é teste de perícia (LR p. 82), e todasPericias não entra nele
+  'Antes Só…': { custo: 0, dura: 'cena', ef: { defesa: 1, todasPericias: 1, limiteAcao: 1 }, nota: 'enquanto não houver aliado em alcance curto' },
   // Poderes paranormais
   'Campo Protetor': { custo: 1, dura: 'rodada', ef: { defesa: 5 } },
   'Manipular Entropia': { custo: 2, dura: 'instante' },
@@ -1635,6 +1638,7 @@ for (const r of RITUAIS) Object.assign(r, RITUAL_DADOS[r.nome] || {});
 
 // ---------- Modificações (Livro de Regras, Tabelas de modificações) — cada uma aumenta a categoria do item em +1 ----------
 // para: 'corpo' (armas corpo a corpo e de disparo), 'fogo' (armas de fogo), 'municao', 'protecao'. ef: efeito automático.
+// usar: o que gasta PE ao atacar (custo e o que soma, como em opcoesGasto). aoAcertar: lembrete do que acontece com o alvo.
 export const MODIFICACOES = [
   { id: 'certeira', nome: 'Certeira', para: ['corpo', 'disparo', 'arremesso'], resumo: '+2 nos testes de ataque.', ef: { ataque: 2 } },
   { id: 'cruel', nome: 'Cruel', para: ['corpo', 'disparo', 'arremesso'], resumo: '+2 no dano.', ef: { dano: 2 } },
@@ -1658,18 +1662,18 @@ export const MODIFICACOES = [
   // Sobrevivendo ao Horror p. 39 (só com a regra opcional de contagem de munição)
   { id: 'rapido', nome: 'Carregador Rápido', para: ['fogo', 'disparo'], fonte: 'SaH', resumo: 'Com contagem de munição: recarrega a arma de fogo como ação livre uma vez por rodada; em bestas e balestras, até cinco recargas como ação livre com uma mão.' },
   // Maldições do Livro de Regras (p. 145–147): a primeira aumenta a categoria em II, as seguintes em I. Preço: perde 2 SAN ao falhar em testes do atributo do elemento.
-  { id: 'mal-antielemento', maldicao: 'conhecimento', nome: 'Antielemento', para: ['corpo', 'disparo', 'arremesso', 'fogo'], resumo: 'Contra criaturas de um elemento (role 1d4 ou escolha): 2 PE ao atacar; se acertar, +4d8 de dano.' },
-  { id: 'mal-ritualistica', maldicao: 'conhecimento', nome: 'Ritualística', para: ['corpo', 'disparo', 'arremesso', 'fogo'], resumo: 'Guarda um ritual (pago ao armazenar) e o descarrega como ação livre ao acertar, centrado no ser atingido.' },
+  { id: 'mal-antielemento', maldicao: 'conhecimento', nome: 'Antielemento', para: ['corpo', 'disparo', 'arremesso', 'fogo'], resumo: 'Contra criaturas de um elemento (role 1d4 ou escolha): 2 PE ao atacar; se acertar, +4d8 de dano.', usar: { custo: 2, dano: '4d8', nota: 'Só contra criatura do elemento da arma' } },
+  { id: 'mal-ritualistica', maldicao: 'conhecimento', nome: 'Ritualística', para: ['corpo', 'disparo', 'arremesso', 'fogo'], resumo: 'Guarda um ritual (pago ao armazenar) e o descarrega como ação livre ao acertar, centrado no ser atingido.', aoAcertar: 'Se a arma tem um ritual guardado, você pode descarregá-lo no alvo como ação livre.' },
   { id: 'mal-senciente', maldicao: 'conhecimento', nome: 'Senciente', para: ['corpo', 'disparo', 'arremesso', 'fogo'], resumo: 'Movimento e 2 PE: a arma flutua e ataca sozinha uma vez por rodada em alcance curto; 1 PE por turno para manter.' },
   { id: 'mal-empuxo', maldicao: 'energia', nome: 'Empuxo', para: ['corpo'], resumo: 'Só corpo a corpo: pode ser arremessada (alcance curto), +1 dado de dano ao arremessar e volta para sua mão.' },
-  { id: 'mal-energetica', maldicao: 'energia', nome: 'Energética', para: ['corpo', 'disparo', 'arremesso', 'fogo'], resumo: '2 PE por ataque: +5 no ataque, ignora RD e todo o dano vira Energia.' },
+  { id: 'mal-energetica', maldicao: 'energia', nome: 'Energética', para: ['corpo', 'disparo', 'arremesso', 'fogo'], resumo: '2 PE por ataque: +5 no ataque, ignora RD e todo o dano vira Energia.', usar: { custo: 2, bonus: 5, tipo: 'energia', nota: 'Neste ataque, ignora RD e todo o dano vira Energia' } },
   { id: 'mal-vibrante', maldicao: 'energia', nome: 'Vibrante', para: ['corpo', 'disparo', 'arremesso', 'fogo'], resumo: 'Recebe Ataque Extra (operações especiais); se já tiver, ele custa –1 PE.' },
-  { id: 'mal-consumidora', maldicao: 'morte', nome: 'Consumidora', para: ['corpo', 'disparo', 'arremesso', 'fogo'], resumo: 'Alvos atingidos ficam lentos até o fim da cena; 2 PE ao atacar: se acertar, o alvo fica imóvel por 1 rodada.' },
-  { id: 'mal-erosiva', maldicao: 'morte', nome: 'Erosiva', para: ['corpo', 'disparo', 'arremesso', 'fogo'], resumo: '+1d8 de dano de Morte; 2 PE ao atacar: se acertar, 2d4 de Morte no início dos turnos do alvo por 2 rodadas.', ef: { danoDados: '1d8' } },
+  { id: 'mal-consumidora', maldicao: 'morte', nome: 'Consumidora', para: ['corpo', 'disparo', 'arremesso', 'fogo'], resumo: 'Alvos atingidos ficam lentos até o fim da cena; 2 PE ao atacar: se acertar, o alvo fica imóvel por 1 rodada.', aoAcertar: 'O alvo fica lento até o fim da cena.', usar: { custo: 2, nota: 'Se acertar, o alvo fica imóvel por 1 rodada' } },
+  { id: 'mal-erosiva', maldicao: 'morte', nome: 'Erosiva', para: ['corpo', 'disparo', 'arremesso', 'fogo'], resumo: '+1d8 de dano de Morte; 2 PE ao atacar: se acertar, 2d4 de Morte no início dos turnos do alvo por 2 rodadas.', ef: { danoDados: '1d8' }, usar: { custo: 2, nota: 'Se acertar, o alvo sofre 2d4 de Morte no início dos turnos dele por 2 rodadas' } },
   { id: 'mal-repulsora', maldicao: 'morte', nome: 'Repulsora', para: ['corpo', 'disparo', 'arremesso', 'fogo'], resumo: '+2 na Defesa enquanto empunhada; ao bloquear, 2 PE para +5 na Defesa.' },
-  { id: 'mal-lancinante', maldicao: 'sangue', nome: 'Lancinante', para: ['corpo', 'disparo', 'arremesso', 'fogo'], resumo: '+1d8 de dano de Sangue, multiplicado no crítico (o site soma o +1d8; no crítico, multiplique também este dado).', ef: { danoDados: '1d8', criticoDados: true } },
+  { id: 'mal-lancinante', maldicao: 'sangue', nome: 'Lancinante', para: ['corpo', 'disparo', 'arremesso', 'fogo'], resumo: '+1d8 de dano de Sangue, multiplicado no crítico.', ef: { danoDados: '1d8', criticoDados: true } },
   { id: 'mal-predadora', maldicao: 'sangue', nome: 'Predadora', para: ['corpo', 'disparo', 'arremesso', 'fogo'], resumo: 'Ignora camuflagem e cobertura leves; à distância, +1 categoria de alcance; a margem de ameaça dobra (antes de outros aumentos).', ef: { margemDobro: true } },
-  { id: 'mal-sanguinaria', maldicao: 'sangue', nome: 'Sanguinária', para: ['corpo', 'disparo', 'arremesso', 'fogo'], resumo: 'Quem é atingido fica sangrando (cumulativo); no crítico, o alvo fica fraco e você ganha 2d10 PV temporários.' },
+  { id: 'mal-sanguinaria', maldicao: 'sangue', nome: 'Sanguinária', para: ['corpo', 'disparo', 'arremesso', 'fogo'], resumo: 'Quem é atingido fica sangrando (cumulativo); no crítico, o alvo fica fraco e você ganha 2d10 PV temporários.', aoAcertar: 'O alvo fica sangrando (acumula). Se foi crítico, ele também fica fraco e você ganha 2d10 PV temporários.' },
   { id: 'mal-abascanta', maldicao: 'conhecimento', nome: 'Abascanta', para: ['leve', 'pesada', 'escudo'], resumo: '+5 em resistências contra rituais; uma vez por cena, reação e PE igual ao custo para refletir um ritual no conjurador.' },
   { id: 'mal-profetica', maldicao: 'conhecimento', nome: 'Profética', para: ['leve', 'pesada', 'escudo'], resumo: 'Resistência a Conhecimento 10; 2 PE para rolar de novo um teste de resistência.', ef: { rdElemento: { conhecimento: 10 } } },
   { id: 'mal-sombria', maldicao: 'conhecimento', nome: 'Sombria', para: ['leve', 'pesada', 'escudo'], resumo: '+5 em Furtividade e ignora a penalidade de carga nela; movimento e 1 PE para parecer roupa comum.' },

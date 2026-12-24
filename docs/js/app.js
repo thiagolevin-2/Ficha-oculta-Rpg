@@ -1,33 +1,34 @@
-import { registrarMaldições } from './amaldicoados.js?v=0.81';
-import { CONDICOES, LIVROS_DIGITALIZADOS, NOME_DO_SITE, MODOS, CLASSES, ORIGEM } from './catalogo.js?v=0.81';
-import { aplicarContaminacao } from './contaminacao.js?v=0.81';
-import { uid, ELEMENTOS_VISUAIS, aplicarElemento, aplicarAnimacoes, sistemaReduzMovimento, $, esc, avisar, htmlMantendoFoco, definir, inteiro, numero, baixarArquivo, escolherArquivo, imagemOpcional, sigilo, abertos, lerTextos } from './util.js?v=0.81';
-import { htmlEstiloDados, mudarEstiloDados, aplicarCorResultado } from './dados3d.js?v=0.81';
-import { normalizar, derivar, fotoDoEstado, opcoesRerrolar } from './regras.js?v=0.81';
-import { gastar } from './ficha-base.js?v=0.81';
-import { carregarFichas, fichasDeFora, salvarFichas, lerLixeira, salvarLixeira, LIMITE_FICHAS, carregarElemento, salvarElemento, carregarAnimacoes, salvarAnimacoes } from './armazenamento.js?v=0.81';
-import { telaCriador, novoRascunho, acoesCriador, campoCriador, problemasDoPasso } from './criador.js?v=0.81';
-import { telaFicha, telaLeitura, acoesFicha, checksFicha, carregarTextos, filtrarRitualDesconhecido } from './fichaUI.js?v=0.81';
-import { blocoAcerto, cobrarAcerto, somarPartes } from './ficha-combate.js?v=0.81';
-import { telaMestre, acoesMestre, campoMestre, htmlFeed, sincronizarMestre } from './mestre.js?v=0.81';
-import { botaoMapa, mandarFoto, montarMapas, painelMapa, teclaMapa } from './mapa.js?v=0.81';
-import { abrirArquivoCampanha } from './campanha.js?v=0.81';
-import { acoesBackup, avisoBackup, painelBackup } from './backup.js?v=0.81';
-import { mesa, ehSuaVez, quandoSuaVez, quandoMesaMudar, quandoMostrar, quandoReceberHomebrew, quandoComando, quandoPedirFicha, enviarFicha, resumoFicha, acessoDoMestre, rolagemNaMesa, entrarMesa, sairDaMesa, voltarSeEstavaNaMesa, normalizarCodigo, abrirMesa, codigoGuardadoDoMestre, lerRecebidos, lerPonte, guardarPonte, testarPonte } from './mesa.js?v=0.81';
-import { receberItem } from './entrega.js?v=0.81';
-import { abrirLink, acoesCompartilhar, checksCompartilhar } from './compartilhar.js?v=0.81';
-import { acoesApp, avisoVersao, ligarApp, painelApp } from './instalar.js?v=0.81';
-import { abrirPacote, condicaoPropria, escolherDoLivro, normalizarHomebrew, telaLivro, TIPO_PACOTE } from './homebrew.js?v=0.81';
-import { abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.81';
-import { classeDaFicha } from './natureza.js?v=0.81';
-import { campoMecanica } from './ficha-mecanica.js?v=0.81';
-import { acoesCris, abrirCopia, TIPO_COPIA } from './cris.js?v=0.81';
-import { sofrerDano, recuperar, adicionarCondicao, lembreteSustentados } from './combate.js?v=0.81';
-import { definirRaizModal, definirAcerto, definirRerrolar, rerrolarUltimo, abrirModal, fecharModal, tabNaJanela, htmlHistorico, ouvintesRolagem, quandoMudar, limparHistorico, proxima, ultimaRolagem, resolverEfeitoRitual, rolarDanoUI, animacoesLigadas, ligarAnimacoes, danoMedioLigado, ligarDanoMedio, presencialLigado, htmlPresencial, checksPresencial } from './rolagem.js?v=0.81';
+import { registrarMaldições } from './amaldicoados.js?v=0.82';
+import { CONDICOES, LIVROS_DIGITALIZADOS, NOME_DO_SITE, MODOS, CLASSES, ORIGEM } from './catalogo.js?v=0.82';
+import { aplicarContaminacao } from './contaminacao.js?v=0.82';
+import { uid, ELEMENTOS_VISUAIS, aplicarElemento, aplicarAnimacoes, sistemaReduzMovimento, $, esc, avisar, htmlMantendoFoco, definir, inteiro, numero, baixarArquivo, escolherArquivo, imagemOpcional, sigilo, abertos, lerTextos } from './util.js?v=0.82';
+import { htmlEstiloDados, mudarEstiloDados, aplicarCorResultado } from './dados3d.js?v=0.82';
+import { normalizar, derivar, fotoDoEstado, opcoesRerrolar, somarPartes } from './regras.js?v=0.82';
+import { gastar } from './ficha-base.js?v=0.82';
+import { carregarFichas, fichasDeFora, salvarFichas, lerLixeira, salvarLixeira, LIMITE_FICHAS, carregarElemento, salvarElemento, carregarAnimacoes, salvarAnimacoes } from './armazenamento.js?v=0.82';
+import { telaCriador, novoRascunho, acoesCriador, campoCriador, problemasDoPasso } from './criador.js?v=0.82';
+import { quadroNovidades } from './novidades.js?v=0.82';
+import { telaFicha, telaLeitura, acoesFicha, checksFicha, carregarTextos, filtrarRitualDesconhecido } from './fichaUI.js?v=0.82';
+import { blocoAcerto, cobrarAcerto } from './ficha-combate.js?v=0.82';
+import { telaMestre, acoesMestre, campoMestre, htmlFeed, sincronizarMestre } from './mestre.js?v=0.82';
+import { botaoMapa, mandarFoto, montarMapas, painelMapa, teclaMapa } from './mapa.js?v=0.82';
+import { abrirArquivoCampanha } from './campanha.js?v=0.82';
+import { acoesBackup, avisoBackup, painelBackup } from './backup.js?v=0.82';
+import { mesa, ehSuaVez, quandoSuaVez, quandoMesaMudar, quandoMostrar, quandoReceberHomebrew, quandoComando, quandoPedirFicha, enviarFicha, resumoFicha, acessoDoMestre, rolagemNaMesa, entrarMesa, sairDaMesa, voltarSeEstavaNaMesa, normalizarCodigo, abrirMesa, codigoGuardadoDoMestre, lerRecebidos, lerPonte, guardarPonte, testarPonte } from './mesa.js?v=0.82';
+import { receberItem } from './entrega.js?v=0.82';
+import { abrirLink, acoesCompartilhar, checksCompartilhar } from './compartilhar.js?v=0.82';
+import { acoesApp, avisoVersao, ligarApp, painelApp } from './instalar.js?v=0.82';
+import { abrirPacote, condicaoPropria, escolherDoLivro, normalizarHomebrew, telaLivro, TIPO_PACOTE } from './homebrew.js?v=0.82';
+import { abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.82';
+import { classeDaFicha } from './natureza.js?v=0.82';
+import { campoMecanica } from './ficha-mecanica.js?v=0.82';
+import { acoesCris, abrirCopia, TIPO_COPIA } from './cris.js?v=0.82';
+import { sofrerDano, recuperar, adicionarCondicao, lembreteSustentados } from './combate.js?v=0.82';
+import { definirRaizModal, definirAcerto, definirRerrolar, rerrolarUltimo, abrirModal, fecharModal, tabNaJanela, htmlHistorico, ouvintesRolagem, quandoMudar, limparHistorico, proxima, ultimaRolagem, resolverEfeitoRitual, rolarDanoUI, animacoesLigadas, ligarAnimacoes, danoMedioLigado, ligarDanoMedio, presencialLigado, htmlPresencial, checksPresencial } from './rolagem.js?v=0.82';
 // app.js — o "maestro": estado, rotas (#/…), desenhar a tela e distribuir os cliques.
 // Ciclo (igual ao Arcana): estado → render() → clique em [data-acao] → muda o estado → salva → render().
 
-export const VERSAO = '0.81';
+export const VERSAO = '0.82';
 const estado = {
   fichas: carregarFichas(),
   rota: { tela: 'inicio' },
@@ -49,7 +50,7 @@ async function abrirLivroDigital(id, pagina=1) {
   if (!LIVROS_DIGITALIZADOS.some(v=>v.id===id)) return;
   try {
     if (!biblioteca) {
-      const resp = await fetch('dados/biblioteca.json?v=0.81', {cache:'no-cache'});
+      const resp = await fetch('dados/biblioteca.json?v=0.82', {cache:'no-cache'});
       if (!resp.ok) throw new Error('Não foi possível carregar esta transcrição.');
       biblioteca = await resp.json();
     }
@@ -92,7 +93,7 @@ function sincronizarFichas(menos) {
   });
   return true;
 }
-function mandarResumo(entrou = false) { const f = estado.fichas.find(x => x.id === mesa.fichaId); if (mesa.papel !== 'jogador' || !f) return; const d = derivar(f); enviarFicha(resumoFicha(f, d)); mandarFoto(fotoDoEstado(f, d), entrou); }
+function mandarResumo(entrou = false) { const f = estado.fichas.find(x => x.id === mesa.fichaId); if (mesa.papel !== 'jogador' || !f) return; let d; try { d = derivar(f); } catch (e) { return console.warn(e); } enviarFicha(resumoFicha(f, d)); mandarFoto(fotoDoEstado(f, d), entrou); }
 const ctx = {
   estado, avisar,
   render: () => render(),
@@ -199,6 +200,7 @@ function inicio() {
     <a class="porta" href="#/mestre"><div class="porta-topo">${icone('mestre')}<span class="num">02 / OPERAÇÕES</span><span class="seta">↗</span></div><h2>Área do Mestre</h2><p>Prepare as ameaças. Organize o combate, acompanhe a iniciativa e guarde suas anotações.</p><span class="porta-rodape">ASSUMIR A OPERAÇÃO <b>→</b></span></a>
     <a class="porta" href="#/homebrews"><div class="porta-topo">${icone('homebrews')}<span class="num">03 / CRIAÇÕES</span><span class="seta">↗</span></div><h2>Livro de homebrews</h2><p>Classes, poderes, rituais, itens e regras que a sua mesa inventou, prontos para jogadores e mestre usarem.</p><span class="porta-rodape">ABRIR O LIVRO <b>→</b></span></a>
     <a class="porta" href="#/acervo"><div class="porta-topo">${icone('acervo')}<span class="num">04 / CONHECIMENTO</span><span class="seta">↗</span></div><h2>Acervo de suplementos</h2><p>Consulte as transcrições, referências e materiais dos seus livros em um só arquivo.</p><span class="porta-rodape">CONSULTAR O ACERVO <b>→</b></span></a></div>
+    ${quadroNovidades()}
     <section class="faixa-operacao"><div><span class="sobretitulo">DOIS CAMINHOS. O MESMO MEDO.</span><h2>Como você vai enfrentar o horror?</h2><p>Regras Padrão e Sobrevivendo ao Horror disponíveis na criação do agente.</p></div><a class="btn" href="#/novo" data-acao="novo-agente">Escolher minhas regras →</a></section>
     <div class="nota-tabuleiro"><span>NO AR</span><b>Mapa e mesa online</b><p>Tokens, névoa, visão e luz ao vivo, na Área do Mestre.</p></div></div>`;
 }
@@ -214,7 +216,7 @@ function telaEntrarMesa(codigo) {
     ${codigo ? `<div class="codigo-mesa"><span>Código</span><b>${esc(codigo)}</b></div>` : `<p class="aviso-ocr">Código inválido. Peça ao mestre o código no formato OCULTA-XXXX.</p>`}
     ${mesa.erro ? `<p class="aviso-ocr">${esc(mesa.erro)}</p>` : ''}
     ${codigo ? (fs.length ? `<p>Escolha a ficha que vai usar na mesa. O mestre verá PV, ${'PE/PD'}, Sanidade, Defesa, condições e a foto dela, do agente. Você pode liberar edição de recursos e condições no painel Mesa.</p>
-      <div class="cartoes">${fs.map(f => { const d = derivar(f); return `<button class="cartao" data-acao="mesa-entrar" data-id="${esc(f.id)}" data-codigo="${esc(codigo)}"><b>${esc(f.nome || 'Sem nome')}</b><small>${esc(CLASSES[f.classe]?.nome || '')} · NEX ${d.nexAtual ?? f.nex}% · PV ${d.atual.pv}/${d.pv}</small></button>`; }).join('')}</div>`
+      <div class="cartoes">${fs.map(f => semDerrubar(f, d => `<button class="cartao" data-acao="mesa-entrar" data-id="${esc(f.id)}" data-codigo="${esc(codigo)}"><b>${esc(f.nome || 'Sem nome')}</b><small>${esc(CLASSES[f.classe]?.nome || '')} · NEX ${d.nexAtual ?? f.nex}% · PV ${d.atual.pv}/${d.pv}</small></button>`)).join('')}</div>`
       : '<p class="vazio">Você ainda não tem fichas neste navegador. Crie uma em Agentes e volte por este link.</p><a class="btn sangue" href="#/novo" data-acao="novo-agente">+ Novo agente</a>') : ''}
     ${codigo ? `<div class="linha" style="margin-top:16px"><button class="btn fantasma" data-acao="mesa-assistir" data-codigo="${esc(codigo)}">👁 Só assistir</button><button class="btn fantasma" data-acao="mesa-ponte">Não conecta?</button></div><p class="apagado">Assistindo, você vê o mapa, a iniciativa e o feed, sem ficha e sem mexer em nada.</p>` : ''}
   </section></div>`;
@@ -279,19 +281,26 @@ function aplicarComandoDoMestre(cmd) {
   avisar(`O mestre aplicou: ${msg}.`);
 }
 
+// Ficha que as contas não conseguem abrir: avisa, guarda uma cópia e deixa as outras funcionando
+function comProblema(f, e) {
+  console.warn(e);
+  return `<div class="ficha-cartao" role="alert"><span class="mini">!</span><span><b>${esc(f.nome || 'Sem nome')}</b><br><small>Esta ficha tem um problema e não abriu. Nada foi perdido: baixe uma cópia antes de mexer.</small><br>
+    <span class="linha" style="margin-top:8px"><button class="btn pequeno sangue" data-acao="exportar-ficha" data-id="${esc(f.id)}">Baixar cópia</button><button class="btn pequeno perigo" data-acao="apagar-ficha" data-id="${esc(f.id)}">Mandar para a lixeira</button></span></span></div>`;
+}
+const semDerrubar = (f, desenhar) => { try { return desenhar(derivar(f)); } catch (e) { return comProblema(f, e); } };
 function listaAgentes() {
   const fs = estado.fichas;
   return `<div class="pagina"><section class="painel entrar-mesa"><div class="linha"><b>Mesa online</b><input id="mesa-codigo" placeholder="Código do mestre (OCULTA-XXXX)" aria-label="Código da mesa" style="max-width:260px"><button class="btn pequeno sangue" data-acao="mesa-ir">Entrar na mesa</button>${mesa.papel === 'jogador' ? `<span class="etiqueta">na mesa ${esc(mesa.codigo)}</span>` : ''}</div></section>
   ${avisoBackup(fs)}<div class="titulo-secao"><h1 class="faixa">Agentes</h1>
     <div class="linha"><a class="btn sangue" href="#/novo" data-acao="novo-agente">+ Novo agente</a><button class="btn" data-acao="importar">Importar</button><button class="btn" data-acao="cris-abrir">Importar do C.R.I.S.</button>${fs.length ? '<button class="btn fantasma" data-acao="exportar-todos">Exportar todos</button>' : ''}</div></div>
-    ${fs.length ? `<div class="lista-fichas">${fs.map(f => {
-      const d = derivar(f), foto = fotoDoEstado(f, d);
+    ${fs.length ? `<div class="lista-fichas">${fs.map(f => semDerrubar(f, d => {
+      const foto = fotoDoEstado(f, d);
       return `<a class="ficha-cartao" href="#/agente/${esc(f.id)}"><span class="mini" style="${foto ? `background-image:url(${esc(foto)})` : ''}">${foto ? '' : esc((f.nome || '?')[0].toUpperCase())}</span>
         <span><b>${esc(f.nome || 'Sem nome')}</b><br><small>${esc(classeDaFicha(f).nome)} · ${esc(ORIGEM[f.origem]?.nome || f.origemPropria?.nome || '—')}</small><br>
         <small class="dossie-txt">${esc(d.textoNivel)} · PV ${d.atual.pv}/${d.pv}${d.pd ? ` · PD ${d.atual.pd}/${d.pdMax}` : ` · PE ${d.atual.pe}/${d.pe} · SAN ${d.atual.san}/${d.san}`}</small><br>
         <span class="etiqueta ${f.modo === 'sah' ? 'sah' : 'lr'}" style="margin-top:4px">${esc(MODOS[f.modo].nome)}</span>
         ${d.pendencias.length ? `<span class="pend-mini"><b>A fazer:</b> ${d.pendencias.map(p => esc(p.texto)).join(' · ')}</span>` : '<span class="pend-mini ok">Ficha em dia.</span>'}</span></a>`;
-    }).join('')}</div>` : `<div class="vazio"><p>Nenhum agente ainda. O Outro Lado está esperando.</p><a class="btn sangue" href="#/novo" data-acao="novo-agente">Criar o primeiro agente</a></div>`}
+    })).join('')}</div>` : `<div class="vazio"><p>Nenhum agente ainda. O Outro Lado está esperando.</p><a class="btn sangue" href="#/novo" data-acao="novo-agente">Criar o primeiro agente</a></div>`}
     ${painelBackup()}${painelApp()}</div>`;
 }
 
@@ -371,7 +380,7 @@ function render() {
   let corpo;
   if (r.tela === 'agentes') corpo = listaAgentes();
   else if (r.tela === 'novo') corpo = telaCriador(estado.criador || (estado.criador = novoRascunho()));
-  else if (r.tela === 'ficha') { const f = ctx.fichaAtual(); corpo = f ? telaFicha(f, estado.ui, botoesBandeja(true)) : `<div class="pagina"><p class="vazio">Agente não encontrado neste navegador. <a href="#/agentes">Voltar</a></p></div>`; }
+  else if (r.tela === 'ficha') { const f = ctx.fichaAtual(); try { corpo = f && telaFicha(f, estado.ui, botoesBandeja(true)); } catch (e) { corpo = `<div class="pagina">${comProblema(f, e)}<p><a href="#/agentes">Voltar para Agentes</a></p></div>`; } corpo ||= `<div class="pagina"><p class="vazio">Agente não encontrado neste navegador. <a href="#/agentes">Voltar</a></p></div>`; }
   else if (r.tela === 'ver') { const v = estado.vista || {}; corpo = v.ficha ? telaLeitura(v.ficha, estado.ui) : `<div class="pagina"><p class="vazio" role="status">${esc(v.erro || 'Abrindo a ficha…')} ${v.erro ? '<a href="#/agentes">Ir para Agentes</a>' : ''}</p></div>`; }
   else if (r.tela === 'mestre') corpo = telaMestre(estado.fichas, avisoBackup(estado.fichas), r.sub);
   else if (r.tela === 'homebrews') corpo = telaLivro();
