@@ -1,17 +1,17 @@
-import { sofrerDano, resolverCondicoesDoTurno, iniciarTurno, encerrarTurno, fimDeCena, lembreteSustentados, media, d as dado, textoTeste, registrarVirada, desfazerVirada } from './combate.js?v=0.78';
-import { DOENCAS, VENENOS, ELEMENTOS, ATRIBUTOS, CONDICOES, EVENTOS_INVESTIGACAO, CLASSES, LIVROS_DIGITALIZADOS } from './catalogo.js?v=0.78';
-import { temPeso, derivar, normalizar, fotoDoEstado } from './regras.js?v=0.78';
-import { classeDaFicha } from './natureza.js?v=0.78';
-import { carregarMestre, mestreDeFora, mestreTrocado, salvarMestre } from './armazenamento.js?v=0.78';
-import { avisar, esc, uid, inteiro, semAcento, sigilo, escolherArquivo, comSinal, reduzirImagem, abertos, botaoAbrir, recolhida } from './util.js?v=0.78';
-import { rolarTesteUI, rolarDanoUI, testeSolto, ensaiar, abrirModal, fecharModal, ouvintesRolagem } from './rolagem.js?v=0.78';
-import { SUB_MISSAO, normalizarCaso, normalizarRelatorio, telaCasos, telaRelatorios, janelaMissao, acoesMissao } from './missao.js?v=0.78';
-import { comandoEntrega, janelaEntregar } from './entrega.js?v=0.78';
-import { condicaoPropria, noLivro, opcoesDoLivro, normalizarHomebrew, abaHomebrew, campoHomebrew, acoesHomebrew, exportarPacote } from './homebrew.js?v=0.78';
-import { acoesCrisHomebrew, abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.78';
-import { mesa, assistindo, tirarDaMesa, publicarMapa, ligarMesaACampanha, itemDoFeed, quandoJogadorVoltar, exibirAosJogadores, abrirMesa, fecharMesa, publicarIniciativa, comandoParaJogador, linkConvite, mostrarAosJogadores, imagemValida, enviarHomebrew, guardarRecebidos, publicarLivro } from './mesa.js?v=0.78';
-import { camposDaCampanha, ligarCampanhas, garantirCampanha, campanhaAberta, codigoDaCampanha, guardarCodigo, jogadorNaCampanha, rolagemNaSessao, botaoSessao, telaCampanhas, abaCampanha, acoesCampanha } from './campanha.js?v=0.78';
-import { camposDoMapa, ligarMapas, abaMapa, acoesMapa, campoMapa } from './mapa.js?v=0.78';
+import { sofrerDano, resolverCondicoesDoTurno, iniciarTurno, encerrarTurno, fimDeCena, lembreteSustentados, media, d as dado, textoTeste, registrarVirada, desfazerVirada } from './combate.js?v=0.81';
+import { DOENCAS, VENENOS, ELEMENTOS, ATRIBUTOS, CONDICOES, EVENTOS_INVESTIGACAO, CLASSES, LIVROS_DIGITALIZADOS } from './catalogo.js?v=0.81';
+import { temPeso, derivar, normalizar, fotoDoEstado } from './regras.js?v=0.81';
+import { classeDaFicha } from './natureza.js?v=0.81';
+import { carregarMestre, mestreDeFora, mestreTrocado, salvarMestre } from './armazenamento.js?v=0.81';
+import { avisar, esc, uid, inteiro, semAcento, sigilo, escolherArquivo, comSinal, reduzirImagem, abertos, botaoAbrir, recolhida } from './util.js?v=0.81';
+import { rolarTesteUI, rolarDanoUI, testeSolto, ensaiar, abrirModal, fecharModal, ouvintesRolagem } from './rolagem.js?v=0.81';
+import { SUB_MISSAO, normalizarCaso, normalizarRelatorio, telaCasos, telaRelatorios, janelaMissao, acoesMissao } from './missao.js?v=0.81';
+import { comandoEntrega, janelaEntregar } from './entrega.js?v=0.81';
+import { condicaoPropria, noLivro, opcoesDoLivro, normalizarHomebrew, abaHomebrew, campoHomebrew, acoesHomebrew, exportarPacote } from './homebrew.js?v=0.81';
+import { acoesCrisHomebrew, abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.81';
+import { mesa, assistindo, tirarDaMesa, publicarMapa, ligarMesaACampanha, itemDoFeed, quandoJogadorVoltar, exibirAosJogadores, abrirMesa, fecharMesa, publicarIniciativa, comandoParaJogador, linkConvite, mostrarAosJogadores, imagemValida, enviarHomebrew, guardarRecebidos, publicarLivro } from './mesa.js?v=0.81';
+import { camposDaCampanha, ligarCampanhas, garantirCampanha, campanhaAberta, codigoDaCampanha, guardarCodigo, jogadorNaCampanha, rolagemNaSessao, botaoSessao, telaCampanhas, abaCampanha, acoesCampanha } from './campanha.js?v=0.81';
+import { camposDoMapa, ligarMapas, abaMapa, acoesMapa, campoMapa } from './mapa.js?v=0.81';
 // ═══════════ bestiario ═══════════
 // Fichas de referência. As habilidades de texto são resolvidas pelo mestre.
 export const AMEACAS_BASE = [
@@ -69,7 +69,7 @@ export function definirBestiario(lista) { BESTIARIO = lista.map(preparar); retur
 export async function carregarBestiario() {
   if (BESTIARIO) return BESTIARIO;
   let lista = [];
-  try { const r = await fetch('dados/bestiario.json?v=0.78'); if (r.ok) lista = await r.json(); } catch (e) { console.warn('Bestiário indisponível', e); }
+  try { const r = await fetch('dados/bestiario.json?v=0.81'); if (r.ok) lista = await r.json(); } catch (e) { console.warn('Bestiário indisponível', e); }
   return definirBestiario(lista);
 }
 const CULTISTAS = /^(iniciado|investido|líder de culto)$/i;
@@ -1133,8 +1133,8 @@ export function acoesMestre(ctx) {
       const f = ctx.fichas().find(x => x.id === el.dataset.id); if (!f) return; const d = derivar(f), quem = f.nome || 'Agente';
       if (el.dataset.pericia) { const x = d.PER[el.dataset.pericia]; return x.id === 'reflexos' && d.reflexosFalha ? ctx.avisar('Falha automática em Reflexos.') : rolarTesteUI({ titulo: x.nome, quem, dados: x.dados, bonus: x.bonus }); }
       const a = d.ataques[Number(el.dataset.ataque ?? el.dataset.dano)]; if (!a) return;
-      if (el.dataset.dano != null) return rolarDanoUI({ titulo: a.nome, quem, formula: a.formula });
-      return rolarTesteUI({ titulo: `Ataque · ${a.nome}`, quem, dados: a.dados, bonus: a.bonus, margem: a.margem, mult: a.mult, gruposCritico: a.gruposCritico, tipo: 'ataque', criticoExtra: a.criticoExtra, formulaDano: a.formula });
+      if (el.dataset.dano != null) return rolarDanoUI({ titulo: a.nome, quem, formula: a.formula, partes: a.partes });
+      return rolarTesteUI({ titulo: `Ataque · ${a.nome}`, quem, dados: a.dados, bonus: a.bonus, margem: a.margem, mult: a.mult, gruposCritico: a.gruposCritico, tipo: 'ataque', criticoExtra: a.criticoExtra, formulaDano: a.formula, partesDano: a.partes });
     },
     'm-dano': el => { const i = Number(el.dataset.i); const q = inteiro(document.getElementById('mp-q-' + i)?.value, 0, 99999, 0); if (!q) return; const p = mestre.combate.participantes[i]; if (!p) return;
       const msg = danoNoParticipante(ctx, p, Number(el.dataset.s) < 0 ? q : -q);

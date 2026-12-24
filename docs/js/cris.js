@@ -1,10 +1,10 @@
 // cris.js — traz agentes do C.R.I.S. (crisordemparanormal.com, encerra em 23/12/2026).
 // Dois caminhos: o link público (enquanto o C.R.I.S. estiver no ar) ou a cópia .json baixada por este site.
-import { ARMAS, ATRIBUTOS, CLASSES, ELEMENTOS, ITENS_CATALOGO, NEX, nivelDoNex, ORIGENS, PATENTES, patenteDosPP, PERICIAS, PODERES, PODERES_PARANORMAIS, PROTECOES, RITUAIS, TIPOS_DANO, TRILHAS } from './catalogo.js?v=0.78';
-import { normalizar, derivar } from './regras.js?v=0.78';
-import { baixarArquivo, esc, escolherArquivo, reduzirImagem, semAcento } from './util.js?v=0.78';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.78';
-import { homebrewsDaFicha } from './cris-homebrew.js?v=0.78';
+import { ARMAS, ATRIBUTOS, CLASSES, ELEMENTOS, ITENS_CATALOGO, NEX, nivelDoNex, ORIGENS, PATENTES, patenteDosPP, PERICIAS, PODERES, PODERES_PARANORMAIS, PROTECOES, RITUAIS, TIPOS_DANO, TRILHAS } from './catalogo.js?v=0.81';
+import { normalizar, derivar, propsDaArma } from './regras.js?v=0.81';
+import { baixarArquivo, esc, escolherArquivo, reduzirImagem, semAcento } from './util.js?v=0.81';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.81';
+import { homebrewsDaFicha } from './cris-homebrew.js?v=0.81';
 
 const API = 'https://firestore.googleapis.com/v1/projects/cris-ordem-paranormal/databases/(default)/documents/';
 const FOTOS = { sheetPictureURL: 'retrato', sheetPictureHurtURL: 'machucado', sheetPictureDyingURL: 'morrendo', sheetPictureDisturbedURL: 'perturbado', sheetPictureCrazyURL: 'enlouquecendo' };
@@ -67,14 +67,15 @@ function converterArma(item, ataque, conferir) {
   const bruto = [String(x.damage ?? '').trim(), ...extras].filter(Boolean).join('+').replace(/\s+/g, ''); // o dano extra não multiplica no crítico (igual ao C.R.I.S.)
   const danoOk = ehFormula(bruto) && bruto.length <= 40;
   const pontaria = x.skillUsed ? x.skillUsed === 'Pontaria' : !!x.type && x.type !== 'Corpo a Corpo';
-  const uso = cat && pontaria === (cat.uso !== 'corpo') ? cat.uso : !pontaria ? 'corpo' : x.damageAttribute === 'Força' ? 'arremesso' : 'fogo';
+  const props = propsDaArma({ nome: cat?.nome }), arremessa = pontaria && cat?.uso === 'corpo' && props.includes('arremesso');
+  const uso = cat && (arremessa || pontaria === (cat.uso !== 'corpo')) ? cat.uso : !pontaria ? 'corpo' : x.damageAttribute === 'Força' ? 'arremesso' : 'fogo';
   const tipo = Object.keys(TIPOS_DANO).find(t => chave(TIPOS_DANO[t]) === chave(x.damageType));
-  const atrEsperado = ['corpo', 'arremesso'].includes(uso) ? 'Força' : 'Nenhum';
-  const outraConta = ataque && ((ataque.skillUsed && !['Luta', 'Pontaria'].includes(ataque.skillUsed)) || (ataque.damageAttribute && ataque.damageAttribute !== atrEsperado));
+  const esperados = ['corpo', 'arremesso'].includes(uso) ? ['Força', props.includes('agil') && 'Agilidade'] : [props.includes('forca') ? 'Força' : 'Nenhum'];
+  const outraConta = ataque && ((ataque.skillUsed && !['Luta', 'Pontaria'].includes(ataque.skillUsed)) || (ataque.damageAttribute && !esperados.includes(ataque.damageAttribute)));
   if (!danoOk) conferir.push(`${x.name}: dano "${bruto}" não é uma fórmula daqui`);
   if (outraConta) conferir.push(`${x.name}: no C.R.I.S. usava ${ataque.skillUsed} no ataque e ${ataque.damageAttribute} no dano`);
   return {
-    ...cat, nome: x.name, uso, dano: danoOk ? bruto : cat?.dano, margem: num(x.criticalRange) || 20, mult: num(x.criticalMult) || 2,
+    ...cat, nome: x.name, uso, props, ...(arremessa ? { modo: 'arremesso:' } : {}), dano: danoOk ? bruto : cat?.dano, margem: num(x.criticalRange) || 20, mult: num(x.criticalMult) || 2,
     prof: cat?.prof || (/pesada/i.test(x.proficiencie) ? 'pesadas' : /t[aá]tica/i.test(x.proficiencie) ? 'taticas' : 'simples'),
     tipo: tipo || cat?.tipo || '', alcance: x.range && x.range !== '-' ? x.range : '—', maos: /duas/i.test(x.handling) ? 2 : cat?.maos || 1,
     categoria: item ? categoria(item.category) : 0, espacos: item ? num(item.slots) : 0, bonusAtaque: num(x.attackBonus), municao: item?.ammunition?.name || '',

@@ -1,9 +1,9 @@
 // rolagem.js — rolar testes, ataques e dano; mostrar o resultado; guardar o histórico.
 // Os dados 3D (do Arcana) só MOSTRAM um resultado já sorteado: a animação não decide nada.
-import { d as sortear, rolarTeste, rolar, media, separar, comSinal } from './combate.js?v=0.78';
-import { animateDice, diceAnimationsEnabled, setDiceAnimations, diceFromValues } from './dados3d.js?v=0.78';
-import { carregarRolagens, salvarRolagens } from './armazenamento.js?v=0.78';
-import { esc, avisar } from './util.js?v=0.78';
+import { d as sortear, rolarTeste, rolar, media, separar, comSinal, origemDoDano } from './combate.js?v=0.81';
+import { animateDice, diceAnimationsEnabled, setDiceAnimations, diceFromValues } from './dados3d.js?v=0.81';
+import { carregarRolagens, salvarRolagens } from './armazenamento.js?v=0.81';
+import { esc, avisar } from './util.js?v=0.81';
 let historico = carregarRolagens();
 // modificadores da PRÓXIMA rolagem (bandeja): dados a mais/menos e bônus fixo
 export const proxima = { dados: 0, bonus: 0, dt: '' };
@@ -62,7 +62,7 @@ async function pedirSoma({ titulo, quem, formula, opcoes = {}, adicional = '', c
   const v = await perguntar({ titulo, quem, texto: `Role ${dados.map(g => `<b>${plural(g.n, g.lados)}</b>${g.sinal < 0 ? ', que diminui' : ''}`).join(' e ')}.${opcoes.multiplicador > 1 ? ' Os dados do crítico já estão contados.' : ''}${dicas.length ? `<br><small>${dicas.join(' ')}</small>` : ''}${lembrete}`,
     campos: um.map((g, i) => ({ rotulo: cadaDado ? `${i + 1}º d${g.lados}` : g.n > 1 ? `Soma: ${g.n}d${g.lados}` : `Quanto deu: d${g.lados}`, min: g.n, max: g.n * g.lados })), conta: v => somaTexto(partes(v), fixo, somar(v)) });
   if (!v) return null;
-  return { total: somar(v), detalhe: v.map((n, i) => `${um[i].sinal < 0 ? '− ' : i ? '+ ' : ''}${um[i].n}d${um[i].lados}: ${n}`).join(' ') + (fixo ? ` ${fixo > 0 ? '+' : '−'} ${Math.abs(fixo)}` : ''), dados: um.map((g, i) => ({ lados: g.lados, valores: [v[i]] })) };
+  return { total: somar(v), detalhe: v.map((n, i) => `${um[i].sinal < 0 ? '− ' : i ? '+ ' : ''}${um[i].n}d${um[i].lados}: ${n}`).join(' ') + (fixo ? ` ${fixo > 0 ? '+' : '−'} ${Math.abs(fixo)}` : ''), dados: um.map((g, i) => ({ lados: g.lados, valores: [v[i]], ...(g.sinal < 0 ? { sinal: -1 } : {}) })) };
 }
 // Rolagens pequenas, no meio de outra ação, sem janela de resultado: devolvem só o total
 // contra: o dado é um prejuízo de quem rola (ninguém quer trocar um 1). usos: para várias rolagens do mesmo teste contarem como uma só.
@@ -224,7 +224,7 @@ function registrar(item) {
 const dadosAnim = (valores, indice, lados = 20) => valores.slice(0, 12).map(v => ({ sides: lados, value: v, selected: true }));
 
 // Teste de perícia/atributo/ataque. dados: { qtd, pior } (já com condições). bonus: soma fixa.
-export async function rolarTesteUI({ titulo, quem = '', dados, bonus = 0, margem = 21, mult = 2, gruposCritico = 1, tipo = 'teste', formulaDano = '', criticoExtra = '', subtitulo = '', tituloDano = '', rotuloDano = '', pericia = '', decide }) {
+export async function rolarTesteUI({ titulo, quem = '', dados, bonus = 0, margem = 21, mult = 2, gruposCritico = 1, tipo = 'teste', formulaDano = '', criticoExtra = '', subtitulo = '', tituloDano = '', rotuloDano = '', pericia = '', partesDano, armaUid, decide }) {
   let qtd = dados.qtd, pior = dados.pior;
   // aplica os dados extras da bandeja (no Ordem, +1D = um d20 a mais; com atributo 0 a conta inverte)
   if (proxima.dados) {
@@ -236,7 +236,7 @@ export async function rolarTesteUI({ titulo, quem = '', dados, bonus = 0, margem
   qtd = Math.max(1, Math.min(20, qtd)); proxima.dados = 0; proxima.bonus = 0;
   const valor = pedeDados(quem) ? await pedirD20({ titulo, quem, qtd, pior, bonus: bonusTotal, dt, lembrete: lembreteRerrolar({ tipo, quem, pericia, valores: [] }) }) : null;
   const r = rolarTeste({ qtd, pior, bonus: bonusTotal, margem, valor });
-  const item = { tipo, titulo, quem, valores: r.valores, indice: r.indice, pior: r.pior, bonus: bonusTotal, total: r.total, critico: tipo === 'ataque' && r.critico, dt, formulaDano, criticoExtra, mult, gruposCritico, margem, tituloDano, rotuloDano, pericia };
+  const item = { tipo, titulo, quem, valores: r.valores, indice: r.indice, pior: r.pior, bonus: bonusTotal, total: r.total, critico: tipo === 'ataque' && r.critico, dt, formulaDano, criticoExtra, mult, gruposCritico, margem, tituloDano, rotuloDano, pericia, partesDano, armaUid };
   if (valor) item.fisico = qtd; // quantos d20 a pessoa rolou; valores guarda só o que valeu
   await animar(item);
   await oferecerRerrolar(item, { decide });
@@ -247,7 +247,8 @@ export async function rolarTesteUI({ titulo, quem = '', dados, bonus = 0, margem
 
 // adicional: dados ou bônus que só entram no crítico (ex.: "1d8+2"); somam ao total sem serem multiplicados.
 // usarMedia: força (true) ou proíbe (false) o dano médio; sem valor, segue a opção "Dano médio" do navegador.
-export async function rolarDanoUI({ titulo, quem = '', formula, multiplicador = 1, gruposCritico = 1, multiplicarExpressao = false, tipo = 'dano', rotulo = '', adicional = '', usarMedia, escondida = false, cadaDado = false, contra = false, arma = false }) {
+// partes: de onde vem cada pedaço da fórmula (as do ataque, em derivar); nota: aviso que sai junto com o resultado.
+export async function rolarDanoUI({ titulo, quem = '', formula, multiplicador = 1, gruposCritico = 1, multiplicarExpressao = false, tipo = 'dano', rotulo = '', adicional = '', usarMedia, escondida = false, cadaDado = false, contra = false, arma = false, partes, nota = '' }) {
   const porMedia = usarMedia ?? danoMedioLigado();
   const calc = porMedia ? media : rolar;
   const opcoes = { multiplicador, gruposCritico, multiplicarExpressao };
@@ -258,7 +259,8 @@ export async function rolarDanoUI({ titulo, quem = '', formula, multiplicador = 
   } catch (e) { avisar(e.message, true); return null; }
   const formulaTotal = adicional ? `${formula} + ${adicional} (crítico)` : formula;
   const detalhe = extra ? `${r.detalhe} + crítico: ${extra.detalhe}` : r.detalhe;
-  const item = { tipo, titulo, quem, formula: formulaTotal, multiplicador, multiplicarExpressao, total: r.total + (extra?.total || 0), detalhe, grupos: [...r.dados, ...(extra?.dados || [])], rotulo, media: porMedia, escondida, fisico, arma };
+  const item = { tipo, titulo, quem, formula: formulaTotal, multiplicador, multiplicarExpressao, total: r.total + (extra?.total || 0), detalhe, grupos: [...r.dados, ...(extra?.dados || [])], rotulo, media: porMedia, escondida, fisico, arma,
+    ...(partes ? { partes: adicional ? [...partes, { nome: 'Extra do crítico', f: adicional }] : partes, gruposCritico } : {}), ...(nota ? { nota } : {}) };
   if (!porMedia) await animar(item);
   await oferecerRerrolar(item, { contra });
   registrar(item);
@@ -294,6 +296,13 @@ export function vereditoTexto(item) {
   return ['', ''];
 }
 
+// Dano de ataque: cada parte com nome e valor
+const valorDaParte = v => `${v < 0 ? '−' : ''}${String(Math.abs(v)).replace('.', ',')}`;
+const htmlOrigem = item => `<div class="origem-dano"><h3 class="titulo-vermelho">De onde veio</h3>${origemDoDano(item).map(l => `<div class="def-linha"><span>${esc(l.nome)}${l.conta ? `<small class="apagado">${esc(l.conta)}</small>` : ''}</span><b>${valorDaParte(l.valor)}</b></div>`).join('')}${item.media ? '<p class="apagado">Metade do dado mais meio ponto, em cada dado. O total arredonda para baixo.</p>' : ''}</div>`;
+export const textoOrigem = item => origemDoDano(item).map(l => `${l.nome} ${valorDaParte(l.valor)}`).join(' · ');
+// O que a ficha aberta pode somar quando o ataque acerta (Ataque Furtivo): o app.js diz qual ficha é
+let acertoDe = () => '';
+export const definirAcerto = fn => { acertoDe = fn; };
 let raizModal = null;
 export const definirRaizModal = el => { raizModal = el; };
 // A tela é redesenhada ao salvar: guarda como achar de novo o botão que abriu a janela, não o botão
@@ -354,8 +363,10 @@ function mostrarResultado(item) {
       ${texto ? `<div class="veredito ${classe}">${texto}</div>` : ''}</div>`;
   } else {
     const critico = item.multiplicador > 1 ? ` · crítico ×${item.multiplicador} (${item.multiplicarExpressao ? 'dano extra inteiro' : 'só os dados da arma'})` : '';
-    corpo = `<div class="resultado-grande"><div class="total">${item.total}</div><p class="dossie-txt">${esc(item.formula)}${critico}${item.media ? ' · <b>dano médio</b> (sem rolar)' : ''}${item.fisico ? ' · dados físicos' : ''}</p><p class="apagado dossie-txt">${esc(item.detalhe)}</p></div>`;
+    corpo = `<div class="resultado-grande"><div class="total">${item.total}</div><p class="dossie-txt">${esc(item.formula)}${critico}${item.media ? ' · <b>dano médio</b> (sem rolar)' : ''}${item.fisico ? ' · dados físicos' : ''}</p>${item.partes ? '' : `<p class="apagado dossie-txt">${esc(item.detalhe)}</p>`}</div>${item.partes ? htmlOrigem(item) : ''}`;
   }
+  if (item.nota) corpo += `<p class="aviso-regra">${esc(item.nota)}</p>`;
+  if (item.tipo === 'ataque' && item.formulaDano) corpo += acertoDe(item);
   if (item.rerrolado) corpo += `<p class="apagado dossie-txt" style="text-align:center">Rolou de novo: ${esc(item.rerrolado.join(' · '))}</p>`;
   const deNovo = podeRerrolar(item) ? '<button class="btn fantasma" data-acao="rerrolar-ultimo">Rolar de novo</button>' : '';
   const rodape = deNovo + (efeitoPendente?.item === item
@@ -373,6 +384,6 @@ export function htmlHistorico() {
   return historico.map(h => {
     const [classe, texto] = h.valores ? vereditoTexto(h) : ['', ''];
     return `<div class="rolagem-item ${h.critico ? 'critico' : ''}"><span class="total">${h.total}</span><b>${esc(h.titulo)}</b>${h.quem ? ` <small>· ${esc(h.quem)}</small>` : ''}
-      <div class="det">${h.valores ? `<span class="dados-d20">${h.valores.map((v, i) => i === h.indice ? `<b>${v}</b>` : v).join(', ')}</span>${h.pior ? ' (pior)' : ''}${h.fisico ? ' (dado físico)' : ''} ${h.bonus ? comSinal(h.bonus) : ''} ${texto ? '· ' + texto : ''}` : `${esc(h.formula)}${h.multiplicador > 1 ? ` ×${h.multiplicador}` : ''}: ${esc(h.detalhe)}${h.fisico ? ' (dados físicos)' : ''}`}${h.rerrolado ? ` · rolou de novo: ${esc(h.rerrolado.join(' · '))}` : ''}</div></div>`;
+      <div class="det">${h.valores ? `<span class="dados-d20">${h.valores.map((v, i) => i === h.indice ? `<b>${v}</b>` : v).join(', ')}</span>${h.pior ? ' (pior)' : ''}${h.fisico ? ' (dado físico)' : ''} ${h.bonus ? comSinal(h.bonus) : ''} ${texto ? '· ' + texto : ''}` : `${esc(h.formula)}${h.multiplicador > 1 ? ` ×${h.multiplicador}` : ''}: ${esc(h.partes ? textoOrigem(h) : h.detalhe)}${h.fisico ? ' (dados físicos)' : ''}`}${h.rerrolado ? ` · rolou de novo: ${esc(h.rerrolado.join(' · '))}` : ''}</div></div>`;
   }).join('');
 }

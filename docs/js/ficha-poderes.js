@@ -1,18 +1,18 @@
 // Abas HABILIDADES e PODERES: classe, trilha, origem, Versatilidade, afinidade, Transcender e poderes paranormais.
 
-import { classeDaFicha, daClasse, habilidadeVale, herdaBase, ocupaVaga, textoNatureza } from './natureza.js?v=0.78';
-import { botoesMecanica } from './ficha-mecanica.js?v=0.78';
-import { colocarNaFicha, noLivro, opcoesDoLivro } from './homebrew.js?v=0.78';
-import { viaPoder, circuloDeAprender, origemAtiva, aumentoPermitido, derivar, normalizar, poderesParaFicha, cumpreRequisito, ehSobrevivente, temOpcional, poderesDeOutrasClasses } from './regras.js?v=0.78';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, CLASSES, ORIGEM, TRILHAS, TRILHA, PODER, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, FORA_DO_TRANSCENDER, ORIGENS, TREINAMENTO_ESPECIAL, TREINO_ESCOLHA, ITEM_INFO, MODIFICACAO, PERGUNTAS_TRANSCENDER, limiteTranscenderItens } from './catalogo.js?v=0.78';
-import { esc, sigilo, semAcento, uid } from './util.js?v=0.78';
-import { AMALDICOADOS } from './amaldicoados.js?v=0.78';
-import { modsDe } from './modificacao.js?v=0.78';
-import { estado } from './ficha-base.js?v=0.78';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.78';
-import { ELEM, campoImagem, ELEMENTOS_OPCOES, alfa, botaoUsar, botoesDados, fonteTag, hab, janelaEscolha, janelaMultipla, textoCompleto } from './ficha-base.js?v=0.78';
-import { temAfinidadeRitual } from './ficha-rituais.js?v=0.78';
-import { acoesFicha } from './fichaUI.js?v=0.78';
+import { classeDaFicha, daClasse, habilidadeVale, herdaBase, ocupaVaga, textoNatureza } from './natureza.js?v=0.81';
+import { botoesMecanica } from './ficha-mecanica.js?v=0.81';
+import { colocarNaFicha, noLivro, opcoesDoLivro } from './homebrew.js?v=0.81';
+import { FAIXAS_NEX, viaPoder, circuloDeAprender, origemAtiva, aumentoPermitido, derivar, normalizar, poderesParaFicha, cumpreRequisito, ehSobrevivente, temOpcional, poderesDeOutrasClasses } from './regras.js?v=0.81';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, CLASSES, ORIGEM, TRILHAS, TRILHA, PODER, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, FORA_DO_TRANSCENDER, ORIGENS, TREINAMENTO_ESPECIAL, TREINO_ESCOLHA, ITEM_INFO, MODIFICACAO, PERGUNTAS_TRANSCENDER, limiteTranscenderItens } from './catalogo.js?v=0.81';
+import { esc, sigilo, semAcento, uid } from './util.js?v=0.81';
+import { AMALDICOADOS } from './amaldicoados.js?v=0.81';
+import { modsDe } from './modificacao.js?v=0.81';
+import { estado } from './ficha-base.js?v=0.81';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.81';
+import { ELEM, campoImagem, ELEMENTOS_OPCOES, alfa, botaoUsar, botoesDados, fonteTag, hab, janelaEscolha, janelaMultipla, textoCompleto } from './ficha-base.js?v=0.81';
+import { temAfinidadeRitual } from './ficha-rituais.js?v=0.81';
+import { acoesFicha } from './fichaUI.js?v=0.81';
 
 // ---------- Versatilidade (NEX 50%): quadro com o que foi escolhido ----------
 export function versatilidadeEscolhida(f, d) {
@@ -126,7 +126,7 @@ export function secaoProgressaoNex(f, d) {
   const sel = (k, opcoes, nomes) => `<select data-campo="nexAlt.${k}" aria-label="Escolha" style="width:auto;min-height:32px;margin-top:6px"><option value="">— escolher —</option>${opcoes.map(o => `<option value="${o}" ${f.nexAlt[k] === o ? 'selected' : ''}>${esc(nomes(o))}</option>`).join('')}</select>`;
   const nomeP = id => PERICIA[id].nome, nomeA = id => ATRIBUTOS.find(a => a.id === id).nome;
   return `<section class="painel" style="grid-column:1/-1"><div class="titulo-secao"><h2 class="faixa sangue">Progressão de NEX</h2><span class="etiqueta">NEX ${d.nexAtual}%</span></div>
-    <p class="apagado" style="font-size:.88rem">Mudanças que a exposição ao Outro Lado causa (Sobrevivendo ao Horror, p. 99–102). Os efeitos em números já entram na ficha.</p>
+    <p class="apagado" style="font-size:.88rem">Mudanças que a exposição ao Outro Lado causa (Sobrevivendo ao Horror, p. 99–102). Os efeitos em números já entram na ficha.${f.elementoAfinidade && !d.afinidade ? ' As do elemento só começam com a afinidade desenvolvida, ao transcender depois de NEX 50%.' : ''}</p>
     <div class="lista-hab">${d.alteracoesNex.map(a => `<div class="hab ${a.atingida ? '' : 'trancada'}"><span class="meta"><span class="etiqueta">NEX ${a.nex}%</span></span><b>${esc(a.nome)}</b><p>${esc(a.resumo)}</p>${a.atingida && a.ritual && !a.permanente ? ritualDaAlteracao(f, a) : ''}
       ${a.atingida && a.escolha ? `<div class="linha">${sel(a.escolha, a.opcoes, nomeP)}${a.escolhaAtr ? sel(a.escolhaAtr, ['agi', 'for', 'int', 'vig'], nomeA) : ''}</div>` : ''}
       ${a.atingida && a.nex === 50 ? `<div class="linha"><select data-campo="elementoAfinidade" style="width:auto;min-height:32px;margin-top:6px" aria-label="Afinidade"><option value="">— afinidade —</option>${['sangue', 'morte', 'conhecimento', 'energia'].map(e => `<option value="${e}" ${f.elementoAfinidade === e ? 'selected' : ''}>${e[0].toUpperCase() + e.slice(1)}</option>`).join('')}</select></div>` : ''}</div>`).join('')}</div>
@@ -196,17 +196,17 @@ export function secaoParanormais(f, d, transcender) {
     return `<div class="hab el-${ELEM_COR[el] || 'variavel'}${brilha ? ' brilho-afinidade' : ''}" style="border-left-color:var(--el)"${brilha ? ` title="Afinidade disponível: 'escolha este poder de novo no próximo poder paranormal (Transcender ou + Poder paranormal)'"` : ''}><span class="meta">${sigilo(ELEM_COR[el] || 'variavel', 'var(--el)')}<span class="etiqueta">${p.fonte === 'transcender' ? 'Transcender' : p.fonte === 'origem' ? 'Origem' : 'Outro'}</span>${p.afinidade ? '<span class="etiqueta">afinidade</span>' : ''}${def.fonte === 'SaH' ? '<span class="etiqueta sah">SaH</span>' : ''}${def.escolheElemento && !p.escolha ? `<button class="btn pequeno sangue" data-acao="paranormal-elemento" data-i="${i}">Escolher elemento</button>` : ''}${estado.dAtual ? botaoUsar(def.nome, estado.dAtual) : ''}<button class="icone-btn" data-acao="remover-paranormal" data-i="${i}" aria-label="Remover ${esc(def.nome)}">✕</button></span>
       <b>${esc(def.nome)}${p.escolha ? ` (${esc(p.escolha)})` : ''}</b>${!p.afinidade && textoCompleto('habilidades', def.nome) ? `<div class="texto-completo">${esc(textoCompleto('habilidades', def.nome))}</div>` : `<p>${esc(p.afinidade ? 'Afinidade: ' + def.afinidade : def.resumo)}</p>`}${brilha ? `<p class="aviso-afinidade"><b>Afinidade disponível.</b> No próximo poder paranormal (Transcender ou + Poder paranormal), escolha este de novo para ganhar: ${esc(def.afinidade)}</p>` : ''}${(() => { const b = botoesDados(def.nome, def.resumo + ' ' + (p.afinidade ? def.afinidade : '') + ' ' + (textoCompleto('habilidades', def.nome) || '')); return b ? `<div class="linha" style="margin-top:6px">${b}</div>` : ''; })()}</div>`;
   }).join('');
-  const T = d.transcenderes, LT = d.limiteTranscender;
+  const T = d.transcenderes, LT = d.limiteTranscender, recusou = d.transcenderSeparado && !d.semTranscender && !d.transcenderLivres && f.chamadosRecusados > 0;
   return `<section class="painel" style="margin-top:14px"><div class="titulo-secao"><h2 class="faixa sangue">Poderes paranormais</h2>
-      <div class="linha"><span class="contador ${T > LT ? 'erro' : ''}" title="Quantas vezes transcendeu">Transcender: ${T} usado(s) · ${d.transcenderLivres} ${d.transcenderSeparado ? 'disponível(is) pelo NEX' : 'poder(es) de classe livre(s)'}</span><span class="contador ${d.paranormaisUsados > d.limiteParanormais ? 'erro' : ''}" title="Poderes paranormais escolhidos">Paranormais: ${d.paranormaisUsados} / ${d.limiteParanormais}</span></div></div>
-    <p class="apagado" style="font-size:.88rem">${d.transcenderSeparado
-      ? 'Sobrevivendo ao Horror (NEX & Experiência, p. 98): Transcender não é poder de classe. Cada vez que seu NEX chega a uma faixa de alteração (25, 35, 50, 60, 75 ou 90%), você pode realizar o ritual de conexão e transcender uma vez (é opcional). Como a Sanidade vem do nível, transcender não a reduz (há uma opção mais dura na aba Notas).'
-      : 'Livro de Regras: Transcender é um poder de classe. Cada um ocupa um poder de classe e você não ganha a Sanidade daquele aumento de NEX.'}
+      <div class="linha"><span class="contador ${T > LT ? 'erro' : ''}" title="Quantas vezes transcendeu">Transcender: ${T} usado(s) · ${d.transcenderLivres} ${d.transcenderSeparado ? 'disponível(is) pelo NEX' : 'poder(es) de classe livre(s)'}${f.chamadosRecusados && d.transcenderSeparado ? ` · ${f.chamadosRecusados} recusado(s)` : ''}</span><span class="contador ${d.paranormaisUsados > d.limiteParanormais ? 'erro' : ''}" title="Poderes paranormais escolhidos">Paranormais: ${d.paranormaisUsados} / ${d.limiteParanormais}</span></div></div>
+    <p class="apagado" style="font-size:.88rem">${d.semTranscender ? '<b>Não transcender</b> está ligado: o site não oferece o Transcender nem pede o elemento de NEX 50%. A Sanidade não diminui e, sem afinidade, as alterações de elemento não acontecem. Para voltar atrás, desmarque em Regras.'
+      : d.transcenderSeparado ? 'Sobrevivendo ao Horror (NEX & Experiência, p. 98): Transcender não é poder de classe. Cada vez que seu NEX chega a uma faixa de alteração (25, 35, 50, 60, 75 ou 90%), você pode realizar o ritual de conexão e transcender uma vez. É opcional: quem não transcende antes da próxima faixa perde aquele chamado. ' + (d.transcenderCustaSan ? 'Com a opção mais dura ligada, cada Transcender tira a Sanidade de um nível.' : 'Não gasta poder de classe nem Sanidade (há uma opção mais dura na aba Notas).')
+      : `Livro de Regras: Transcender é um poder de classe. Cada um ocupa um poder de classe${d.transcenderCustaSan ? ' e você não ganha a Sanidade daquele aumento de NEX. Quem escolhe outro poder fica com ela' : ''}.`}
     ${d.possuido ? ` <b>Possuído:</b> ${d.pontosPossessao} pontos de possessão (3 + 2 por Transcender); novos poderes de ocultista viram Transcender.` : ''}
     ${f.elementoAfinidade ? (d.afinidade ? ` Afinidade com <b>${esc(f.elementoAfinidade)}</b> desenvolvida.` : ` Conectado a <b>${esc(f.elementoAfinidade)}</b>: a afinidade se desenvolve no próximo poder paranormal que você receber (Transcender, Versatilidade ou outra fonte).`) : ''}</p>
     ${d.transcenderSeparado && T ? `<h3 class="titulo-vermelho">Transcender</h3><div class="lista-hab">${f.poderes.map((p, i) => p.id === 'transcender' ? entradaTranscender(p, transcender.get(p.uid), i) : '').join('')}</div>` : ''}
     <div class="lista-hab">${lista || '<p class="apagado">Nenhum poder paranormal.</p>'}</div>
-    <div class="linha" style="margin-top:10px"><button class="btn sangue" data-acao="transcender">Transcender</button><button class="btn" data-acao="janela-paranormal" data-fonte="${d.paranormalDaOrigem && !f.paranormais.some(p => p.fonte === 'origem') ? 'origem' : 'outro'}">+ Poder paranormal${d.paranormalDaOrigem && !f.paranormais.some(p => p.fonte === 'origem') ? ' (Traços do Outro Lado)' : ''}</button>
+    <div class="linha" style="margin-top:10px">${recusou ? '<button class="btn" data-acao="reabrir-chamado">Reabrir o chamado recusado</button>' : d.semTranscender ? '' : '<button class="btn sangue" data-acao="transcender">Transcender</button>'}${d.transcenderNexLivre ? '<button class="btn" data-acao="recusar-chamado">Não transcender desta vez</button>' : ''}<button class="btn" data-acao="janela-paranormal" data-fonte="${d.paranormalDaOrigem && !f.paranormais.some(p => p.fonte === 'origem') ? 'origem' : 'outro'}">+ Poder paranormal${d.paranormalDaOrigem && !f.paranormais.some(p => p.fonte === 'origem') ? ' (Traços do Outro Lado)' : ''}</button>
       <label class="campo" style="max-width:150px"><span>Extras (mestre)</span><input type="number" min="0" data-campo="bonus.paranormais" data-tipo="int" id="bonus-paranormais" value="${f.bonus.paranormais || 0}"></label></div>
   </section>`;
 }
@@ -229,7 +229,7 @@ export function janelaParanormal(f, d, fonte, so = '') {
         <small>${esc(afin ? 'AFINIDADE: ' + p.afinidade : p.resumo)}</small>${p.afinidade && !afin ? `<small class="apagado">Afinidade: ${esc(p.afinidade)}</small>` : ''}${tem.length && !afin && !p.repete ? '<small class="apagado">Já escolhido.</small>' : ''}</button>`;
     }).join('')}</div>`;
   }).join('');
-  abrirModal(so ? `Transcender com item: poder de ${nomesEl[so]}` : fonte === 'transcender' ? 'Transcender: escolha um poder paranormal' : 'Poder paranormal', `<p class="apagado">${fonte === 'transcender' ? 'Ao transcender você não ganha a Sanidade deste aumento de NEX. ' : ''}Pré-requisito "Morte 2" = já ter 2 poderes de Morte.</p><input type="search" placeholder="Procurar poder…" data-filtro-modal autofocus aria-label="Procurar poder paranormal" style="margin:8px 0">${fonte === 'transcender' || so ? '' : paranormaisDoLivro(f)}${grupos}`, '', true);
+  abrirModal(so ? `Transcender com item: poder de ${nomesEl[so]}` : fonte === 'transcender' ? 'Transcender: escolha um poder paranormal' : 'Poder paranormal', `<p class="apagado">${fonte === 'transcender' && d.transcenderCustaSan ? 'Ao transcender você não ganha a Sanidade deste aumento de NEX. ' : ''}Pré-requisito "Morte 2" = já ter 2 poderes de Morte.</p><input type="search" placeholder="Procurar poder…" data-filtro-modal autofocus aria-label="Procurar poder paranormal" style="margin:8px 0">${fonte === 'transcender' || so ? '' : paranormaisDoLivro(f)}${grupos}`, '', true);
 }
 // Escolher um poder de OUTRA classe (Especialista Diletante, Expansão de Conhecimento)
 export function janelaOutraClasse(ctx, ficha, via) {
@@ -304,6 +304,14 @@ export function acoesPoderes(ctx, h) {
         'poder-escolha': el => { const ficha = f(), p = ficha.poderes[Number(el.dataset.i)]; if (!p || !PODER[p.id]) return;
       escolhaDoPoder(ctx, ficha, PODER[p.id], escolha => { const fx = f(), px = fx.poderes.find(x => x.uid === p.uid); if (px) px.escolha = escolha || ''; ctx.salvarFicha(normalizar(fx)); Object.assign(fx, normalizar(fx)); fecharModal(); ctx.render(); }); },
         // ----- Poderes paranormais -----
+    // Transcender é opcional em cada faixa de NEX (SaH p. 98); recusar vale para os chamados abertos até aqui
+    'recusar-chamado': () => {
+      const ficha = f(), d = derivar(ficha); if (!d.chamadosAbertos) return;
+      ficha.chamadosRecusados += d.chamadosAbertos; salvar();
+      const proxima = FAIXAS_NEX.find(x => x > d.nexAtual);
+      ctx.avisar(`Você não transcendeu desta vez. ${proxima ? `O próximo chamado vem em NEX ${proxima}%.` : 'Este era o último chamado.'}${d.transcenderCustaSan ? ' A Sanidade fica inteira.' : ''}`);
+    },
+    'reabrir-chamado': () => { const ficha = f(); ficha.chamadosRecusados = Math.max(0, ficha.chamadosRecusados - 1); salvar(); },
     'transcender': el => {
       if (el?.dataset?.daLista !== '1') estado.pelaVersatilidade = false;
       const ficha = f(), d = derivar(ficha);
@@ -383,7 +391,7 @@ export function acoesPoderes(ctx, h) {
         'escolher-poder': el => {
       estado.pelaVersatilidade = el?.dataset?.versatilidade === '1';
       const ficha = f(), d = derivar(ficha);
-      const lista = poderesParaFicha(ficha).filter(p => !(d.transcenderSeparado && p.id === 'transcender')).sort(alfa);
+      const lista = poderesParaFicha(ficha).filter(p => !((d.transcenderSeparado || d.semTranscender) && p.id === 'transcender')).sort(alfa);
       const grupos = [['Classe', p => p.classe === ficha.classe], ['Todas as classes', p => p.classe === 'todas'], ['Gerais (SaH)', p => p.classe === 'geral' || (p.classe !== ficha.classe && p.classe !== 'todas')]];
       abrirModal(estado.pelaVersatilidade ? 'Versatilidade: escolha um poder de classe' : 'Escolher poder', `<input type="search" placeholder="Procurar poder…" data-filtro-modal autofocus aria-label="Procurar poder" style="margin-bottom:10px">
         ${ficha.modo === 'sah' ? '' : `<div class="aviso-regra"><p>Procurando um <b>poder geral</b>, como Atraente ou Atlético? Eles são do Sobrevivendo ao Horror e entram no lugar de um poder de classe.</p><button class="btn pequeno" style="margin-top:6px" data-acao="mudar-modo" data-poder="1" data-versatilidade="${estado.pelaVersatilidade ? 1 : ''}">Liberar nesta ficha</button></div>`}

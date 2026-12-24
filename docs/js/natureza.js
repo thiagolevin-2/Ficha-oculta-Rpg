@@ -1,8 +1,8 @@
 // natureza.js — o que cada homebrew É para as regras (poder de classe, habilidade de trilha, classe nova…): opções, contas e avisos.
-import { CLASSES, NEX, PERICIAS, TRILHA, TRILHAS } from './catalogo.js?v=0.78';
-import { cumpreRequisito, ehSobrevivente, nivelEquivalente, nivelProgressao, temOpcional, trilhaDaFicha, trilhaLiberada } from './regras.js?v=0.78';
-import { cabeMod } from './modificacao.js?v=0.78';
-import { comMecanica, doLivroHb } from './mecanica.js?v=0.78';
+import { CLASSES, NEX, PERICIAS, TRILHA, TRILHAS } from './catalogo.js?v=0.81';
+import { cumpreRequisito, ehSobrevivente, nivelEquivalente, nivelProgressao, temOpcional, trilhaDaFicha, trilhaLiberada } from './regras.js?v=0.81';
+import { cabeMod } from './modificacao.js?v=0.81';
+import { comMecanica, doLivroHb } from './mecanica.js?v=0.81';
 
 const txt = (v, m) => (typeof v === 'string' ? v : '').slice(0, m), int = (v, min, max, p) => { const n = Math.round(Number(v)); return Number.isFinite(n) && v !== '' && v != null ? Math.min(max, Math.max(min, n)) : p; };
 const um = (ops, v) => (ops.some(([k]) => k === String(v ?? '')) ? String(v ?? '') : ''), nomeDe = (ops, v) => ops.find(([k]) => k === String(v ?? ''))?.[1] || '';
@@ -34,7 +34,7 @@ export const ESPECIES = [
 export const cabe = (tipo, k, d) => (tipo === 'Habilidade' ? { trilha: d.fonte === 'trilha', classe: d.fonte === 'classe', nivel: ['trilha', 'classe'].includes(d.fonte) }[k] ?? true
   : tipo === 'Modificação' ? cabeMod(k, d)
   : tipo === 'Condição' ? k !== 'turnos' || d.dura === 'turno'
-  : tipo === 'Arma' ? k !== 'extraMultiplica' || !!d.danoSec
+  : tipo === 'Arma' ? { extraMultiplica: !!d.danoSec, agil: ['corpo', 'arremesso'].includes(d.uso), duas: d.uso === 'corpo' && d.maos !== '2', rajada: d.uso === 'fogo', arremesso: d.uso === 'corpo' }[k] ?? true
   : tipo === 'Criatura' ? { presencaDano: !!Number(d.presencaDt), presencaNex: !!Number(d.presencaDt) }[k] ?? !(Number(/^(?:ataque|dados|bonus|dano|margem|mult|nota)(\d)$/.exec(k)?.[1]) > Number(d.quantosAtaques))
   : tipo === 'Classe' ? !(Number(/^(?:nome|nivel|texto)(\d)$/.exec(k)?.[1]) > Number(d.quantas))
   : tipo === 'Poder' ? { classe: d.conta === 'classe', elemento: d.conta === 'paranormal' }[k] ?? true : true);

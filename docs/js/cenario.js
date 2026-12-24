@@ -1,7 +1,7 @@
 // cenario.js — as contas do tabuleiro, sem tela: quadrados pintados, visão, luz, áreas de efeito e terreno difícil.
 // Adaptado do tabuleiro do Arcana (visao.js e moldes.js) para as regras de Ordem Paranormal: 1 quadrado = 1,5 m, diagonal em dobro.
 // Pontos são [x, y] em pixels da imagem do mapa. Também limpa o que vem do arquivo da campanha ou de outro navegador.
-import { numero, uid } from './util.js?v=0.78';
+import { numero, uid } from './util.js?v=0.81';
 
 const txt = (v, m) => (typeof v === 'string' ? v : '').slice(0, m), lista = (v, max) => (Array.isArray(v) ? v : []).slice(0, max), dec = n => Math.round(n * 10) / 10;
 const cor = (v, padrao = '') => (/^#[0-9a-f]{6}$/i.test(v) ? v : padrao);

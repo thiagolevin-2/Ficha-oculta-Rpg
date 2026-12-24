@@ -1,15 +1,15 @@
 // Aba RITUAIS: grimório, prévia, cartões e a janela de conjurar (conjuração complexa, reter, ritual desconhecido) em etapas.
 
-import { vagaAberta, perfilRitual, podeResolverRitual, problemaAoAprender, derivar, normalizar, temOpcional, opcoesGasto } from './regras.js?v=0.78';
-import { sofrerDano, recuperar, manterSustentado, marcarCondicao, adicionarMarcador, pararSustentado, analisar } from './combate.js?v=0.78';
-import { ATRIBUTOS, ELEMENTOS, CIRCULOS, CONDICOES, RITUAIS } from './catalogo.js?v=0.78';
-import { esc, sigilo, semAcento, inteiro, uid, botaoAbrir, recolhida } from './util.js?v=0.78';
-import { botoesMecanica } from './ficha-mecanica.js?v=0.78';
-import { estado } from './ficha-base.js?v=0.78';
-import { rolarTesteUI, rolarDanoUI, rolarSolto, oferecerEfeitoRitual, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.78';
-import { ELEM, ELEMENTOS_OPCOES, miniatura, campoImagem, abrirPaginaSah, alvoDeFicha, blocoOcr, fonteTag, comBonusRitual, formulaDaForma, gastar, janelaEscolha, nomesElementos, opcoesAlvos, textoCompleto, textoOcr } from './ficha-base.js?v=0.78';
-import { estaEquipado, temConjuracao } from './ficha-inventario.js?v=0.78';
-import { acoesFicha } from './fichaUI.js?v=0.78';
+import { vagaAberta, perfilRitual, podeResolverRitual, problemaAoAprender, derivar, nexSeparado, normalizar, temOpcional, opcoesGasto } from './regras.js?v=0.81';
+import { sofrerDano, recuperar, manterSustentado, marcarCondicao, adicionarMarcador, pararSustentado, analisar } from './combate.js?v=0.81';
+import { ATRIBUTOS, ELEMENTOS, CIRCULOS, CONDICOES, RITUAIS } from './catalogo.js?v=0.81';
+import { esc, sigilo, semAcento, inteiro, uid, botaoAbrir, recolhida } from './util.js?v=0.81';
+import { botoesMecanica } from './ficha-mecanica.js?v=0.81';
+import { estado } from './ficha-base.js?v=0.81';
+import { rolarTesteUI, rolarDanoUI, rolarSolto, oferecerEfeitoRitual, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.81';
+import { ELEM, ELEMENTOS_OPCOES, miniatura, campoImagem, abrirPaginaSah, alvoDeFicha, blocoOcr, fonteTag, comBonusRitual, formulaDaForma, gastar, janelaEscolha, nomesElementos, opcoesAlvos, textoCompleto, textoOcr } from './ficha-base.js?v=0.81';
+import { estaEquipado, temConjuracao } from './ficha-inventario.js?v=0.81';
+import { acoesFicha } from './fichaUI.js?v=0.81';
 
 // ═══════════ rituais-regras ═══════════
 // Regras de RITUAIS que não dependem da tela: requisitos das formas, versões e modos (dano e resistência),
@@ -287,6 +287,8 @@ const janelaElementoRitual = (r, aoEscolher) => janelaEscolha({ titulo: `${r.nom
   opcoes: ELEMENTOS_OPCOES.map(([v, n, x]) => ({ valor: v, nome: n, desc: x, classe: `el-${v}`, estilo: 'border-left:4px solid var(--el)' })), aoEscolher });
 export function adicionarRitualCatalogo(ficha, r, elemento = r.elemento) {
   if (ficha.rituais.some(x => chaveRitual(x) === chaveRitual(r))) return false;
+  // SaH p. 99: com NEX separado, aprender um ritual soma o círculo dele no NEX. O que uma alteração de NEX deixa conjurar não foi aprendido
+  if (nexSeparado(ficha) && !derivar(ficha).alteracoesNex.some(a => a.atingida && a.ritual === r.id)) ficha.nexExposicao = Math.min(99, ficha.nexExposicao + r.circulo);
   ficha.rituais.push({ uid: uid(), elementos: r.elementos || [], nome: r.nome, elemento, circulo: r.circulo, efeito: r.resumo,
     execucao: r.execucao || '', alcance: r.alcance || '', alvo: r.alvo || r.area || r.efeitoArea || '', duracao: r.duracao || '', resistencia: r.resistencia || '', formula: r.dados || '' });
   return true;
@@ -849,9 +851,9 @@ export function acoesRituais(ctx, h) {
       const problema = problemaAoAprender(ficha, derivar(ficha), r);
       if (problema) return ctx.avisar(problema, true);
       if (r.elemento === 'variavel' && !el.dataset.escolha) return janelaElementoRitual(r, v => acoesFicha(ctx)['ritual-aprender']({ dataset: { ...el.dataset, escolha: v } }));
-      const novo = adicionarRitualCatalogo(ficha, r, el.dataset.escolha);
+      const antes = ficha.nexExposicao, novo = adicionarRitualCatalogo(ficha, r, el.dataset.escolha);
       const n = normalizar(ficha); Object.assign(ficha, n); ctx.salvarFicha(ficha); fecharModal();
-      if (novo) ctx.avisar(`Ritual "${r.nome}" adicionado aos conhecidos.`);
+      if (novo) ctx.avisar(`Ritual "${r.nome}" adicionado aos conhecidos.${ficha.nexExposicao > antes ? ` NEX ${antes}% → ${ficha.nexExposicao}%.` : ''}`);
       ctx.render();
     },
         'ritual-substituir': el => {

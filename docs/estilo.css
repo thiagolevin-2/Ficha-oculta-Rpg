@@ -773,6 +773,7 @@ button.roda-circulo:focus-visible { outline: 3px solid var(--vela); outline-offs
 :root[data-tema] .tabela tr:nth-child(even) td {background:var(--accent-soft)}
 :root[data-tema] .tabela tr:hover td {background:var(--painel-2)}
 :root[data-tema] .tabela select {font-size:13px;min-height:34px;max-width:170px}
+:root[data-tema] .tabela select[data-campo$=".modo"] {field-sizing:content;max-width:min(200px, 34vw)}
 :root[data-tema] .rolar-d20 {min-width:34px;min-height:34px;color:var(--sangue-texto);border-color:var(--linha)}
 :root[data-tema] .rolavel .d {border:1px solid var(--linha-forte);background:var(--campo);color:var(--tinta);border-radius:var(--raio)}
 :root[data-tema] .hab {background:var(--campo);border:1px solid var(--linha);border-left:3px solid var(--linha-forte);border-radius:var(--raio);padding:20px;overflow-wrap:anywhere}
@@ -1816,3 +1817,19 @@ details.hb-largo {margin-bottom:14px}
 .pedir-conta {margin:0;text-align:center;font-size:1.3rem}
 .cola-lista {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:0 22px} .cola-lista > div {display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--linha)} .cola-lista b {white-space:nowrap}
 @media print { #impressao .cola-lista {grid-template-columns:repeat(3,1fr)} #impressao .cola-dados {font-size:12px} #impressao .cola-dados h3 {color:#333} #impressao .cola-dados tr {break-inside:avoid} }
+
+/* v0.81 — aba Combate: uma arma por cartão, com Atacar, Dano e Crítico escritos nos botões; dano com a origem de cada parte */
+.arma-turno {margin-bottom:12px}
+.armas-lista {margin:14px 0}
+.arma-cab {display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px} .arma-cab > b {flex:1 1 auto;font-size:1.15rem} .arma-cab select {width:auto;max-width:100%}
+.arma-botoes {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+:root[data-tema] .arma-botoes .rolavel {display:grid;gap:2px;justify-items:center;align-content:center;padding:8px 6px;min-height:58px;text-align:center;border:1px solid var(--linha-forte);border-radius:var(--raio);background:var(--painel-2);overflow-wrap:anywhere}
+:root[data-tema] .arma-botoes .rolavel:hover:enabled {border-color:var(--sangue)} .arma-botoes .rolavel:disabled {opacity:.45;cursor:not-allowed}
+.arma-botoes span {font:600 12px var(--fonte-ui)} :root[data-tema] .arma-botoes b {font:700 1rem var(--fonte-dossie)} .arma-botoes small {font-size:12px;color:var(--apagado)}
+.arma-conta h4 {margin:8px 0 4px!important} .texto-livro-box[data-item-uid] > summary {color:var(--sangue-texto)}
+.origem-dano, .bloco-acerto {margin-top:12px;border-top:1px solid var(--linha)} .origem-dano > h3, .bloco-acerto > h3 {margin:12px 0 6px!important}
+.ajustes-manuais {display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+.def-linha > .etiqueta, .def-linha > .btn {flex:none;white-space:nowrap}
+@media (max-width:640px) {:root[data-tema] .arma-botoes b {font-size:.9rem} .arma-cab > b {flex:1 1 0;min-width:60%} .arma-cab select {order:3;width:100%} .arma-turno .etiqueta {flex:1 0 100%} .arma-turno .btn {flex:1}}
+.combate-apoio {margin-top:14px} .combate-apoio:empty {display:none} :root[data-tema] .combate-apoio > .painel {margin-top:0} .combate-apoio > :only-child {grid-column:1/-1}
+@media print {#impressao .arma-conta, #impressao [data-item-uid="ajuda-ataques"], #impressao .arma-turno, #impressao .arma-turno + p {display:none} #impressao .arma-cartao {break-inside:avoid} #impressao :is(.titulo-vermelho, .etiqueta.alerta, summary) {color:#333}}

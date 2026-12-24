@@ -51,6 +51,25 @@ export function separar(expr, { multiplicador = 1, gruposCritico = 1, multiplica
   return { dados, fixo };
 }
 
+// De onde veio cada parte do dano, com o que saiu nos dados. partes: [{ nome, f, daArma }] na ordem da fórmula; as "daArma" dividem o primeiro grupo.
+// As linhas { nome, conta, valor } somam o total (na média, antes de arredondar). Dado físico: só se sabe a soma de cada tipo de dado, então a linha junta os nomes.
+export function origemDoDano({ partes = [], grupos = [], multiplicador = 1, gruposCritico = 1, media: porMedia, fisico }) {
+  const linhas = [], juntas = new Map(); let grupo = -1, pos = 0;
+  for (const { nome, f, daArma } of partes) {
+    const conta = []; let valor = 0;
+    for (const t of analisar(f)) {
+      if (t.valor != null) { valor += t.sinal * t.valor; continue; }
+      if (!daArma || grupo < 0) { grupo++; pos = 0; }
+      const vezes = grupo < gruposCritico ? multiplicador : 1, n = t.n * vezes, dados = `${t.sinal < 0 ? '−' : ''}${n}d${t.lados}`, critico = vezes > 1 ? ` · crítico ×${vezes}` : '';
+      if (fisico) { const g = grupos.find(x => x.lados === t.lados && (x.sinal || 1) === t.sinal); juntas.set(g, [...(juntas.get(g) || []), `${nome} ${dados}`]); continue; }
+      if (porMedia) { valor += t.sinal * n * (t.lados + 1) / 2; conta.push(dados + critico); continue; }
+      const v = grupos[grupo].valores.slice(pos, pos += n); valor += t.sinal * v.reduce((a, b) => a + b, 0); conta.push(`${dados} [${v.join(', ')}]${critico}`);
+    }
+    if (conta.length || valor) linhas.push({ nome, conta: conta.join(' '), valor });
+  }
+  return [...[...juntas].map(([g, nomes]) => ({ nome: nomes.join(' + '), conta: 'soma dos dados', valor: (g.sinal || 1) * g.valores[0] })), ...linhas];
+}
+
 export function rolar(expr, { multiplicador = 1, gruposCritico = 1, multiplicarExpressao = false } = {}) {
   const termos = analisar(expr);
   let total = 0, grupo = 0;
@@ -84,6 +103,13 @@ export function rolarTeste({ qtd = 1, pior = false, bonus = 0, margem = 21, valo
 }
 
 export const comSinal = n => (n >= 0 ? '+' : '−') + Math.abs(n);
+// O que rolar numa fórmula de dano, com o crítico já contado: "4d6 + 1d8 +4"
+export function textoDano(formula, opcoes, adicional) {
+  try {
+    const s = separar(formula, opcoes), x = adicional ? separar(adicional) : { dados: [], fixo: 0 }, fixo = s.fixo + x.fixo;
+    return [...s.dados, ...x.dados].map((g, i) => `${g.sinal < 0 ? '− ' : i ? '+ ' : ''}${g.n}d${g.lados}`).join(' ') + (fixo ? ` ${comSinal(fixo)}` : '');
+  } catch { return formula; }
+}
 // "3d20+5" no jeito do livro: 3O+5 (O = dado). Aqui escrevemos "3d20 +5" e "pior de 2d20" quando atributo 0.
 export const textoTeste = ({ qtd, pior }, bonus) => `${pior ? 'pior de ' : ''}${qtd}d20${bonus ? ' ' + comSinal(bonus) : ''}`;
 
@@ -292,5 +318,5 @@ export function desfazerVirada(ficha, reg) {
     const v = ['gastoTurno', 'numTurno'].includes(k) ? reg.antes[k] : reverter(reg.antes[k], reg.depois[k], ficha[k], k === 'recursos' ? reg.cheio : undefined);
     if (v === undefined) delete ficha[k]; else ficha[k] = structuredClone(v);
   }
-}import { zerarUsos } from './mecanica.js?v=0.78';
+}import { zerarUsos } from './mecanica.js?v=0.81';
 

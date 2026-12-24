@@ -1,6 +1,6 @@
 // A exposição acompanha o NEX efetivo da ficha. A camada é só visual; os desenhos de cada elemento ficam em criarInfeccao, logo abaixo.
-import { nexDaFicha } from './regras.js?v=0.78';
-import { sistemaReduzMovimento } from './util.js?v=0.78';
+import { nexDaFicha } from './regras.js?v=0.81';
+import { sistemaReduzMovimento } from './util.js?v=0.81';
 
 // ═══════════ infeccao ═══════════
 // Infecção nova: cada elemento tem um comportamento próprio. Só visual: atrás dos painéis, na borda deles e dentro das caixas,

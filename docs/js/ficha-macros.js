@@ -1,17 +1,17 @@
 // Abas MACROS e ROLAGENS: macros de ataque/teste/dano e a bandeja de dados.
 
-import { dadosDoTeste, derivar, normalizar, LIMITE_DANOS_EXTRAS_MACRO } from './regras.js?v=0.78';
-import { rolar, analisar, separar } from './combate.js?v=0.78';
-import { ATRIBUTOS, RITUAIS, PERICIAS, PERICIA, TIPOS_DANO } from './catalogo.js?v=0.78';
-import { esc, comSinal, inteiro, semAcento, uid } from './util.js?v=0.78';
-import { estado } from './ficha-base.js?v=0.78';
-import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.78';
-import { opcoesAtributos } from './ficha-agente.js?v=0.78';
-import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.78';
-import { NOME_FORMA, faltasDaForma, formaLiberada, formaRitual, versoesDoRitual } from './ficha-rituais.js?v=0.78';
-import { acoesFicha, mandarAoPapel } from './fichaUI.js?v=0.78';
-import { htmlEstiloDados } from './dados3d.js?v=0.78';
-import { comBonusRitual, formulaDaForma, gastar } from './ficha-base.js?v=0.78';
+import { dadosDoTeste, derivar, normalizar, LIMITE_DANOS_EXTRAS_MACRO } from './regras.js?v=0.81';
+import { rolar, analisar, textoDano as dano } from './combate.js?v=0.81';
+import { ATRIBUTOS, RITUAIS, PERICIAS, PERICIA, TIPOS_DANO } from './catalogo.js?v=0.81';
+import { esc, comSinal, inteiro, semAcento, uid } from './util.js?v=0.81';
+import { estado } from './ficha-base.js?v=0.81';
+import { rolarTesteUI, rolarDanoUI, textoOrigem, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.81';
+import { opcoesAtributos } from './ficha-agente.js?v=0.81';
+import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.81';
+import { NOME_FORMA, faltasDaForma, formaLiberada, formaRitual, versoesDoRitual } from './ficha-rituais.js?v=0.81';
+import { acoesFicha, mandarAoPapel } from './fichaUI.js?v=0.81';
+import { htmlEstiloDados } from './dados3d.js?v=0.81';
+import { comBonusRitual, formulaDaForma, gastar } from './ficha-base.js?v=0.81';
 
 // Rolagens personalizadas: todos os dados (d2 = moeda, d100 = percentual), fórmulas livres, teste do Ordem e rolagens salvas na ficha.
 export const DADOS_LIVRES = [[2, 'Moeda'], [4, 'd4'], [6, 'd6'], [8, 'd8'], [10, 'd10'], [12, 'd12'], [20, 'd20'], [100, 'd100']];
@@ -26,10 +26,12 @@ export const periciaAtaqueLivre = p => Object.hasOwn(PERICIA, p.alvo) ? p.alvo :
 export const tituloAtaqueLivre = p => p.alcanceAtaque === 'distancia' ? 'Ataque à distância' : 'Ataque corpo a corpo';
 export const formulaAtaque = p => (p.tipo === 'ataque' ? p.danoArma : p.formula).trim();
 export const novoPassoMacro = f => derivar(f).ataques.length ? { tipo: 'ataque' } : { tipo: 'acerto', formula: '1d6' };
-export function textoPasso(d, p, k) {
+// A arma do passo, já no jeito de atacar que a macro escolheu
+const armaDoPasso = (f, d, p) => (p.modoArma ? derivar(f, { armaUid: p.alvo, modoArma: p.modoArma }) : d).ataques.find(x => x.uid === p.alvo);
+export function textoPasso(f, d, p, k) {
   if (p.tipo === 'pericia') return `Teste de ${PERICIA[p.alvo]?.nome || '(escolha a perícia)'}`;
   if (p.tipo === 'ataque') {
-    const a = d.ataques.find(x => x.uid === p.alvo);
+    const a = armaDoPasso(f, d, p);
     if (!a) return 'Ataque com arma (escolha a arma)';
     return `${a.nome} · ${PERICIA[p.pericia || a.pericia].nome} · ${formulaAtaque(p) || a.formula}`;
   }
@@ -44,7 +46,7 @@ export function abaMacros(f, d, noCombate = false) {
   const editorPasso = (i, p, j) => {
     const base = `macros.${i}.passos.${j}`;
     const comArma = p.tipo === 'ataque';
-    const arma = comArma ? d.ataques.find(a => a.uid === p.alvo) : null;
+    const arma = comArma ? armaDoPasso(f, d, p) : null;
     const selPericia = (campo, padrao) => `<label class="mini"><span>Perícia</span><select data-campo="${base}.${campo}"><option value="">${esc(padrao)}</option>${PERICIAS.map(x => `<option value="${x.id}" ${p[campo] === x.id ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select></label>`;
     const editorAtaque = () => {
       const campoDano = comArma ? 'danoArma' : 'formula';
@@ -53,6 +55,7 @@ export function abaMacros(f, d, noCombate = false) {
         ? `<label class="mini"><span>Arma</span><select data-campo="${base}.alvo"><option value="">Escolha a arma</option>${gruposArmas.map(([grupo, armas]) => `<optgroup label="${grupo}">${armas.map(a => `<option value="${esc(a.uid)}" ${p.alvo === a.uid ? 'selected' : ''}>${esc(a.nome)}</option>`).join('')}</optgroup>`).join('')}</select></label>`
         : `<label class="mini"><span>Alcance</span><select data-campo="${base}.alcanceAtaque"><option value="corpo">Corpo a corpo</option><option value="distancia" ${p.alcanceAtaque === 'distancia' ? 'selected' : ''}>À distância</option></select></label>
            <label class="mini"><span>Nome do ataque (opcional)</span><input data-campo="${base}.rotulo" maxlength="40" value="${esc(p.rotulo)}" placeholder="Ex.: Tiro oculto"></label>`}
+      ${arma?.opcoes.length > 1 ? `<label class="mini"><span>Jeito de atacar</span><select data-campo="${base}.modoArma"><option value="">O escolhido na arma</option>${arma.opcoes.map(o => `<option value="${o.valor}" ${p.modoArma === o.valor ? 'selected' : ''}>${esc(o.nome)}</option>`).join('')}</select></label>` : ''}
       ${comArma ? selPericia('pericia', arma ? `Da arma (${arma.periciaNome})` : 'Padrão da arma') : selPericia('alvo', p.alcanceAtaque === 'distancia' ? 'Padrão (Pontaria)' : 'Padrão (Luta)')}
       <label class="mini"><span>Dano base</span><input data-campo="${base}.${campoDano}" list="macro-dados-dano" maxlength="40" value="${esc(p[campoDano])}" placeholder="${esc(arma ? `Da arma: ${arma.formula}` : 'Ex.: 2d6+3')}"></label>
       <label class="mini"><span>Atributo somado ao dano</span><select data-campo="${base}.atributoDano"><option value="">${comArma ? 'Padrão da arma' : 'Nenhum (padrão)'}</option><option value="nenhum" ${p.atributoDano === 'nenhum' ? 'selected' : ''}>Nenhum</option>${opcoesAtributos(p.atributoDano)}</select></label>
@@ -85,7 +88,7 @@ export function abaMacros(f, d, noCombate = false) {
   };
   const cartao = (m, i) => `<details class="ritual ritual-compacto macro-cartao" data-item-uid="${esc(m.uid)}" ${ITENS_ABERTOS.has(m.uid) ? 'open' : ''}>
     <summary><span class="cab"><b>${esc(m.nome)}</b><span class="etiqueta">${m.passos.length} passo(s)</span>${m.usaPd && m.pd ? `<span class="etiqueta">${m.pd} ${k}</span>` : ''}</span>
-      <small class="apagado">${m.passos.map(p => esc(textoPasso(d, p, k))).join(' → ') || 'Sem passos ainda.'}</small>
+      <small class="apagado">${m.passos.map(p => esc(textoPasso(f, d, p, k))).join(' → ') || 'Sem passos ainda.'}</small>
       <span class="linha" style="margin-top:6px"><button class="btn pequeno sangue" data-acao="macro-executar" data-i="${i}" ${m.passos.length ? '' : 'disabled'}>${noCombate && m.passos.some(p => ['acerto', 'ataque'].includes(p.tipo)) ? 'Rolar ataque' : '▶ Executar'}</button></span></summary>
     <div class="detalhes-rit">
       <div class="grade-mini"><label class="campo"><span>Nome</span><input data-campo="macros.${i}.nome" id="mac-n-${i}" value="${esc(m.nome)}"></label>
@@ -98,17 +101,14 @@ export function abaMacros(f, d, noCombate = false) {
     </div></details>`;
   const cartoes = f.macros.map((m, i) => !noCombate || (m.noCombate) ? cartao(m, i) : '').join('');
   return `<section class="painel" ${noCombate ? 'style="margin-top:14px"' : ''}><div class="titulo-secao"><h2 class="faixa sangue">${noCombate ? 'Ataques personalizados' : 'Macros'}</h2><button class="btn pequeno sangue" data-acao="macro-nova" ${noCombate ? 'data-combate="1"' : ''}>${noCombate ? '+ Ataque personalizado' : '+ Nova macro'}</button></div>
-    <p class="apagado" style="font-size:.9rem">Em <b>+ Dano extra</b>, adicione dados ou valores fixos. Marque <b>Multiplicar no crítico</b> para aplicar o multiplicador do ataque àquela parcela inteira.</p>
+    ${cartoes ? '<p class="apagado" style="font-size:.9rem">Em <b>+ Dano extra</b>, adicione dados ou valores fixos. Marque <b>Multiplicar no crítico</b> para aplicar o multiplicador do ataque àquela parcela inteira.</p>' : ''}
     <datalist id="macro-dados-dano">${[4, 6, 8, 10, 12, 20, 100].map(lados => `<option value="1d${lados}"></option>`).join('')}<option value="2d6"></option><option value="2d8"></option></datalist>
-    ${cartoes ? `<div class="lista-macros">${cartoes}</div>` : `<p class="vazio">${noCombate ? 'Crie um ataque ou marque Mostrar em Combate numa macro de ataque.' : 'Nenhuma macro. Crie uma para rolar ataque e dano com um clique.'}</p>`}
+    ${cartoes ? `<div class="lista-macros">${cartoes}</div>` : `<p class="${noCombate ? 'apagado' : 'vazio'}">${noCombate ? 'Opcional: monte um ataque seu, que rola o teste e o dano (e gasta os pontos) num toque só.' : 'Nenhuma macro. Crie uma para rolar ataque e dano com um clique.'}</p>`}
   </section>`;
 }
 // Cola de dados: tudo que a ficha rola, para consultar na mesa ou imprimir
 export function htmlCola(f, d) {
   const teste = (x, bonus) => `${x.qtd}d20${x.qtd > 1 ? `, o ${x.pior ? 'menor' : 'maior'}` : ''}${bonus ? ` ${comSinal(bonus)}` : ''}`;
-  const dano = (formula, opcoes, adicional) => {
-    try { const s = separar(formula, opcoes), x = adicional ? separar(adicional) : { dados: [], fixo: 0 }, fixo = s.fixo + x.fixo; return [...s.dados, ...x.dados].map((g, i) => `${g.sinal < 0 ? '− ' : i ? '+ ' : ''}${g.n}d${g.lados}`).join(' ') + (fixo ? ` ${comSinal(fixo)}` : ''); } catch { return formula; }
-  };
   const tabela = (titulo, colunas, linhas) => (linhas.length ? `<h3 class="titulo-vermelho">${titulo}</h3><div class="tabela-rolagem"><table class="tabela"><thead><tr>${colunas.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${linhas.map(l => `<tr>${l.map((c, i) => `<td${i ? ' class="num"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '');
   const lista = (titulo, linhas) => `<h3 class="titulo-vermelho">${titulo}</h3><div class="cola-lista">${linhas.map(([n, v]) => `<div><span>${n}</span><b>${v}</b></div>`).join('')}</div>`;
   const rituais = d.rituais.flatMap(r => {
@@ -185,7 +185,7 @@ export function acoesMacros(ctx, h) {
       const ficha = f(); if (!ficha) return;
       const d = derivar(ficha), k = d.pd ? 'PD' : 'PE', macros = ficha.macros || [];
       abrirModal('Macros', `${macros.length ? `<div class="lista-hab">${macros.map((m, i) => `<div class="hab macro-linha"><span class="meta"><button class="btn pequeno sangue" data-acao="macro-executar" data-i="${i}" ${m.passos.length ? '' : 'disabled'}>▶ Executar</button></span>
-          <b>${esc(m.nome)}</b><p class="apagado" style="font-size:.88rem">${m.passos.map(p => esc(textoPasso(d, p, k))).join(' → ') || 'Sem passos ainda.'}</p></div>`).join('')}</div>`
+          <b>${esc(m.nome)}</b><p class="apagado" style="font-size:.88rem">${m.passos.map(p => esc(textoPasso(ficha, d, p, k))).join(' → ') || 'Sem passos ainda.'}</p></div>`).join('')}</div>`
         : '<p class="vazio">Nenhuma macro ainda. Crie uma: ela faz várias rolagens seguidas com um clique.</p>'}`,
         '<button class="btn" data-acao="macros-editar">Criar ou editar macros</button><span class="espaco"></span><button class="btn sangue" data-acao="fechar-modal">Fechar</button>');
     },
@@ -247,7 +247,7 @@ export function acoesMacros(ctx, h) {
         }
         for (const p of passos) {
           const comArma = p.tipo === 'ataque';
-          const dx = derivar(ficha, comArma ? { armaUid: p.alvo, periciaAtaque: p.pericia, atributoDano: p.atributoDano } : undefined);
+          const dx = derivar(ficha, comArma ? { armaUid: p.alvo, modoArma: p.modoArma, periciaAtaque: p.pericia, atributoDano: p.atributoDano } : undefined);
           const K = dx.pd ? 'PD' : 'PE';
           if (p.tipo === 'pericia') {
             const per = Object.hasOwn(dx.PER, p.alvo) ? dx.PER[p.alvo] : null;
@@ -271,7 +271,7 @@ export function acoesMacros(ctx, h) {
             const gruposCritico = danoProprio ? 1 : arma?.gruposCritico;
             const tipoPadrao = arma && Object.hasOwn(TIPOS_DANO, arma.tipo) ? TIPOS_DANO[arma.tipo] : '';
             const tipoBase = nomeTipoDano(arma ? p.tipoDanoArma : p.tipoDano) || tipoPadrao;
-            const r = await testar({ titulo: `${m.nome} · ${ataque}`, quem: autor, decide: false, dados: acerto.dados, bonus: acerto.bonus, margem, mult, gruposCritico, tipo: 'ataque' }, per.atrUsado, ficha);
+            const r = await testar({ titulo: `${m.nome} · ${ataque}`, quem: autor, decide: false, dados: acerto.dados, bonus: acerto.bonus, margem, mult, gruposCritico, tipo: 'ataque' }, acerto.atrUsado, ficha);
             linhas.push([ataque, r.total, r.critico ? 'crítico' : '']);
             const danos = p.danosExtras.map(extra => {
               const multiplica = r.critico && extra.multiplicaCritico;
@@ -280,18 +280,19 @@ export function acoesMacros(ctx, h) {
                 multiplicador: multiplica ? mult : 1, multiplicarExpressao: multiplica,
               };
             });
-            if (formula) danos.unshift({ formula, tipo: tipoBase, multiplicador: r.critico && /d/i.test(formula) ? mult : 1, gruposCritico, titulo: 'Dano' });
+            const partes = danoProprio ? [{ nome: 'Dano base', f: danoProprio }, ...(bonusAtributo ? [{ nome: ATRIBUTOS.find(x => x.id === p.atributoDano).nome, f: String(bonusAtributo) }] : [])] : arma?.partes;
+            if (formula) danos.unshift({ formula, partes, tipo: tipoBase, multiplicador: r.critico && /d/i.test(formula) ? mult : 1, gruposCritico, titulo: 'Dano' });
             let totalDano = 0;
             for (const parte of danos) {
               const tituloDano = `${parte.titulo} · ${nome}${parte.tipo ? ` (${parte.tipo})` : ''}`;
-              const dano = await rolarDanoUI({
-                titulo: `${m.nome} · ${tituloDano}`, quem: autor, formula: parte.formula,
+              const r2 = await rolarDanoUI({
+                titulo: `${m.nome} · ${tituloDano}`, quem: autor, formula: parte.formula, partes: parte.partes,
                 multiplicador: parte.multiplicador, gruposCritico: parte.gruposCritico, multiplicarExpressao: parte.multiplicarExpressao,
                 arma: 'macro', rotulo: parte.tipo ? `DANO DE ${parte.tipo.toUpperCase()}` : 'DANO',
               });
-              if (!dano) continue;
-              totalDano += dano.total;
-              linhas.push([tituloDano, dano.total, parte.multiplicador > 1 ? `crítico ×${parte.multiplicador}` : '']);
+              if (!r2) continue;
+              totalDano += r2.total;
+              linhas.push([tituloDano, r2.total, [parte.multiplicador > 1 && `crítico ×${parte.multiplicador}`, r2.partes && textoOrigem(r2)].filter(Boolean).join(' · ')]);
             }
             if (danos.length > 1) linhas.push([`Dano total · ${nome}`, totalDano]);
           } else if (p.tipo === 'gasto') {

@@ -379,14 +379,15 @@ export const MODOS = {
 
 // Regras opcionais do Sobrevivendo ao Horror (só aparecem no modo "sah")
 // Regras opcionais que valem nos dois modos (as outras só no Sobrevivendo ao Horror)
-export const OPCIONAIS_LIVRES = ['idade', 'municao', 'reterRitual', 'conjuracaoComplexa', 'transcenderItens', 'limiteAliados', 'dronesComplexos'];
+export const OPCIONAIS_LIVRES = ['idade', 'municao', 'reterRitual', 'conjuracaoComplexa', 'transcenderItens', 'limiteAliados', 'dronesComplexos', 'naoTranscender'];
 export const OPCIONAIS = {
   idade: { nome: 'Personagens de Idade Variada', pagina: 'LR pp. 172–174', resumo: 'A faixa etária altera atributos, origem, recursos e progressão.' },
   municao: { nome: 'Contagem de Munição', pagina: 'LR p. 174', resumo: 'Controla disparos, carregador e reserva por arma.' },
   determinacao: { nome: 'Jogando sem Sanidade (Determinação)', pagina: 'SaH p. 104', resumo: 'PE e Sanidade viram uma só reserva: Pontos de Determinação (PD). Dano mental e custos saem dos PD.' },
-  nivelExp: { nome: 'NEX & Nível de Experiência', pagina: 'SaH p. 98', resumo: 'A evolução da classe passa a ser por nível (1 a 20). O NEX vira só a exposição ao paranormal e começa em 0%.' },
+  nivelExp: { nome: 'NEX & Nível de Experiência', pagina: 'SaH p. 98', resumo: 'A evolução da classe passa a ser por nível (1 a 20). O NEX vira só a exposição ao paranormal: começa em 0% e não sobe com o nível. Transcender fica opcional em cada faixa de NEX e não gasta poder de classe nem Sanidade.' },
   patentes: { nome: 'Evolução por Patentes', pagina: 'SaH p. 108', resumo: 'Em vez de 20 níveis, o agente sobe por 5 patentes. Fichas mais leves e agentes menos poderosos. Exige Determinação.' },
   progressaoNex: { nome: 'Progressão de NEX', pagina: 'SaH p. 99', resumo: 'A exposição muda o agente: em NEX 25/35/50% e nas faixas 60/75/90% do elemento escolhido ele ganha poderes e penalidades. Desligada, o NEX só é anotado.' },
+  naoTranscender: { nome: 'Não transcender', pagina: 'LR p. 110 · SaH p. 98', resumo: 'Para quem não quer se conectar ao Outro Lado. O site para de oferecer o Transcender e de pedir o elemento de NEX 50%. O agente fica com toda a Sanidade e, sem afinidade, não sofre as alterações de elemento.' },
   reterRitual: { nome: 'Reter Ritual', pagina: 'AS #01 p. 58', resumo: 'Rituais de duração cena podem ser retidos: os PE ficam presos (saem dos atuais e dos máximos) e você perde 1 SAN. Ao soltar, recupera os PE máximos; com Ocultismo (DT 20 + custo), também os atuais.' },
   conjuracaoComplexa: { nome: 'Conjuração Complexa', pagina: 'SaH pp. 114–117', resumo: 'Conjurar leva 3 etapas (símbolo, componentes, invocação), com materiais de elemento, componentes consumidos e a opção de extrapolar os limites do ritual.' },
   transcenderItens: { nome: 'Transcender com Itens', pagina: 'AS #01 pp. 56–57', resumo: 'Uma ação de interlúdio com um item amaldiçoado em mãos: você ganha um poder paranormal do elemento dele e o item vira comum. O limite cresce com o NEX (1 a 4). O livro não recomenda junto com o poder Transcender.' },
@@ -988,6 +989,8 @@ const A = (nome, prof, uso, cat, dano, critico, alcance, tipo, espacos, maos = 1
 const ASaH = (...args) => ({ ...A(...args), fonte: 'SaH' });
 export const ARMAS = [
   A('Coronhada', 'simples', 'corpo', 0, '1d4', 'x2', '—', 'I', 0),
+  { ...A('Ataque desarmado', 'simples', 'corpo', 0, '1d3', 'x2', '—', 'I', 0), nota: 'Soco, chute ou outro golpe. Dano não letal. LR p. 57.' },
+  { ...A('Arma improvisada', 'simples', 'corpo', 0, '1d6', 'x2', '—', 'I', 1), nota: 'Cadeira, panela, garrafa… O mestre pode decidir outros números. LR p. 57.' },
   A('Faca', 'simples', 'corpo', 0, '1d4', '19', 'Curto', 'C', 1),
   A('Martelo', 'simples', 'corpo', 0, '1d6', 'x2', '—', 'I', 1),
   A('Punhal', 'simples', 'corpo', 0, '1d4', 'x3', '—', 'P', 1),
@@ -1053,6 +1056,23 @@ export const ARMAS = [
   ASaH('Espingarda de cano duplo', 'taticas', 'fogo', 2, '4d6', 'x3', 'Curto', 'B', 2, 2),
   { ...ASaH('Fuzil alheio', 'taticas', 'fogo', 4, '2d10', '17/x3', 'Extremo', 'E', 2, 2), nota: 'Inclui mira laser e telescópica. Sem munição.' },
 ];
+// O que muda o ataque da própria arma (LR pp. 55-59, SaH p. 37). "armas": quem tem, pelo nome; a arma editada ou de homebrew guarda as suas em "props".
+// para: tipos de ataque em que serve · rara: só aparece em Editar arma se a arma já tem · jeito: outra forma de atacar, que o jogador escolhe na aba Combate:
+//   antes: nome do ataque comum · uso e maos: o que muda na arma · passo: dado de dano maior · mais: dados de dano a mais · dados: d20 no ataque · gasta: balas (contagem de munição, LR p. 174)
+export const PROPRIEDADES_ARMA = {
+  agil: { nome: 'Ágil', para: ['corpo', 'arremesso'], resumo: 'no ataque e no dano, a Agilidade pode entrar no lugar da Força', armas: ['Faca', 'Punhal', 'Cajado', 'Nunchaku', 'Florete', 'Katana', 'Faca tática', 'Bastão policial', 'Punhal X', 'Faca Predadora', 'Florete (Dupla Obsessiva)', 'Garra do Harpia', 'Cajado da Cruz de Sangue', 'Machado Tático'] },
+  duas: { nome: 'Uma ou duas mãos', para: ['corpo'], resumo: 'com as duas, o dado de dano sobe (1d8 vira 1d10)', armas: ['Coronhada', 'Bastão', 'Espada'], jeito: { antes: 'Uma mão', nome: 'Duas mãos', passo: true, maos: 2 } },
+  fixar: { nome: 'Fixável', para: ['corpo'], rara: true, resumo: 'presa numa arma de fogo, vira arma de duas mãos, ágil, com o dado de dano maior', armas: ['Baioneta'], jeito: { antes: 'Solta', nome: 'Fixada', passo: true, maos: 2, agil: true } },
+  canos: { nome: 'Dois canos', para: ['fogo'], rara: true, resumo: 'os dois de uma vez: −1d20 no ataque e +2 dados de dano', armas: ['Espingarda de cano duplo'], jeito: { antes: 'Um cano', nome: 'Dois canos', dados: -1, mais: 2, gasta: 2 } },
+  recuo: { nome: 'Recuo forte', para: ['fogo'], rara: true, resumo: 'com uma mão só, −1d20 no ataque', armas: ['Pistola pesada'], jeito: { antes: 'Duas mãos', nome: 'Uma mão', dados: -1 } },
+  rajada: { nome: 'Automática', para: ['fogo'], resumo: 'arma de fogo que atira rajadas: −1d20 no ataque e +1 dado de dano', armas: ['Submetralhadora', 'Fuzil de assalto', 'Metralhadora'], jeito: { antes: 'Tiro único', nome: 'Rajada', dados: -1, mais: 1, gasta: 10 } },
+  arremesso: { nome: 'Arremessável', para: ['corpo'], resumo: 'pode ser atirada, com Pontaria; sem alcance próprio, −1d20', armas: ['Faca', 'Lança', 'Machadinha', 'Faca tática', 'Bastão policial', 'Arpão do Pescador', 'Punhal X', 'Faca Predadora', 'Garra do Harpia', 'Machado Tático'], jeito: { nome: 'Arremesso', uso: 'arremesso' } },
+  forca: { nome: 'Força no dano', para: ['disparo', 'fogo'], resumo: 'arma de disparo que soma a Força no dano', armas: ['Arco composto', 'Estilingue'] },
+  improvisada: { nome: 'Improvisada', para: ['corpo', 'arremesso', 'disparo', 'fogo'], resumo: '−1d20 no ataque', armas: ['Arma improvisada', 'A Antena'] },
+  desajeitada: { nome: 'Desajeitada', para: ['corpo'], rara: true, resumo: '−1d20 no ataque', armas: ['Motosserra'] },
+  desarmado: { nome: 'Desarmado', para: ['corpo'], rara: true, resumo: 'segue as regras de ataque desarmado (fica ágil com Artista Marcial)', armas: ['Ataque desarmado', 'Manoplas do Colosso'] },
+  fogo: { nome: 'Conta como arma de fogo', para: ['disparo'], rara: true, resumo: 'para os poderes que afetam armas de fogo', armas: ['Pregador pneumático'] },
+};
 export const PROTECOES = [
   { nome: 'Proteção leve', defesa: 5, categoria: 1, espacos: 2, peso: 'leve' },
   { nome: 'Proteção pesada', defesa: 10, categoria: 2, espacos: 5, peso: 'pesada', rd: 2, penalidade: 5 },
@@ -1524,7 +1544,7 @@ export const USAVEIS = {
   // Especialista (trilhas)
   'Disparo Letal': { custo: 1, dura: 'proxima', ef: { margemTodas: 2 }, nota: 'próximo ataque: +2 na margem' },
   'Disparo Impactante': { custo: 2, dura: 'instante' },
-  'Assassinar': { custo: 3, dura: 'instante' },
+  'Assassinar': { custo: 3, dura: 'turno', ef: { assassinar: true }, nota: 'ação de movimento, alvo em alcance curto' },
   'Sombra Fugaz': { custo: 3, dura: 'instante' },
   'Paramédico': { custo: 2, dura: 'instante' },
   'Equipe de Trauma': { custo: 2, dura: 'instante' },

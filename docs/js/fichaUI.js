@@ -1,27 +1,27 @@
 // Tela da FICHA: monta a página do agente e junta as ações e caixinhas de todas as abas.
 // Cada aba fica no seu arquivo (ficha-agente.js, ficha-combate.js, ficha-rituais.js…); as peças comuns, em ficha-base.js.
 
-import { faixaEtaria, PESOS_IDADE, derivar, normalizar, ehSobrevivente, temOpcional, fotoDoEstado } from './regras.js?v=0.78';
-import { MODOS, ORIGEM, RITUAIS } from './catalogo.js?v=0.78';
-import { esc, botaoAbrir, recolhida } from './util.js?v=0.78';
-import { estado } from './ficha-base.js?v=0.78';
-import { abaAgente, acoesAgente, painelPendencias } from './ficha-agente.js?v=0.78';
-import { abaCombate, acoesCombate } from './ficha-combate.js?v=0.78';
-import { abaMacros, abaRolagens, acoesMacros } from './ficha-macros.js?v=0.78';
-import { abaHabilidades, abaPoderes, acoesPoderes } from './ficha-poderes.js?v=0.78';
-import { abaRituais, acoesRituais, atualizarEtapaSimbolo, janelaPreviaRitual } from './ficha-rituais.js?v=0.78';
-import { abaInventario, acoesInventario } from './ficha-inventario.js?v=0.78';
-import { acoesAliados } from './ficha-aliados.js?v=0.78';
-import { abaNotas, acoesNotas, atualizarRegras } from './ficha-notas.js?v=0.78';
-import { classeDaFicha } from './natureza.js?v=0.78';
-import { abaHomebrews, acoesHomebrewsFicha } from './ficha-homebrews.js?v=0.78';
-import { acoesMecanica } from './ficha-mecanica.js?v=0.78';
-import { ABAS, avisosDeRegra, ferramentasFicha } from './ficha-base.js?v=0.78';
+import { faixaEtaria, PESOS_IDADE, derivar, normalizar, ehSobrevivente, temOpcional, fotoDoEstado } from './regras.js?v=0.81';
+import { MODOS, NEX, nivelDoNex, ORIGEM, RITUAIS } from './catalogo.js?v=0.81';
+import { esc, botaoAbrir, recolhida } from './util.js?v=0.81';
+import { estado } from './ficha-base.js?v=0.81';
+import { abaAgente, acoesAgente, painelPendencias } from './ficha-agente.js?v=0.81';
+import { abaCombate, acoesCombate } from './ficha-combate.js?v=0.81';
+import { abaMacros, abaRolagens, acoesMacros } from './ficha-macros.js?v=0.81';
+import { abaHabilidades, abaPoderes, acoesPoderes } from './ficha-poderes.js?v=0.81';
+import { abaRituais, acoesRituais, atualizarEtapaSimbolo, janelaPreviaRitual } from './ficha-rituais.js?v=0.81';
+import { abaInventario, acoesInventario } from './ficha-inventario.js?v=0.81';
+import { acoesAliados } from './ficha-aliados.js?v=0.81';
+import { abaNotas, acoesNotas, atualizarRegras } from './ficha-notas.js?v=0.81';
+import { classeDaFicha } from './natureza.js?v=0.81';
+import { abaHomebrews, acoesHomebrewsFicha } from './ficha-homebrews.js?v=0.81';
+import { acoesMecanica } from './ficha-mecanica.js?v=0.81';
+import { ABAS, avisosDeRegra, ferramentasFicha } from './ficha-base.js?v=0.81';
 
 // ---------- Tela ----------
 // O app.js importa daqui: estas vêm de outros arquivos da ficha
-export { carregarTextos } from './ficha-base.js?v=0.78';
-export { filtrarRitualDesconhecido } from './ficha-rituais.js?v=0.78';
+export { carregarTextos } from './ficha-base.js?v=0.81';
+export { filtrarRitualDesconhecido } from './ficha-rituais.js?v=0.81';
 
 const corpos = () => ({ agente: abaAgente, combate: abaCombate, rolagens: abaRolagens, macros: (fx, dx) => abaMacros(fx, dx), habilidades: abaHabilidades, poderes: abaPoderes, rituais: abaRituais, inventario: abaInventario, homebrews: abaHomebrews, notas: abaNotas });
 const PARA_LER = ['agente', 'combate', 'habilidades', 'poderes', 'rituais', 'inventario', 'homebrews', 'notas'];
@@ -136,9 +136,13 @@ export function checksFicha(ctx) {
       ctx.salvarFicha(ficha); ctx.render(); atualizarRegras(ficha);
     },
     'opcional': el => {
-      const ficha = f(); ficha.opcionais[el.dataset.k] = el.checked;
-      if (el.dataset.k === 'patentes' && el.checked) { ficha.opcionais.determinacao = true; ficha.opcionais.nivelExp = false; }
-      if (el.dataset.k === 'nivelExp' && el.checked) ficha.opcionais.patentes = false;
+      const ficha = f(), k = el.dataset.k, ligou = el.checked; ficha.opcionais[k] = ligou;
+      if (k === 'patentes' && ligou) { ficha.opcionais.determinacao = true; ficha.opcionais.nivelExp = false; }
+      if (k === 'nivelExp' && ligou) ficha.opcionais.patentes = false;
+      // 1 nível = 5% de NEX (SaH p. 98): quem já evoluiu não volta ao nível 1 ao separar, nem perde os níveis ao juntar de novo
+      if (k === 'nivelExp') { if (ligou) ficha.nivel = Math.max(ficha.nivel, nivelDoNex(ficha.nex)); else ficha.nex = Math.max(ficha.nex, NEX[ficha.nivel - 1]); }
+      if ((k === 'nivelExp' || k === 'patentes') && ligou && ficha.nex > 5 && !ficha.nexExposicao
+        && confirm(`Este agente está em NEX ${ficha.nex}%${k === 'nivelExp' ? ` e fica no nível ${ficha.nivel}` : ''}. E a exposição ao paranormal, começa em quanto?\n\nOK: ${ficha.nex}%, mantendo o que ele já viveu.\nCancelar: 0%, como um personagem novo.`)) ficha.nexExposicao = ficha.nex;
       const n = normalizar(ficha); Object.assign(ficha, n); ctx.salvarFicha(ficha); ctx.render(); atualizarRegras(ficha);
     },
   };

@@ -1,12 +1,12 @@
 // Peças comuns da ficha: textos dos livros, cartões de habilidade, janelas de escolha, gasto de PE e as ferramentas das ações.
 
-import { registrarMaldições, cobrarMaldição } from './amaldicoados.js?v=0.78';
-import { perfilRitual, temPeso, derivar, temOpcional, textoDaRegra, usaPD } from './regras.js?v=0.78';
-import { sofrerDano, recuperar } from './combate.js?v=0.78';
-import { PERICIA, ELEMENTOS, USAVEIS } from './catalogo.js?v=0.78';
-import { esc, romano, semAcento, lerTextos } from './util.js?v=0.78';
-import { rolarTesteUI, rolarSolto, abrirModal } from './rolagem.js?v=0.78';
-import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.78';
+import { registrarMaldições, cobrarMaldição } from './amaldicoados.js?v=0.81';
+import { ataqueFurtivo, perfilRitual, temPeso, derivar, temOpcional, textoDaRegra, usaPD } from './regras.js?v=0.81';
+import { sofrerDano, recuperar } from './combate.js?v=0.81';
+import { PERICIA, ELEMENTOS, USAVEIS } from './catalogo.js?v=0.81';
+import { esc, romano, semAcento, lerTextos } from './util.js?v=0.81';
+import { rolarTesteUI, rolarSolto, abrirModal } from './rolagem.js?v=0.81';
+import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.81';
 
 // ═══════════ ficha-estado ═══════════
 // Estado da tela da ficha que precisa ser lido e alterado por mais de um arquivo (abas, janelas e ações).
@@ -56,7 +56,7 @@ export function avisosDeRegra(d) {
   return d.avisos.length ? `<details class="avisos-ficha" data-guardar-aberto="avisos"><summary class="ui">⚠ ${d.avisos.length} aviso(s) de regra</summary><ul>${d.avisos.map(a => `<li>${esc(a)}</li>`).join('')}</ul></details>` : '';
 }
 // Painel de EFEITOS ATIVOS: tudo que dura a cena/rodada/próxima rolagem. O jogador desliga quando quiser.
-export const DURA = { cena: 'até o fim da cena', rodada: 'até o seu próximo turno', turno: 'no seu próximo turno', proxima: 'só na próxima rolagem' };
+export const DURA = { cena: 'até o fim da cena', rodada: 'até o seu próximo turno', turno: 'até o fim do seu próximo turno', proxima: 'só na próxima rolagem' };
 export function descreverEf(ef, f) {
   const nomeV = v => (typeof v === 'string' ? `+${f.atributos[v]} (${v.toUpperCase()})` : (v >= 0 ? '+' : '') + v);
   const partes = [];
@@ -64,6 +64,7 @@ export function descreverEf(ef, f) {
   for (const [k, v] of Object.entries(ef)) {
     if (k === 'pericia' || k === 'dadosPericia') { for (const [p, x] of Object.entries(v)) partes.push(`${nomeV(x)}${k === 'dadosPericia' ? 'd20' : ''} ${PERICIA[p]?.nome || p}`); }
     else if (k === 'arma') partes.push('arma de sangue nos ataques');
+    else if (k === 'assassinar') partes.push('o próximo Ataque Furtivo dobra os dados');
     else partes.push(`${nomeV(v)} ${rot[k] || k}`);
   }
   return partes.join(', ');
@@ -150,16 +151,24 @@ if (typeof document !== 'undefined' && document.addEventListener) document.addEv
   if (uidItem) ev.target.open ? ITENS_ABERTOS.add(uidItem) : ITENS_ABERTOS.delete(uidItem);
 }, true);
 // ---------- Janela "Gastar PE" antes de rolar (passo 9) ----------
+// Ataque Especial e Especialista em Matar: todas as formas de dividir o bônus, cada uma com o custo. valor "2:1" = 2 passos no ataque e 1 no dano
+const divisoes = (o, k) => Array.from({ length: o.maxPassos }, (_, j) => j + 1).flatMap(n => Array.from({ length: n + 1 }, (_, dn) => {
+  const em = [[n - dn, 'ataque'], [dn, 'dano']].filter(([q]) => q).map(([q, onde]) => `+${q * o.valorPasso} no ${onde}`);
+  return `<option value="${n - dn}:${dn}">${o.custoPorPassos(n)} ${k}: ${em.join(' e ')}</option>`;
+})).join('');
+export const custoDivisao = (o, k) => (o.maxPassos > 1 ? `${o.custoPorPassos(1)} a ${o.custoPorPassos(o.maxPassos)} ${k}` : `${o.custoPorPassos(1)} ${k}`);
+export const textoDivisao = o => `Soma +${o.valorPasso}${o.maxPassos > 1 ? ` a +${o.valorPasso * o.maxPassos}` : ''} no teste de ataque, no dano, ou dividido entre os dois.${o.nota ? ` ${o.nota}` : ''}`;
+export const textoGasto = o => [[o.bonus && `+${o.bonus}`, o.dados && `+${o.dados}d20`, o.dadoExtra && `+${o.dadoExtra}`, o.margem && `+${o.margem} na margem`, o.mult && `+${o.mult} no multiplicador`].filter(Boolean).join(' '), o.nota].filter(Boolean).join('. ');
 export function janelaGasto(f, d, alvo, ops) {
-  const k = d.pd ? 'PD' : 'PE';
-  const titulo = alvo.tipo === 'pericia' ? d.PER[alvo.id].nome : `Ataque · ${d.ataques[alvo.i].nome}`;
+  const k = d.pd ? 'PD' : 'PE', ataque = alvo.tipo === 'ataque', furtivo = ataque && ataqueFurtivo(f, d);
+  const titulo = ataque ? `Ataque · ${d.ataques[alvo.i].nome}` : d.PER[alvo.id].nome;
   const linhas = ops.map(o => o.id === 'ataque-especial'
-    ? `<div class="hab"><b>${esc(o.nome)}</b> <small class="apagado">até ${o.maxPassos}× +${o.valorPasso} · custo: ${Array.from({ length: o.maxPassos }, (_, j) => `${j + 1}× = ${o.custoPorPassos(j + 1)} ${k}`).join(', ')}</small>
-        <div class="grade c2" style="margin-top:6px"><label class="campo"><span>+${o.valorPasso} no ATAQUE (vezes)</span><input type="number" id="ae-ataque" min="0" max="${o.maxPassos}" value="0"></label><label class="campo"><span>+${o.valorPasso} no DANO (vezes)</span><input type="number" id="ae-dano" min="0" max="${o.maxPassos}" value="0"></label></div>
-        ${o.nota ? `<p>${esc(o.nota)}</p>` : ''}</div>`
-    : `<label class="check hab"><input type="checkbox" id="gasto-${o.id}"><span><b>${esc(o.nome)}</b> — ${o.custo} ${k}: ${o.bonus ? `+${o.bonus}` : ''}${o.dados ? `+${o.dados}d20` : ''}${o.dadoExtra ? `+${o.dadoExtra}` : ''}${o.margem ? `+${o.margem} na margem` : ''}${o.mult ? `+${o.mult} no multiplicador` : ''}${o.furtivoD8 ? 'furtivo em d8' : ''}${o.nota ? ` <small class="apagado">(${esc(o.nota)})</small>` : ''}</span></label>`).join('');
+    ? `<div class="hab"><b>${esc(o.nome)}</b> <span class="etiqueta">${custoDivisao(o, k)}</span><p>${esc(textoDivisao(o))}</p>
+        <label class="campo" style="margin-top:8px"><span>Quanto usar</span><select id="ae-divisao"><option value="0:0">Não usar</option>${divisoes(o, k)}</select></label></div>`
+    : `<label class="check hab"><input type="checkbox" id="gasto-${o.id}"><span><b>${esc(o.nome)}</b> <span class="etiqueta">${o.custo ? `${o.custo} ${k}` : 'sem custo'}</span><br><small>${esc(textoGasto(o))}</small></span></label>`).join('');
   const dadosAlvo = JSON.stringify(alvo).replace(/"/g, '&quot;');
-  abrirModal(titulo, `<p class="apagado">Você tem <b>${d.atual[d.pd ? 'pd' : 'pe']} ${k}</b> (limite ${d.limiteAcao} por turno). Marque o que quer gastar nesta rolagem:</p><div class="lista-hab">${linhas}</div>`,
+  abrirModal(titulo, `<p class="apagado">Você tem <b>${d.atual[d.pd ? 'pd' : 'pe']} ${k}</b>${f.recursos.peTemp ? ` + ${f.recursos.peTemp} temporários` : ''} (limite ${d.limiteAcao} por turno). Escolha o que usar <b>antes de rolar</b>:${d.custoCondicao ? ` Sua condição soma +${d.custoCondicao} ${k} ao gasto.` : ''}</p><div class="lista-hab">${linhas}</div>
+    ${furtivo ? `<p class="aviso-regra">${furtivo.dobro ? '<b>Assassinar está ativo:</b> o próximo Ataque Furtivo dobra os dados. ' : ''}<b>Ataque Furtivo${furtivo.d8 ? ' e Assassinato Furtivo' : ''}</b>: a escolha aparece no resultado, para você só gastar ${k} se acertar.</p>` : ''}`,
     `<button class="btn fantasma" data-acao="rolar-sem-gasto" data-alvo="${dadosAlvo}">Rolar sem gastar</button><button class="btn sangue" data-acao="rolar-com-gasto" data-alvo="${dadosAlvo}">Gastar e rolar</button>`);
 }
 // ---------- JANELA DE ESCOLHA genérica: opções clicáveis, cada uma explicada, em ordem alfabética ----------
@@ -238,7 +247,7 @@ export function ferramentasFicha(ctx) {
     const d = derivar(f());
     if (d.semAcoes || d.condicoesEfetivas.has('paralisado')) { ctx.avisar('As condições atuais impedem o ataque.', true); return false; }
     if (!a || a.bloqueadaTamanho) { ctx.avisar('O personagem Pequeno não pode empunhar esta arma de duas mãos.', true); return false; }
-    if (temOpcional(f(), 'municao') && a.capacidade && a.carregada < 1) { ctx.avisar('Recarregue a arma antes de disparar.', true); return false; }
+    if (temOpcional(f(), 'municao') && a.capacidade && a.carregada < a.gasta) { ctx.avisar(a.gasta > 1 ? `Este ataque gasta ${a.gasta} tiros e a arma tem ${a.carregada}. Recarregue ou mude o jeito de atacar.` : 'Recarregue a arma antes de disparar.', true); return false; }
     return true;
   };
   const consumirDisparo = a => {
@@ -246,7 +255,7 @@ export function ferramentasFicha(ctx) {
     ctx.salvarFicha(f());
     if (!temOpcional(f(), 'municao') || !a.capacidade) return;
     const arma = f().armas.find(x => x.uid === a.uid);
-    arma.carregada--;
+    arma.carregada -= a.gasta;
     salvar(false);
   };
   const danoDaIdade = async (atr, esquiva = false) => {

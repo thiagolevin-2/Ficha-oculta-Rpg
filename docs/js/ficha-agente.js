@@ -1,19 +1,19 @@
 // Aba AGENTE: sinais vitais, Status operacional (condições e efeitos), defesa, pendências e níveis. Ações gerais da ficha.
 
-import { textoMecanica } from './mecanica.js?v=0.78';
-import { registrarMaldições } from './amaldicoados.js?v=0.78';
-import { abrirOrigem, pentagramaAtributos } from './criador.js?v=0.78';
-import { ESTADOS_FOTO, faixaEtaria, temPeso, origemAtiva, aumentoPermitido, tetoEtario, derivar, normalizar, ehSobrevivente, temOpcional, nexSeparado, opcoesGasto, periciaComAtributo } from './regras.js?v=0.78';
-import { sofrerDano, recuperar, resolverCondicoesDoTurno, marcarCondicao, perderFoco, iniciarTurno, encerrarTurno, fimDeCena, lembreteSustentados, textoTeste } from './combate.js?v=0.78';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, ORIGEM, PODER, ITENS_CATALOGO, CONDICOES, PATENTES, FERIMENTOS, EXPOSICOES, PODER_PARANORMAL, USAVEIS, CRIACAO_ATRIBUTOS, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.78';
-import { esc, inteiro, uid, reduzirImagem, escolherArquivo, baixarArquivo, abertos, botaoAbrir, recolhida } from './util.js?v=0.78';
-import { estado } from './ficha-base.js?v=0.78';
-import { rolarTesteUI, rolarDanoUI, rolarSolto, qualDado, ensaiar, abrirModal, fecharModal } from './rolagem.js?v=0.78';
-import { DURA, campoImagem, HABILIDADES_MANUAIS, ICONE_D20, botaoUsar, consumirProximas, descreverEf, gastar, janelaEscolha, janelaGasto, janelaMultipla } from './ficha-base.js?v=0.78';
-import { acoesFicha, imprimirFicha } from './fichaUI.js?v=0.78';
-import { janelaDano } from './ficha-combate.js?v=0.78';
-import { registrosTranscender } from './ficha-poderes.js?v=0.78';
-import { usosPericia } from './ficha-aliados.js?v=0.78';
+import { textoMecanica } from './mecanica.js?v=0.81';
+import { registrarMaldições } from './amaldicoados.js?v=0.81';
+import { abrirOrigem, pentagramaAtributos } from './criador.js?v=0.81';
+import { ESTADOS_FOTO, faixaEtaria, temPeso, origemAtiva, aumentoPermitido, tetoEtario, derivar, normalizar, ehSobrevivente, temOpcional, nexSeparado, opcoesGasto, periciaComAtributo } from './regras.js?v=0.81';
+import { sofrerDano, recuperar, resolverCondicoesDoTurno, marcarCondicao, perderFoco, iniciarTurno, encerrarTurno, fimDeCena, lembreteSustentados, textoTeste } from './combate.js?v=0.81';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, ORIGEM, PODER, ITENS_CATALOGO, CONDICOES, PATENTES, FERIMENTOS, EXPOSICOES, PODER_PARANORMAL, USAVEIS, CRIACAO_ATRIBUTOS, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.81';
+import { esc, inteiro, uid, reduzirImagem, escolherArquivo, baixarArquivo, abertos, botaoAbrir, recolhida } from './util.js?v=0.81';
+import { estado } from './ficha-base.js?v=0.81';
+import { rolarTesteUI, rolarDanoUI, rolarSolto, qualDado, ensaiar, abrirModal, fecharModal } from './rolagem.js?v=0.81';
+import { DURA, campoImagem, HABILIDADES_MANUAIS, ICONE_D20, botaoUsar, consumirProximas, descreverEf, gastar, janelaEscolha, janelaGasto, janelaMultipla } from './ficha-base.js?v=0.81';
+import { acoesFicha, imprimirFicha } from './fichaUI.js?v=0.81';
+import { janelaDano } from './ficha-combate.js?v=0.81';
+import { registrosTranscender } from './ficha-poderes.js?v=0.81';
+import { usosPericia } from './ficha-aliados.js?v=0.81';
 
 // ---------- Aba AGENTE ----------
 export function recurso(sigla, nome, cor, atual, max, campo, extra = '') {
@@ -45,7 +45,7 @@ export function abaAgente(f, d) {
     : temOpcional(f, 'patentes') ? `<label class="campo"><span>Prestígio (PP)</span><input type="number" min="0" data-campo="pp" data-tipo="int" id="f-pp" value="${f.pp}"></label>${campoNexExposicao}`
       : temOpcional(f, 'nivelExp') ? `<label class="campo"><span>Nível</span><select data-campo="nivel" data-tipo="int">${Array.from({ length: 20 }, (_, i) => `<option value="${i + 1}" ${f.nivel === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></label>${campoNexExposicao}`
         : `<label class="campo"><span>NEX</span><select data-campo="nex" data-tipo="int">${NEX.map(n => `<option value="${n}" ${f.nex === n ? 'selected' : ''}>${n}%</option>`).join('')}</select></label>`;
-  const botoesExposicao = nexSeparado(f) ? `<div class="linha" style="margin-top:8px"><span class="rotulo">Exposição ao paranormal:</span>${EXPOSICOES.map(e => `<button class="btn pequeno" data-acao="exposicao" data-nex="${e.nex}" title="${esc(e.resumo)}">${esc(e.nome)} +${e.nex}%</button>`).join('')}</div><p class="apagado" style="font-size:.85rem;margin-top:4px">O NEX aqui mede só a exposição (máximo 99%). Aprender um ritual soma o círculo dele no NEX. ${f.opcionais.progressaoNex ? 'A Progressão de NEX está na aba Habilidades.' : 'A Progressão de NEX (regra opcional) está desligada: ligue na aba Notas se quiser.'}</p>` : '';
+  const botoesExposicao = nexSeparado(f) ? `<div class="linha" style="margin-top:8px"><span class="rotulo">Exposição ao paranormal:</span>${EXPOSICOES.map(e => `<button class="btn pequeno" data-acao="exposicao" data-nex="${e.nex}" title="${esc(e.resumo)}">${esc(e.nome)} +${e.nex}%</button>`).join('')}</div><p class="apagado" style="font-size:.85rem;margin-top:4px">O NEX aqui mede só a exposição (máximo 99%). Ele não sobe com o nível. Aprender um ritual no Grimório já soma o círculo dele; esquecer não tira. ${f.opcionais.progressaoNex ? 'A Progressão de NEX está na aba Habilidades.' : 'A Progressão de NEX (regra opcional) está desligada: ligue na aba Notas se quiser.'}</p>` : '';
   return `<div class="grade c2 visao-agente">
   <section class="painel painel-roda"><div class="titulo-secao"><h2 class="faixa sangue">Atributos</h2><button class="btn pequeno fantasma" data-acao="editar-atributos">Editar</button></div>
     ${pentagramaAtributos(d.atributosEfetivos, false, true)}
@@ -111,7 +111,7 @@ export function usaveisDaFicha(f, d) {
   return [...nomes].filter(n => USAVEIS[n] && !HABILIDADES_MANUAIS.has(n) && botaoUsar(n, d));
 }
 export function painelAcoes(f, d) {
-  const lista = usaveisDaFicha(f, d);
+  const lista = usaveisDaFicha(f, d).filter(n => n !== 'Assassinar'); // fica em Ataques, com os outros poderes de ataque
   const gladiador = f.trilha === 'lamina' && d.trilhaHabs.find(h => h.nome === 'Gladiador Paranormal')?.liberada;
   if (!lista.length && !gladiador) return '';
   return `<section class="painel"><h2 class="faixa">Ações rápidas</h2><div class="acoes-rapidas">
@@ -234,7 +234,7 @@ export function janelaGrau(ctx) {
 }
 export function painelPendencias(d) {
   return d.pendencias.length ? `<details class="avisos-ficha pendencias" data-guardar-aberto="pendencias"><summary class="ui">A fazer na ficha: <span class="contador">${d.pendencias.length}</span></summary>
-    <ul class="lista-pend">${d.pendencias.map(p => `<li><button class="btn pequeno" data-acao="pendencia" data-id="${p.id}">Resolver</button> ${esc(p.texto)}</li>`).join('')}</ul></details>` : '';
+    <ul class="lista-pend">${d.pendencias.map(p => `<li><button class="btn pequeno" data-acao="pendencia" data-id="${p.id}">Resolver</button> <span>${esc(p.texto)}${p.id === 'transcender' ? ' <button class="btn pequeno fantasma" data-acao="recusar-chamado">Não transcender desta vez</button>' : ''}</span></li>`).join('')}</ul></details>` : '';
 }
 // Ações (botões data-acao) da aba
 export function acoesAgente(ctx, h) {
@@ -288,16 +288,15 @@ export function acoesAgente(ctx, h) {
       if (alvo.id === 'reflexos' && d.reflexosFalha) return ctx.avisar('Falha automática em Reflexos.');
       const ops = opcoesGasto(ficha, d, alvo);
       const partesGasto = [];
-      let custo = 0, minimo = 0, bonus = 0, dados = 0, danoExtra = 0, troca = null, atr = null, caos = 0, carga = false, margemExtra = 0, furtivoD8 = false, multExtra = 0; const extras = [], danoDados = [], nomes = [];
+      let custo = 0, minimo = 0, bonus = 0, dados = 0, troca = null, atr = null, caos = 0, carga = false, margemExtra = 0, multExtra = 0, assassinar = false; const extras = [], nomes = [], maisDano = []; // maisDano: o que as escolhas somam ao dano, com nome
       for (const o of ops) {
         if (o.id === 'ataque-especial') {
-          const at = inteiro(document.getElementById('ae-ataque')?.value, 0, 8, 0), dn = inteiro(document.getElementById('ae-dano')?.value, 0, 8, 0);
-          const k = Math.min(o.maxPassos, at + dn); if (!k) continue;
-          custo += o.custoPorPassos(k); minimo = Math.max(minimo, o.custoPorPassos(1)); partesGasto.push([o.nome, o.custoPorPassos(k)]); bonus += Math.min(at, k) * o.valorPasso; danoExtra += Math.max(0, k - at) * o.valorPasso; nomes.push(`${o.nome} ${k}×`);
+          const [at, dn] = (document.getElementById('ae-divisao')?.value || '0:0').split(':').map(Number), k = Math.min(o.maxPassos, at + dn); if (!k) continue;
+          custo += o.custoPorPassos(k); minimo = Math.max(minimo, o.custoPorPassos(1)); partesGasto.push([o.nome, o.custoPorPassos(k)]); bonus += at * o.valorPasso; if (dn) maisDano.push({ nome: o.nome, f: String(dn * o.valorPasso) }); nomes.push(`${o.nome}: ${[at && `+${at * o.valorPasso} ataque`, dn && `+${dn * o.valorPasso} dano`].filter(Boolean).join(', ')}`);
         } else if (document.getElementById('gasto-' + o.id)?.checked) {
           custo += o.custo; minimo = Math.max(minimo, o.custo); partesGasto.push([o.nome.replace(/ \(.*\)$/, ''), o.custo]); bonus += o.bonus || 0; dados += o.dados || 0; nomes.push(o.nome.replace(/ \(.*\)$/, ''));
-          if (o.dadoExtra) extras.push(o.dadoExtra); if (o.danoDados) danoDados.push(o.danoDados);
-          if (o.troca) troca = o.troca; if (o.atr) atr = o.atr; if (o.caos) caos = o.caos; if (o.carga) carga = true; if (o.margem) margemExtra += o.margem; if (o.mult) multExtra += o.mult; if (o.furtivoD8) furtivoD8 = true;
+          if (o.dadoExtra) extras.push(o.dadoExtra); if (o.assassinar) assassinar = true;
+          if (o.troca) troca = o.troca; if (o.atr) atr = o.atr; if (o.caos) caos = o.caos; if (o.carga) carga = true; if (o.margem) margemExtra += o.margem; if (o.mult) multExtra += o.mult;
         }
       }
       const k = d.pd ? 'PD' : 'PE';
@@ -305,6 +304,7 @@ export function acoesAgente(ctx, h) {
       if (!gastar(ficha, d, custo, d.limiteAcao, minimo, partesGasto)) return ctx.avisar(`${k} insuficiente ou limite por turno excedido.`, true);
       if (ataque) consumirDisparo(ataque);
       if (carga) ficha.cargasAntecipacao++;
+      if (assassinar) ficha.efeitos.push({ uid: uid(), nome: 'Assassinar', dura: 'turno', nota: USAVEIS.Assassinar.nota, ef: { ...USAVEIS.Assassinar.ef } });
       ctx.salvarFicha(ficha);
       const usos = {}; for (const e of extras) { const n = await rolarSolto('Dado extra do teste', e, quem(), { usos }); bonus += n; nomes.push(`${e}=${n}`); }
       fecharModal();
@@ -319,8 +319,7 @@ export function acoesAgente(ctx, h) {
         danoDaIdade(p.atrUsado);
       } else {
         const a = d.ataques[alvo.i];
-        const dadosFurtivos = danoDados.map(x => (furtivoD8 ? x.replace(/d6$/, 'd8') : x));
-        item = await rolarTesteUI({ titulo: `Ataque · ${a.nome}${sufixo}`, quem: quem(), dados: pool(a.dados, dados), bonus: a.bonus + bonus, margem: Math.max(2, a.margem - margemExtra), mult: a.mult + multExtra, gruposCritico: a.gruposCritico, tipo: 'ataque', criticoExtra: a.criticoExtra, formulaDano: a.formula + (danoExtra ? `+${danoExtra}` : '') + dadosFurtivos.map(x => '+' + x).join('') });
+        item = await rolarTesteUI({ titulo: `Ataque · ${a.nome}${sufixo}`, quem: quem(), dados: pool(a.dados, dados), bonus: a.bonus + bonus, margem: Math.max(2, a.margem - margemExtra), mult: a.mult + multExtra, gruposCritico: a.gruposCritico, tipo: 'ataque', criticoExtra: a.criticoExtra, armaUid: a.uid, tituloDano: `Dano · ${a.nome}`, formulaDano: a.formula + maisDano.map(x => '+' + x.f).join(''), partesDano: [...a.partes, ...maisDano] });
       }
       // Valer-se do Caos: o dado extra é o último rolado
       if (caos && item?.valores) {
@@ -340,7 +339,7 @@ export function acoesAgente(ctx, h) {
         const titulo = alvo.atr ? `${p.nome} · ${ATRIBUTOS.find(a => a.id === p.atrUsado).nome}` : p.nome;
         return testar({ titulo, quem: quem(), pericia: p.id, dados: p.dados, bonus: p.bonus }, p.atrUsado).then(() => { danoDaIdade(p.atrUsado); fim(); });
       }
-      else { const a = d.ataques[alvo.i]; if (!ataqueValido(a)) return; consumirDisparo(a); rolarTesteUI({ titulo: `Ataque · ${a.nome}`, quem: quem(), dados: a.dados, bonus: a.bonus, margem: a.margem, mult: a.mult, gruposCritico: a.gruposCritico, tipo: 'ataque', criticoExtra: a.criticoExtra, formulaDano: a.formula }).then(fim); }
+      else { const a = d.ataques[alvo.i]; if (!ataqueValido(a)) return; consumirDisparo(a); rolarTesteUI({ titulo: `Ataque · ${a.nome}`, quem: quem(), dados: a.dados, bonus: a.bonus, margem: a.margem, mult: a.mult, gruposCritico: a.gruposCritico, tipo: 'ataque', criticoExtra: a.criticoExtra, armaUid: a.uid, formulaDano: a.formula, partesDano: a.partes }).then(fim); }
     },
         // ----- Usar habilidade (gasta PE, liga efeito, rola o que precisar) -----
     'usar': async el => {
@@ -529,10 +528,8 @@ export function acoesAgente(ctx, h) {
       else if (temOpcional(ficha, 'patentes')) {
         if (ficha.patenteManual) { if (ficha.patenteManual >= 5) return ctx.avisar('Já é agente de elite.'); ficha.patenteManual++; }
         else { const p = PATENTES.find(x => x.pp > ficha.pp); if (!p) return ctx.avisar('Já é agente de elite.'); ficha.pp = p.pp; }
-        const pat = PATENTES[(ficha.patenteManual || PATENTES.filter(x => ficha.pp >= x.pp).at(-1).n) - 1];
-        ficha.nexExposicao = Math.min(99, Math.max(ficha.nexExposicao, pat.limitePd * 5)); // NEX acompanha o nível equivalente da patente
       }
-      else if (temOpcional(ficha, 'nivelExp')) { if (ficha.nivel >= 20) return; ficha.nivel++; ficha.nexExposicao = Math.min(99, Math.max(ficha.nexExposicao, ficha.nivel * 5)); }
+      else if (temOpcional(ficha, 'nivelExp')) { if (ficha.nivel >= 20) return ctx.avisar('Nível 20 é o máximo.'); ficha.nivel++; } // o NEX só sobe com exposição (SaH p. 98)
       else { const i = NEX.indexOf(ficha.nex); if (i >= NEX.length - 1) return ctx.avisar('NEX 99% é o máximo.'); ficha.nex = NEX[i + 1]; }
       ficha.recursos.pv = ficha.recursos.pe = ficha.recursos.san = ficha.recursos.pd = null;
       salvar(); const dd = derivar(ficha); ctx.avisar(`Agora: ${dd.textoNivel}.`);

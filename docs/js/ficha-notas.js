@@ -1,14 +1,14 @@
 // Aba NOTAS: anotações e ações de interlúdio (fabricação).
 
-import { zerarUsos } from './mecanica.js?v=0.78';
-import { parametrosFabricacao, faixaEtaria, temPeso, PESOS_IDADE, derivar, nexSeparado, normalizar, ehSobrevivente, temOpcional, usaSaH } from './regras.js?v=0.78';
-import { OPCIONAIS_LIVRES, MODOS, OPCIONAIS, ELEMENTOS } from './catalogo.js?v=0.78';
-import { esc, inteiro, uid } from './util.js?v=0.78';
+import { zerarUsos } from './mecanica.js?v=0.81';
+import { parametrosFabricacao, faixaEtaria, temPeso, PESOS_IDADE, derivar, nexSeparado, normalizar, ehSobrevivente, temOpcional, usaSaH } from './regras.js?v=0.81';
+import { OPCIONAIS_LIVRES, MODOS, OPCIONAIS, ELEMENTOS } from './catalogo.js?v=0.81';
+import { esc, inteiro, uid } from './util.js?v=0.81';
 
 
-import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.78';
-import { cat } from './ficha-base.js?v=0.78';
-import { acoesFicha } from './fichaUI.js?v=0.78';
+import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.81';
+import { cat } from './ficha-base.js?v=0.81';
+import { acoesFicha } from './fichaUI.js?v=0.81';
 
 // ---------- Regras da ficha (aba Notas e botão "Regras" do cabeçalho) ----------
 function trocaDeModo(f) {
@@ -26,7 +26,7 @@ function htmlRegras(f) {
       ${faixaEtaria(f)?.peso ? `<p>${f.pesosIdade.length}/${faixaEtaria(f).peso} desvantagens</p><div class="grade c2">${Object.entries(PESOS_IDADE).map(([id, [nome, efeito]]) => `<label class="check hab"><input type="checkbox" data-acao-check="peso-idade" data-id="${id}" ${f.pesosIdade.includes(id) ? 'checked' : ''} ${f.pesosIdade.length >= faixaEtaria(f).peso && !f.pesosIdade.includes(id) ? 'disabled' : ''}><span><b>${nome}</b> <small>${efeito}</small></span></label>`).join('')}</div>` : ''}
     </div>` : ''}
     ${f.elementoAfinidade ? `<label class="check opcional"><input type="checkbox" data-acao-check="afinidade-ativa" ${f.afinidadeAtiva ? 'checked' : ''}><span><b>Afinidade desenvolvida</b><small>Livro de Regras p. 124: depois de se conectar ao elemento em NEX 50%, a afinidade se desenvolve na primeira vez que você transcende (recebe um poder paranormal). O site marca sozinho; use para corrigir.</small></span></label>` : ''}
-    ${nexSeparado(f) ? `<label class="check opcional"><input type="checkbox" data-acao-check="opcional" data-k="transcenderSan" ${f.opcionais.transcenderSan ? 'checked' : ''}><span><b>Transcender custa Sanidade (interpretação mais dura)</b><small>Com NEX separado, a Sanidade vem do nível e o livro não diz o que o Transcender tira. Padrão do site: não tira nada. Marcando, cada Transcender tira a Sanidade de um nível.</small></span></label>` : ''}`;
+    ${nexSeparado(f) ? `<label class="check opcional"><input type="checkbox" data-acao-check="opcional" data-k="transcenderSan" ${f.opcionais.transcenderSan ? 'checked' : ''}><span><b>Transcender custa Sanidade (interpretação mais dura)</b><small>Pelo livro (SaH p. 98), com NEX separado o Transcender deixa de afetar a Sanidade. Marque só se o mestre quiser mais dureza: cada Transcender tira a Sanidade de um nível, e quem não transcende fica com ela inteira.</small></span></label>` : ''}`;
 }
 // A janela fica aberta enquanto se marca: redesenha o conteúdo e devolve o foco
 export function atualizarRegras(f) {

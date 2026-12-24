@@ -1,15 +1,15 @@
 // homebrew.js — o Livro de homebrews (um só para o site: menu, mestre e agentes): formulários por tipo, uso na ficha, exportar e importar.
 // h.dados = null: texto livre (é o caso de tudo que foi escrito antes da 0.54). Com dados, entra pronto na ficha.
-import { ATRIBUTOS, CLASSES, ELEMENTOS, PERICIAS, TIPOS_DANO, MODIFICACOES, ITEM_INFO, RITUAIS } from './catalogo.js?v=0.78';
-import { editorMecanica, lerEditor, problemaMecanica } from './ficha-mecanica.js?v=0.78';
-import { formulaCerta, normalizarMecanica, temPassivo, textoMecanica } from './mecanica.js?v=0.78';
-import { AMALDICOADOS, ELEMENTOS_MALDICAO, registrarMaldições } from './amaldicoados.js?v=0.78';
-import { ARMAS_PROF, BASES, CLASSE, CONTA, DE_TRILHA, ESPECIES, FONTE, NIVEL, PROTECOES_PROF, cabe, classeDaFicha, faltaDizer } from './natureza.js?v=0.78';
-import { MALDICAO, NUMEROS, ONDE, limparModificacao, serveEm } from './modificacao.js?v=0.78';
-import { categoriaEquipamento, normalizar, imagem, faixaEtaria } from './regras.js?v=0.78';
-import { acoesAtualizar, oferecerAtualizacao, usaNaFicha } from './atualizar-fichas.js?v=0.78';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.78';
-import { comSinal, esc, uid, inteiro, numero, semAcento, baixarArquivo, escolherArquivo, reduzirImagem } from './util.js?v=0.78';
+import { ATRIBUTOS, CLASSES, ELEMENTOS, PERICIAS, TIPOS_DANO, MODIFICACOES, ITEM_INFO, RITUAIS } from './catalogo.js?v=0.81';
+import { editorMecanica, lerEditor, problemaMecanica } from './ficha-mecanica.js?v=0.81';
+import { formulaCerta, normalizarMecanica, temPassivo, textoMecanica } from './mecanica.js?v=0.81';
+import { AMALDICOADOS, ELEMENTOS_MALDICAO, registrarMaldições } from './amaldicoados.js?v=0.81';
+import { ARMAS_PROF, BASES, CLASSE, CONTA, DE_TRILHA, ESPECIES, FONTE, NIVEL, PROTECOES_PROF, cabe, classeDaFicha, faltaDizer } from './natureza.js?v=0.81';
+import { MALDICAO, NUMEROS, ONDE, limparModificacao, serveEm } from './modificacao.js?v=0.81';
+import { categoriaEquipamento, normalizar, imagem, faixaEtaria } from './regras.js?v=0.81';
+import { acoesAtualizar, oferecerAtualizacao, usaNaFicha } from './atualizar-fichas.js?v=0.81';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.81';
+import { comSinal, esc, uid, inteiro, numero, semAcento, baixarArquivo, escolherArquivo, reduzirImagem } from './util.js?v=0.81';
 
 const txt = (v, m = 200) => (typeof v === 'string' ? v : '').slice(0, m);
 const NOME_EL = Object.fromEntries(ELEMENTOS.map(e => [e.id, e.nome]));
@@ -21,6 +21,8 @@ const espacos = n => ['espacos', 'Espaços', 'num', [0, 20, n, .5]];
 const QTD = ['qtd', 'Quantidade', 'num', [0, 999, 1]], LISTA_PERICIAS = [['', '—'], ...PERICIAS.map(p => [p.id, p.nome])];
 const DANOS = ['C', ...Object.keys(TIPOS_DANO).filter(k => k !== 'C')].map(k => [k, maiuscula(TIPOS_DANO[k])]); // corte primeiro: é o padrão de uma arma nova
 const OITO = [1, 2, 3, 4, 5, 6, 7, 8], SEIS = OITO.slice(0, 6), TESTES_CRIATURA = [['iniciativa', 'Iniciativa'], ['percepcao', 'Percepção'], ['fortitude', 'Fortitude'], ['reflexos', 'Reflexos'], ['vontade', 'Vontade']];
+// Jeitos de atacar que a arma de homebrew pode ter (as propriedades de PROPRIEDADES_ARMA)
+export const JEITOS_ARMA = [['agil', 'Ágil (Agilidade no lugar da Força)'], ['duas', 'Dano maior com as duas mãos'], ['rajada', 'Automática (atira rajadas)'], ['arremesso', 'Pode ser arremessada']];
 const CAMPOS = {
   Ritual: [
     ['elemento', 'Elemento', 'sel', ELEMENTOS.map(e => [e.id, e.nome])], ['circulo', 'Círculo', 'sel', ['1', '2', '3', '4'].map(n => [n, `${n}º`])],
@@ -35,7 +37,7 @@ const CAMPOS = {
     ['dano', 'Dano', 'dados', 18, '1d8'], ['tipo', 'Tipo de dano', 'sel', DANOS], ['danoSec', 'Dano secundário', 'dados', 18, '1d6'], ['tipoSec', 'Tipo do secundário', 'sel', [['', '—'], ...DANOS, ...ELEMENTOS.filter(e => e.id !== 'energia').map(e => [e.id, e.nome])]],
     ['extraMultiplica', 'Secundário no crítico', 'sel', [['nao', 'Não multiplica'], ['sim', 'Multiplica']]],
     ['margem', 'Margem de ameaça', 'num', [2, 20, 20]], ['mult', 'Multiplicador', 'num', [2, 6, 2]], ['criticoExtra', 'Extra só no crítico', 'dados', 30, '1d8'], ['alcance', 'Alcance', 'txt', 20, 'curto'],
-    ['maos', 'Mãos', 'sel', [['1', 'Uma'], ['2', 'Duas']]], ['municao', 'Munição', 'txt', 40, 'Balas curtas'], ['bonusAtaque', 'Bônus no ataque', 'num', [-20, 30, 0]], ['bonusDano', 'Bônus no dano', 'num', [-20, 50, 0]], ['capacidade', 'Tiros por carga (regra de munição)', 'num', [0, 200, 0]], CATEGORIA, espacos(1), ['mods', 'Modificações e maldições', 'mods'],
+    ['maos', 'Mãos', 'sel', [['1', 'Uma'], ['2', 'Duas']]], ...JEITOS_ARMA.map(([k, n]) => [k, n, 'sel', [['nao', 'Não'], ['sim', 'Sim']]]), ['municao', 'Munição', 'txt', 40, 'Balas curtas'], ['bonusAtaque', 'Bônus no ataque', 'num', [-20, 30, 0]], ['bonusDano', 'Bônus no dano', 'num', [-20, 50, 0]], ['capacidade', 'Tiros por carga (regra de munição)', 'num', [0, 200, 0]], CATEGORIA, espacos(1), ['mods', 'Modificações e maldições', 'mods'],
   ],
   Munição: [['para', 'Para qual arma', 'txt', 60, 'Armas de fogo leves'], QTD, CATEGORIA, espacos(1)],
   Proteção: [['peso', 'Tipo de proteção', 'sel', [['leve', 'Leve'], ['pesada', 'Pesada'], ['escudo', 'Escudo']]], ['defesa', 'Defesa', 'num', [0, 20, 5]], ['rd', 'RD', 'num', [0, 20, 0]], CATEGORIA, espacos(2), ['mods', 'Modificações e maldições', 'mods']],
@@ -113,7 +115,7 @@ function converter(h) {
     return { lista: 'rituais', item: { ...base, ...d, nome, proprio: true, circulo: Number(d.circulo), alvo: [d.alvo, d.area].filter(Boolean).join(' · '), efeito: texto, discente: d.efeitoDiscente, verdadeiro: d.efeitoVerdadeiro,
       formulasAvancadas: { discente: d.formulaDiscente, verdadeiro: d.formulaVerdadeiro }, custosAvancados: { discente: d.custoDiscente, verdadeiro: d.custoVerdadeiro } } };
   }
-  if (h.tipo === 'Arma') return { lista: 'armas', item: { ...base, ...d, extraMultiplica: d.extraMultiplica === 'sim', dano: d.dano + (d.danoSec ? `+${d.danoSec}` : ''), nota: nota(d.danoSec && `Dano secundário: ${d.danoSec} ${TIPOS_DANO[d.tipoSec] || NOME_EL[d.tipoSec] || ''}`.trim() + '.') } };
+  if (h.tipo === 'Arma') return { lista: 'armas', item: { ...base, ...d, props: JEITOS_ARMA.map(([k]) => k).filter(k => d[k] === 'sim'), extraMultiplica: d.extraMultiplica === 'sim', dano: d.dano + (d.danoSec ? `+${d.danoSec}` : ''), nota: nota(d.danoSec && `Dano secundário: ${d.danoSec} ${TIPOS_DANO[d.tipoSec] || NOME_EL[d.tipoSec] || ''}`.trim() + '.') } };
   if (h.tipo === 'Proteção') return { lista: 'protecoes', item: { ...base, ...d, vestida: true, nota: nota() } };
   if (h.tipo === 'Poder') return { lista: 'poderes', item: { ...base, id: 'proprio', conta: d.conta, classe: d.classe, elemento: d.elemento, custo: d.custo, requisito: d.requisito, resumo: texto } };
   if (h.tipo === 'Trilha') return { lista: 'trilhaPropria', item: { nome: h.nome, resumo: texto, classe: d.classe, habilidades: habilidadesDe(h) } };
@@ -203,7 +205,7 @@ const linhasCriatura = d => [['O que é', [d.especie, NOME_EL[d.elemento], d.tam
   ['Presença perturbadora', d.presencaDt ? `DT ${d.presencaDt}${d.presencaDano ? `, ${d.presencaDano} mental` : ''}${d.presencaNex ? `, NEX ${d.presencaNex}% imune` : ''}` : ''], ...ataquesDe(d).map(a => [a.nome, `${a.dados}d20${comSinal(a.bonus)} · ${a.dano} · ${a.margem < 20 ? `${a.margem}/` : ''}×${a.mult}${a.nota ? ` · ${a.nota}` : ''}`]), ['Habilidades e ações', d.habilidades]].filter(([, v]) => v !== '' && v != null);
 // Criatura do livro → ameaça (quem valida é o normalizarAmeaca do mestre)
 export const paraAmeaca = h => { const d = h.dados, descricao = [h.resumo, h.texto].filter(Boolean).join('\n\n'); return { nome: h.nome, imagem: h.imagem, descricao, ...(d ? { ...d, tipo: d.especie, atributos: Object.fromEntries(ATRIBUTOS.map(a => [a.id, d[a.id]])), presenca: { dt: d.presencaDt, dano: d.presencaDano, nex: d.presencaNex }, ataques: ataquesDe(d) } : {}) }; };
-export const linhasDados = h => !h.dados ? [] : h.tipo === 'Criatura' ? linhasCriatura(h.dados) : CAMPOS[h.tipo].filter(([k]) => cabe(h.tipo, k, h.dados) && !(/^nivel\d$/.test(k) && !h.dados[`nome${k.slice(5)}`]) && !(k === 'tipoSec' && !h.dados.danoSec) && !(k === 'multiplica' && !h.dados.danoDados) && !(k === 'maldicao' && !h.dados.maldicao) && !(k === 'tipoDados' && !h.dados.formula) && !(k === 'custoDiscente' && !h.dados.formulaDiscente && !h.dados.efeitoDiscente) && !(k === 'custoVerdadeiro' && !h.dados.formulaVerdadeiro && !h.dados.efeitoVerdadeiro))
+export const linhasDados = h => !h.dados ? [] : h.tipo === 'Criatura' ? linhasCriatura(h.dados) : CAMPOS[h.tipo].filter(([k]) => cabe(h.tipo, k, h.dados) && !(/^nivel\d$/.test(k) && !h.dados[`nome${k.slice(5)}`]) && !(JEITOS_ARMA.some(([j]) => j === k) && h.dados[k] !== 'sim') && !(k === 'tipoSec' && !h.dados.danoSec) && !(k === 'multiplica' && !h.dados.danoDados) && !(k === 'maldicao' && !h.dados.maldicao) && !(k === 'tipoDados' && !h.dados.formula) && !(k === 'custoDiscente' && !h.dados.formulaDiscente && !h.dados.efeitoDiscente) && !(k === 'custoVerdadeiro' && !h.dados.formulaVerdadeiro && !h.dados.efeitoVerdadeiro))
   .map(c => [c[1], valorEscrito(c, h.dados[c[0]])]).concat(h.mecanica ? [['Efeito mecânico', textoMecanica(h.mecanica)]] : [], (h.mecanicas || []).flatMap((m, i) => (m && i < quantasPartes(h.tipo, h.dados) ? [[`Efeito mecânico: ${h.dados[`nome${i + 1}`] || `habilidade ${i + 1}`}`, textoMecanica(m)]] : []))).filter(([, v]) => v !== '' && v !== 0 && v !== '—' && v != null);
 const blocoDados = h => { const l = linhasDados(h); return l.length ? `<dl class="hb-dados">${l.map(([r, v]) => `<div${String(v).length > 40 ? ' class="hb-inteiro"' : ''}><dt>${esc(r)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''; };
 let busca = '', filtro = '';
@@ -320,7 +322,7 @@ const redesenhar = () => { document.getElementById('hb-campos').innerHTML = camp
 export function campoHomebrew(el, final) {
   if ('mHbBusca' in el.dataset || 'mHbFiltro' in el.dataset) { if ('mHbBusca' in el.dataset) busca = el.value; else filtro = el.value; document.querySelectorAll('[data-busca-hb]').forEach(p => { p.hidden = foraDaBusca(p.dataset.buscaHb, p.dataset.tipoHb); }); return true; }
   if ('hbHab' in el.dataset) { if (final && aberto) { guardarEditor(); aberto.hab = Number(el.value) || 0; document.getElementById('hb-aba-mecanica').innerHTML = abaMecanica(); atualizarLeitura(); document.querySelector('[data-hb-hab]').focus(); } return true; }
-  if (!('hbTipo' in el.dataset) && !['uso', 'peso', 'fonte', 'conta', 'dura', 'quantas', 'quantosAtaques', 'presencaDt', 'onde'].includes(el.dataset.hb)) return 'hb' in el.dataset;
+  if (!('hbTipo' in el.dataset) && !['uso', 'maos', 'peso', 'fonte', 'conta', 'dura', 'quantas', 'quantosAtaques', 'presencaDt', 'onde'].includes(el.dataset.hb)) return 'hb' in el.dataset;
   if (final && aberto) {
     guardarEditor(); const d = { ...aberto.dados, ...lerCampos() }; if (el.dataset.hb === 'quantas') aberto.hab = 0; if ('hbTipo' in el.dataset) aberto.tipo = el.value;
     aberto.dados = CAMPOS[aberto.tipo] ? normalizarDados(aberto.tipo, d) : null; redesenhar();

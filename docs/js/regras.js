@@ -1,11 +1,11 @@
-import { condicoesEfetivas } from './combate.js?v=0.78';
-import { comMecanica, doLivroHb, passivosMecanica, temQuando } from './mecanica.js?v=0.78';
-import { avisosNatureza, classeDaFicha, classeNova, herdaBase, limparClasse, limparHabilidade, limparPoder, nivelAlcancado, ocupaVaga, semNatureza } from './natureza.js?v=0.78';
-import { comModsProprias, modsDe } from './modificacao.js?v=0.78';
-import { ARMAS, ITENS_CATALOGO, OPCIONAIS, OPCIONAIS_LIVRES, QUATRO_ELEMENTOS, RITUAIS_DO_MONSTRUOSO, TEXTOS_DA_REGRA } from './catalogo.js?v=0.78';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, nivelDoNex, CLASSES, ORIGEM, TRILHA, PODER, PODERES, VIRARAM_GERAIS, PATENTES, patenteDosPP, PROG_PATENTE, CIRCULOS, DESLOCAMENTO_BASE, EFEITO_CONDICAO, CRIACAO_ATRIBUTOS, PROTECOES, ALTERACOES_GERAIS, ALTERACOES_ELEMENTO, PODERES_PARANORMAIS, PODER_PARANORMAL, FORA_DO_TRANSCENDER, USAVEIS, TROCAS_PERICIA, MODIFICACAO, RITUAIS } from './catalogo.js?v=0.78';
-import { TREINO_ESCOLHA, ALIADO, ALIADO_ITEM, AVARIAS, CAPACIDADE_ARMAS, DRONES, limiteTranscenderItens, MOD_ACESSORIOS, MOD_ITEM, NOME_DRONE, PASSIVOS_ITENS, POTENCIAS, REGALIAS } from './catalogo.js?v=0.78';
-import { passivosDeItens, passivoAmaldicoado, AMALDICOADOS, CONJURACAO, ELEMENTOS_MALDICAO, nomeMaldicao } from './amaldicoados.js?v=0.78';
+import { condicoesEfetivas } from './combate.js?v=0.81';
+import { comMecanica, doLivroHb, passivosMecanica, temQuando } from './mecanica.js?v=0.81';
+import { avisosNatureza, classeDaFicha, classeNova, herdaBase, limparClasse, limparHabilidade, limparPoder, nivelAlcancado, ocupaVaga, semNatureza } from './natureza.js?v=0.81';
+import { comModsProprias, modsDe } from './modificacao.js?v=0.81';
+import { ARMAS, ITENS_CATALOGO, OPCIONAIS, OPCIONAIS_LIVRES, PROPRIEDADES_ARMA, QUATRO_ELEMENTOS, RITUAIS_DO_MONSTRUOSO, TEXTOS_DA_REGRA } from './catalogo.js?v=0.81';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, nivelDoNex, CLASSES, ORIGEM, TRILHA, PODER, PODERES, VIRARAM_GERAIS, PATENTES, patenteDosPP, PROG_PATENTE, CIRCULOS, DESLOCAMENTO_BASE, EFEITO_CONDICAO, CRIACAO_ATRIBUTOS, PROTECOES, ALTERACOES_GERAIS, ALTERACOES_ELEMENTO, PODERES_PARANORMAIS, PODER_PARANORMAL, FORA_DO_TRANSCENDER, USAVEIS, TROCAS_PERICIA, MODIFICACAO, RITUAIS } from './catalogo.js?v=0.81';
+import { TREINO_ESCOLHA, ALIADO, ALIADO_ITEM, AVARIAS, CAPACIDADE_ARMAS, DRONES, limiteTranscenderItens, MOD_ACESSORIOS, MOD_ITEM, NOME_DRONE, PASSIVOS_ITENS, POTENCIAS, REGALIAS } from './catalogo.js?v=0.81';
+import { passivosDeItens, passivoAmaldicoado, AMALDICOADOS, CONJURACAO, ELEMENTOS_MALDICAO, nomeMaldicao } from './amaldicoados.js?v=0.81';
 // ═══════════ aprendizado ═══════════
 export const RITUAIS_DE_TRILHA = {
   'canalizar-o-medo': 'conduite',
@@ -169,6 +169,7 @@ const int = (v, min, max, padrao = 0) => { const n = Math.round(Number(v)); retu
 export const imagem = v => (typeof v === 'string' && v.length < 200000 && /^data:image\/(png|jpeg|webp);base64,[\w+/=]+$/.test(v) ? v : '');
 const lista = (v, max = 200) => (Array.isArray(v) ? v.slice(0, max) : []);
 const FORMULA = /^[0-9d+\-\s]{0,40}$/i;
+const modoDeAtacar = v => (/^\w*:\w*$/.test(txt(v, 30)) ? txt(v, 30) : ''); // "jeito:atributo", como "rajada:" ou ":agi"; o que a arma não permite é ignorado em derivar
 // Efeitos de cena vindos de arquivos: só números ou nomes de atributo
 const VAL = v => (['int', 'pre', 'vig', 'agi', 'for'].includes(v) ? v : Number.isFinite(+v) ? Math.max(-50, Math.min(50, +v)) : 0);
 function limparEf(ef) {
@@ -176,7 +177,7 @@ function limparEf(ef) {
   if (!ef || typeof ef !== 'object') return o;
   for (const k of ['defesa', 'resistencia', 'rd', 'rdMental', 'desl', 'todasPericias', 'dadosTodas', 'ataque', 'ataqueDados', 'dano', 'margemTodas', 'dtRitual', 'limiteAcao']) if (ef[k] != null) o[k] = VAL(ef[k]);
   for (const k of ['pericia', 'dadosPericia']) if (ef[k] && typeof ef[k] === 'object') o[k] = Object.fromEntries(Object.entries(ef[k]).filter(([p]) => PERICIA[p]).map(([p, v]) => [p, VAL(v)]));
-  if (ef.arma) o.arma = true;
+  for (const k of ['arma', 'assassinar']) if (ef[k]) o[k] = true;
   return o;
 }
 const semAcento = v => String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
@@ -228,6 +229,7 @@ export function normalizar(f) {
     ...(daTrilha ? { trilhaPropria: daTrilha } : {}), ...(daClasse ? { classePropria: daClasse } : {}),
     nex: classe === 'mundano' ? 0 : NEX.includes(Number(f.nex)) ? Number(f.nex) : 5,
     nivel: int(f.nivel, 1, 20, 1), nexExposicao: int(f.nexExposicao, 0, 99, 0),
+    chamadosRecusados: int(f.chamadosRecusados, 0, FAIXAS_NEX.filter(x => f.nexExposicao >= x).length), // vezes em que escolheu não transcender
     estagio: int(f.estagio, 1, 5, 1), pp: int(f.pp, 0, 9999, 0),
     patenteManual: int(f.patenteManual, 0, 5, 0),
     limitesItens: Array.isArray(f.limitesItens) && f.limitesItens.length === 4 ? f.limitesItens.map(v => int(v, 0, 20, 0)) : null,
@@ -267,6 +269,7 @@ export function normalizar(f) {
       reducaoMotivos: lista(a?.reducaoMotivos, 5).filter(m => ['ferramentas-paranormais'].includes(m)),
       reducaoOutra: int(a?.reducaoOutra, 0, 4, 0), reducaoOutraNome: txt(a?.reducaoOutraNome, 60),
       criticoExtra: FORMULA.test(txt(a?.criticoExtra, 30)) && /\d/.test(txt(a?.criticoExtra, 30)) ? txt(a?.criticoExtra, 30).replace(/\s+/g, '').replace(/^\+/, '') : '',
+      ...(Array.isArray(a?.props) ? { props: Object.keys(PROPRIEDADES_ARMA).filter(k => a.props.includes(k)) } : {}), ...(modoDeAtacar(a?.modo) ? { modo: modoDeAtacar(a.modo) } : {}),
       mods: modsEquipamento(a?.mods), maldicao: { tipo: txt(a?.maldicao?.tipo, 20), elemento: txt(a?.maldicao?.elemento, 20), dados: FORMULA.test(txt(a?.maldicao?.dados, 20)) ? txt(a?.maldicao?.dados, 20) : '', texto: txt(a?.maldicao?.texto, 600) },
     })),
     protecoes: lista(f.protecoes, 10).map(p => ({ ...comMecanica(p), ...doLivroHb(p), ...comModsProprias(p), imagem: imagem(p?.imagem), uid: txt(p?.uid, 60) || uid(), nome: txt(p?.nome, 60) || 'Proteção', peso: ['leve', 'pesada', 'escudo'].includes(p?.peso) ? p.peso : 'leve', defesa: int(p?.defesa, 0, 20, 5), rd: int(p?.rd, 0, 20, 0), categoria: int(p?.categoria, 0, 4, 1), espacos: Number.isFinite(+p?.espacos) ? Math.min(20, Math.max(0, +p.espacos)) : 2, vestida: p?.vestida !== false, mods: modsEquipamento(p?.mods), nota: txt(p?.nota, 6000) })),
@@ -326,7 +329,7 @@ export function normalizar(f) {
       passos: lista(m?.passos, 8).map(p => ({ tipo: ['pericia', 'ataque', 'acerto', 'formula', 'gasto'].includes(p?.tipo) ? p.tipo : 'formula', alvo: txt(p?.alvo, 60), formula: txt(p?.formula, 40), rotulo: txt(p?.rotulo, 40), valor: int(p?.valor, 0, 99, 1),
         pericia: PERICIAS.some(x => x.id === p?.pericia) ? p.pericia : '', alcanceAtaque: p?.alcanceAtaque === 'distancia' ? 'distancia' : 'corpo',
         atributoDano: p?.atributoDano === 'nenhum' || ATRIBUTOS.some(a => a.id === p?.atributoDano) ? p.atributoDano : '',
-        danoArma: txt(p?.danoArma, 40).trim(), tipoDanoArma: txt(p?.tipoDanoArma, 20), tipoDano: txt(p?.tipoDano, 20),
+        modoArma: modoDeAtacar(p?.modoArma), danoArma: txt(p?.danoArma, 40).trim(), tipoDanoArma: txt(p?.tipoDanoArma, 20), tipoDano: txt(p?.tipoDano, 20),
         danosExtras: lista(p?.danosExtras, LIMITE_DANOS_EXTRAS_MACRO).map(e => ({
           formula: txt(e?.formula, 40).trim(), tipo: txt(e?.tipo, 20), multiplicaCritico: e?.multiplicaCritico === true,
         })),
@@ -384,6 +387,7 @@ export const nexSeparado = f => f.classe !== 'mundano' && f.modo === 'sah' && (!
 // Patente: o jogador pode escolher à mão (patenteManual 1–5) ou deixar pelos pontos de prestígio
 export const patenteDaFicha = f => (f.patenteManual ? PATENTES[f.patenteManual - 1] : patenteDosPP(f.pp));
 export const nexDaFicha = f => (nexSeparado(f) ? f.nexExposicao : f.nex);
+export const FAIXAS_NEX = [25, 35, 50, 60, 75, 90]; // onde o Outro Lado chama (SaH pp. 98–102)
 // Progressão de NEX do SaH vale com NEX separado e na trilha Monstruoso
 // Agora é OPCIONAL: só vale com a caixinha "Progressão de NEX" ligada
 export const usaProgressaoNex = f => f.modo === 'sah' && !!f.opcionais?.progressaoNex;
@@ -438,11 +442,15 @@ function efeitosAtivos(f, passivosItens) {
   const tv = TRILHA[f.escolhas?.versatilidade]; if (vale(tv?.habilidades[0]?.ef)) efs.push({ fonte: tv.habilidades[0].nome + ' (Versatilidade)', ...tv.habilidades[0].ef });
   const fb = ORIGEM[f.escolhas?.flashback]; if (fb?.ef && f.poderes.some(p => p.id === 'flashback')) efs.push({ fonte: fb.poder + ' (Flashback)', ...fb.ef });
   const poderesParanormais = [...f.paranormais];
+  // SaH p. 98: com NEX separado, o poder paranormal cresce com o NEX (exposição), e não com o nível
+  const cincos = NEX.filter(x => x <= f.nexExposicao).length;
+  const porNex = ef => (nexSeparado(f) && (ef.pvPorNivel || ef.pePorNivel)
+    ? { ...ef, pvPorNivel: 0, pePorNivel: 0, pv: (ef.pv || 0) + (ef.pvPorNivel || 0) * cincos, pe: (ef.pe || 0) + (ef.pePorNivel || 0) * cincos } : ef);
   for (const item of f.itens) {
     if (item.nome === 'Dedo Decepado' && item.qtd && item.ativo && item.diasVestido >= 7
       && item.poderDedo && !poderesParanormais.some(p => p.id === item.poderDedo)) poderesParanormais.push({ id: item.poderDedo });
   }
-  for (const p of poderesParanormais) { const d = PODER_PARANORMAL[p.id]; if (!d) continue; if (p.afinidade) { if (d.efAfinidade) efs.push({ fonte: d.nome + ' (afinidade)', ...d.efAfinidade }); } else if (d.ef) efs.push({ fonte: d.nome, ...d.ef }); }
+  for (const p of poderesParanormais) { const d = PODER_PARANORMAL[p.id]; if (!d) continue; if (p.afinidade) { if (d.efAfinidade) efs.push({ fonte: d.nome + ' (afinidade)', ...porNex(d.efAfinidade) }); } else if (d.ef) efs.push({ fonte: d.nome, ...porNex(d.ef) }); }
   return efs.concat(passivosItens);
 }
 // Efeitos de itens comuns EQUIPADOS (campo "ativo"): os fixos da tabela PASSIVOS_ITENS (catalogo.js, cada nome
@@ -519,12 +527,12 @@ function efeitoDosAliados(f) {
   const l = aliadosDaFicha(f).filter(a => a.ajuda && a.ef), ef = { fonte: `Aliados: ${l.map(a => a.nome).join(', ')}`, treina: {}, dados: {}, pericia: {}, rdElemento: {}, danoAliado: [], danoCorpoAliado: [] };
   if (!l.length) return [];
   const maior = (o, k, v) => { o[k] = Math.max(o[k] || 0, v); };
-  for (const { ef: e } of l) for (const [k, v] of Object.entries(e)) {
+  for (const { ef: e, nome } of l) for (const [k, v] of Object.entries(e)) {
     if (k === 'treina') for (const [p, t] of Object.entries(v)) { const x = ef.treina[p] ||= {}; for (const c of ['g', 'dado', 'mais']) maior(x, c, t[c] || 0); }
     else if (['dados', 'pericia', 'rdElemento'].includes(k)) for (const [p, n] of Object.entries(v)) maior(ef[k], p, n);
-    else if (k === 'danoDados') ef.danoAliado.push(...v);
-    else if (k === 'danoCorpo') ef.danoCorpoAliado.push(...v);
-    else maior(ef, k, v);
+    else if (k === 'danoDados') ef.danoAliado.push(...v.map(x => ({ nome: `Aliado: ${nome}`, f: x })));
+    else if (k === 'danoCorpo') ef.danoCorpoAliado.push(...v.map(x => ({ nome: `Aliado: ${nome}`, f: x })));
+    else { if (k === 'dadoCorpo') ef.quemDado = nome; maior(ef, k, v); }
   }
   return [ef];
 }
@@ -588,8 +596,25 @@ export function contaPericias(f, { int: intelecto, porGrau, slotsGrau, efs }) {
     porPoder: [...new Set(efs.filter(e => e.treinaOuMais && (!f.pericias[e.treinaOuMais] || doPoder.has(e.treinaOuMais))).map(e => `${nome(e.treinaOuMais)} (${e.fonte})`))] };
 }
 
+// ---------- Jeitos de atacar com a arma ----------
+export const propsDaArma = a => a.props || Object.keys(PROPRIEDADES_ARMA).filter(k => PROPRIEDADES_ARMA[k].armas.includes(a.nome));
+const dadoMaior = dano => dano.replace(/d(\d+)/, (t, n) => `d${[4, 6, 8, 10, 12].find(x => x > n) || n}`);
+// O ataque comum e os que as propriedades e modificações da arma abrem. A escolha do jogador fica em arma.modo: "jeito:atributo"
+function jeitosDaArma(f, a, props) {
+  const mods = a.mods || [], semAlcance = !a.alcance || a.alcance === '—', empuxo = mods.includes('mal-empuxo'), abre = { rajada: mods.includes('ferrolho'), arremesso: empuxo };
+  const outros = Object.entries(PROPRIEDADES_ARMA).filter(([k, p]) => p.jeito && p.para.includes(a.uso) && (props.includes(k) || abre[k])).map(([id, p]) => ({ id, ...p.jeito }));
+  for (const j of outros) {
+    if (j.id === 'rajada') { if (mods.includes('compensador')) j.dados = 0; if (temOpcional(f, 'municao')) j.mais = 2; }
+    if (j.id === 'arremesso') { if (semAlcance) j.alcance = 'Curto'; if (empuxo) j.mais = 1; else if (semAlcance) j.dados = -1; }
+    j.efeito = [j.dados && '−1d20', j.mais && `+${j.mais} dado${j.mais > 1 ? 's' : ''}`, j.passo && dadoMaior(a.dano)].filter(Boolean).join(', ');
+  }
+  return [{ id: '', nome: outros.find(j => j.antes)?.antes || { corpo: 'Corpo a corpo', arremesso: 'Arremesso' }[a.uso] || 'Tiro' }, ...outros];
+}
+
+const deElemento = e => (e ? ` (${e[0].toUpperCase()}${e.slice(1)})` : '');
+
 // ---------- DERIVAR ----------
-export function derivar(f, { armaUid, periciaAtaque, atributoDano, ritualExtra, semMachucado } = {}) {
+export function derivar(f, { armaUid, modoArma, periciaAtaque, atributoDano, ritualExtra, semMachucado } = {}) {
   const cls = classeDaFicha(f);
   const faixa = faixaEtaria(f);
   const crianca = faixa?.id === 'crianca', pequeno = crianca || temPeso(f, 'recurvado');
@@ -613,6 +638,9 @@ export function derivar(f, { armaUid, periciaAtaque, atributoDano, ritualExtra, 
   const tem = k => efs.some(e => e[k]);
   const avisos = [];
   const pd = usaPD(f), patentes = temOpcional(f, 'patentes'), complexa = temOpcional(f, 'conjuracaoComplexa');
+  const semTranscender = temOpcional(f, 'naoTranscender') && !tem('possuido');
+  if (temOpcional(f, 'naoTranscender') && !semTranscender) avisos.push('"Não transcender" não vale para o Possuído: a trilha troca os poderes de ocultista por Transcender.');
+  const transcenderCustaSan = !pd && (!!f.opcionais?.transcenderSan || !(nexSeparado(f) || ehSobrevivente(f)));
   const racional = tem('racional');
   const atrPE = racional ? at.int : at.pre - soma('semPE');
 
@@ -636,12 +664,11 @@ export function derivar(f, { armaUid, periciaAtaque, atributoDano, ritualExtra, 
     else pdMax = cls.pd[0] + atrPE + (n - 1) * (cls.pd[1] + atrPE);
     pdMax += -f.penalidadeSanPermanente + pePorEfeitos + soma('san') + f.bonus.pd + f.bonus.pe;
   } else {
-    if (ehSobrevivente(f)) { pe = cls.pe[0] + atrPE + (f.estagio - 1) * cls.pe[1]; san = cls.san[0] + (f.estagio - 1) * cls.san[1] - (f.opcionais?.transcenderSan ? f.poderes.filter(p => p.id === 'transcender').length * cls.san[1] : 0); }
+    if (ehSobrevivente(f)) { pe = cls.pe[0] + atrPE + (f.estagio - 1) * cls.pe[1]; san = cls.san[0] + (f.estagio - 1) * cls.san[1] - (transcenderCustaSan ? f.poderes.filter(p => p.id === 'transcender').length * cls.san[1] : 0); }
     else {
       pe = cls.pe[0] + atrPE + (n - 1) * (cls.pe[1] + atrPE);
       const transcender = f.poderes.filter(p => p.id === 'transcender').length;
-      const custaSan = !nexSeparado(f) || !!f.opcionais?.transcenderSan;
-      san = cls.san[0] + (n - 1) * cls.san[1] - (custaSan ? transcender * cls.san[1] : 0);
+      san = cls.san[0] + (n - 1) * cls.san[1] - (transcenderCustaSan ? transcender * cls.san[1] : 0);
     }
     if (tem('sanMetade')) san = Math.floor(san / 2);
     san += soma('sanPorNivel') * neq + soma('san') + f.bonus.san - f.penalidadeSanPermanente;
@@ -664,10 +691,12 @@ export function derivar(f, { armaUid, periciaAtaque, atributoDano, ritualExtra, 
       if (f.nexAlt.atr35) { if (pd) pdMax += at[f.nexAlt.atr35]; else pe += at[f.nexAlt.atr35]; } else avisos.push('NEX 35%: escolha o atributo somado nos PE (aba Habilidades).');
     }
     const el = ALTERACOES_ELEMENTO[f.elementoAfinidade];
-    if (nexAtual >= 50 && !el) avisos.push('NEX 50%: escolha a afinidade elemental (aba Notas).');
+    if (nexAtual >= 50 && !el && !semTranscender) avisos.push('NEX 50%: escolha a afinidade elemental (aba Notas).');
+    if (el && nexAtual >= 60 && !f.afinidadeAtiva && !semTranscender) avisos.push('Alterações do elemento: só valem com a afinidade, que vem ao transcender depois de NEX 50%. Se isso já aconteceu, marque "Afinidade desenvolvida" em Regras.');
     if (el) for (const a of el) {
-      alteracoesNex.push({ ...a, nome: `${f.elementoAfinidade[0].toUpperCase() + f.elementoAfinidade.slice(1)} ${a.nex}%`, atingida: nexAtual >= a.nex });
-      if (nexAtual >= a.nex && a.ef) for (const [k, v] of Object.entries(a.ef)) dadosNex[k] = (dadosNex[k] || 0) + v;
+      const atingida = nexAtual >= a.nex && f.afinidadeAtiva; // são da afinidade, que só vem ao transcender depois de NEX 50% (SaH p. 99)
+      alteracoesNex.push({ ...a, nome: `${f.elementoAfinidade[0].toUpperCase() + f.elementoAfinidade.slice(1)} ${a.nex}%`, atingida });
+      if (atingida && a.ef) for (const [k, v] of Object.entries(a.ef)) dadosNex[k] = (dadosNex[k] || 0) + v;
     }
   }
 
@@ -732,7 +761,7 @@ export function derivar(f, { armaUid, periciaAtaque, atributoDano, ritualExtra, 
   const ativo = { defesa: 0, resistencia: 0, rd: 0, rdMental: 0, desl: 0, todasPericias: 0, dadosTodas: 0, ataque: 0, ataqueDados: 0, dano: 0, margemTodas: 0, dtRitual: 0, limiteAcao: 0, pericia: {}, dadosPericia: {}, arma: false };
   for (const e of f.efeitos) for (const [k, v] of Object.entries(e.ef)) {
     if (k === 'pericia' || k === 'dadosPericia') for (const [p, x] of Object.entries(v)) ativo[k][p] = (ativo[k][p] || 0) + valor(x);
-    else if (k === 'arma') ativo.arma = true; else ativo[k] += valor(v);
+    else if (k === 'arma') ativo.arma = true; else if (k !== 'assassinar') ativo[k] += valor(v);
   }
   for (const e of passivosItens) {
     for (const k of ['rdMental', 'dtRitual', 'ataque', 'ataqueDados', 'dano', 'todasPericias', 'dadosTodas']) if (e[k]) ativo[k] += e[k];
@@ -743,6 +772,7 @@ export function derivar(f, { armaUid, periciaAtaque, atributoDano, ritualExtra, 
   const pvAtualPrevio = f.recursos.pv;
   const sangueFervente = sf && pvAtualPrevio != null && pvAtualPrevio <= pv / 2 ? (f.paranormais.some(p => p.id === 'sangue-fervente' && p.afinidade) ? 2 : 1) : 0;
   if (sangueFervente) { ajusteDados[f.escolhas.sangueFervente] += sangueFervente; if (f.escolhas.sangueFervente === 'agi') ativo.defesa += sangueFervente; else ativo.dano += sangueFervente; }
+  const doAtivo = k => [...f.efeitos.map(e => [e.nome, valor(e.ef[k])]), ...passivosItens.map(e => [e.fonte, e[k]]), ...(k === 'dano' && sangueFervente && f.escolhas.sangueFervente !== 'agi' ? [['Sangue Fervente', sangueFervente]] : [])]; // cada efeito que soma, com nome
   const sentidoTatico = 0, combateDefensivo = f.efeitos.some(e => e.ef?.ataqueDados < 0);
   let defesa = 10 + (crianca ? 2 : 0) + at.agi + defProt + soma('defesa') + f.bonus.defesa + ajusteDados.defesa - (sobrecarregado ? 5 : 0) + ativo.defesa;
   // Defesa por partes (para a ficha mostrar de onde vem cada ponto); a soma das partes é a Defesa
@@ -834,50 +864,78 @@ export function derivar(f, { armaUid, periciaAtaque, atributoDano, ritualExtra, 
   if (ativo.arma) { const afin = f.paranormais.some(p => p.id === 'arma-de-sangue' && p.afinidade); armasCalc.unshift({ uid: 'arma-sangue', nome: 'Arma de Sangue', prof: 'simples', uso: 'corpo', categoria: 0, dano: afin ? '1d10' : '1d6', margem: 20, mult: 2, alcance: '—', tipo: 'S', espacos: 0, bonusAtaque: 0, bonusDano: 0, automatica: true }); }
   else if (f.paranormais.some(p => p.id === 'arma-de-sangue' && p.afinidade)) armasCalc.unshift({ uid: 'arma-sangue', nome: 'Arma de Sangue (permanente)', prof: 'simples', uso: 'corpo', categoria: 0, dano: '1d10', margem: 20, mult: 2, alcance: '—', tipo: 'S', espacos: 0, bonusAtaque: 0, bonusDano: 0, automatica: true });
   // Artista Marcial: ataque desarmado automático (1d6, 1d8 em NEX 35%, 1d10 em NEX 70%)
-  if (temPoder('artista-marcial')) armasCalc.unshift({ uid: 'desarmado', nome: 'Desarmado (Artista Marcial)', prof: 'simples', uso: 'corpo', categoria: 0, dano: neq >= 14 ? '1d10' : neq >= 7 ? '1d8' : '1d6', margem: 20, mult: 2, alcance: '—', tipo: 'I', espacos: 0, bonusAtaque: 0, bonusDano: 0, automatica: true });
-  const ataques = armasCalc.map(a => {
-    const periciaPadrao = a.uso === 'corpo' ? 'luta' : 'pontaria';
-    const pericia = a.uid === armaUid && Object.hasOwn(PER, periciaAtaque) ? periciaAtaque : periciaPadrao;
-    const pe = PER[pericia];
+  if (temPoder('artista-marcial')) armasCalc.unshift({ uid: 'desarmado', nome: 'Desarmado (Artista Marcial)', prof: 'simples', uso: 'corpo', categoria: 0, dano: neq >= 14 ? '1d10' : neq >= 7 ? '1d8' : '1d6', margem: 20, mult: 2, alcance: '—', tipo: 'I', espacos: 0, bonusAtaque: 0, bonusDano: 0, props: ['agil'], automatica: true });
+  const dadosDe = atr => at[atr] + ajusteDados[atr], maiorForAgi = dadosDe('agi') > dadosDe('for') ? 'agi' : 'for';
+  const nomeAtr = id => ATRIBUTOS.find(x => x.id === id)?.nome;
+  const ataques = armasCalc.map(arma => {
+    const daMacro = arma.uid === armaUid, props = propsDaArma(arma), jeitos = jeitosDaArma(f, arma, props);
+    // Arma ágil (LR p. 59): Agilidade no lugar da Força. Lâmina Maldita (LR p. 35): Ocultismo no ataque com a arma do ritual Amaldiçoar Arma
+    const agilEm = j => props.includes('agil') || !!j.agil || (props.includes('desarmado') && temPoder('artista-marcial'));
+    const laminaMaldita = f.trilha === 'lamina' && trilhaNv(2) && ['basica', 'discente', 'verdadeiro'].includes(arma.maldicao?.tipo);
+    const opcoes = jeitos.flatMap(j => [...((j.uso || arma.uso) === 'corpo' && agilEm(j) ? [['agi', ' com Agilidade'], ['for', ' com Força']] : [['', '']]), ...(laminaMaldita ? [['ocultismo', ' com Ocultismo']] : [])]
+      .map(([atr, com]) => ({ valor: `${j.id}:${atr}`, nome: (j.nome + com).replace('Corpo a corpo com', 'Com') + (j.efeito ? ` (${j.efeito})` : '') })));
+    // Vale a escolha da macro, depois a da arma; sem uma que sirva, o ataque comum com o maior atributo
+    const [idJeito, escolha] = ([daMacro && modoArma, arma.modo].find(m => opcoes.some(o => o.valor === m)) || ':').split(':'), jeito = jeitos.find(j => j.id === idJeito), agil = agilEm(jeito);
+    const a = { ...arma, nome: jeito.id ? `${arma.nome} (${jeito.nome.toLowerCase()})` : arma.nome, uso: jeito.uso || arma.uso, maos: jeito.maos || arma.maos, alcance: jeito.alcance || arma.alcance, dano: jeito.passo ? dadoMaior(arma.dano) : arma.dano };
+    const atrCorpo = ['agi', 'for'].includes(escolha) ? escolha : agil ? maiorForAgi : 'for';
+    const periciaPadrao = escolha === 'ocultismo' ? escolha : a.uso === 'corpo' ? 'luta' : 'pontaria';
+    const pericia = daMacro && Object.hasOwn(PER, periciaAtaque) ? periciaAtaque : periciaPadrao;
+    const atrLuta = atrCorpo !== escolha && dadosDe(PER.luta.atrUsado) > dadosDe(atrCorpo) ? PER.luta.atrUsado : atrCorpo; // o atributo trocado na tabela de perícias continua valendo, se for maior
+    const pe = pericia === 'luta' && agil ? periciaComAtributo(f, { PER, atributosEfetivos: at, ajusteDados }, pericia, atrLuta) : PER[pericia];
+    const modoUsado = `${jeito.id}:${escolha || (a.uso === 'corpo' && agil ? atrCorpo : '')}`;
     const profEspecial = (a.uso === 'fogo' && temPoder('balistica-avancada'))
-      || (['corpo', 'disparo'].includes(a.uso) && temPoder('ninja-urbano'));
+      || (['corpo', 'disparo'].includes(arma.uso) && temPoder('ninja-urbano'));
     const temProf = a.prof === 'simples' || (a.prof === 'taticas' ? !!prof.taticas || profEspecial : !!prof.pesadas);
-    let ajuste = pe.ajuste - ativo.dadosTodas - (ativo.dadosPericia[pericia] || 0) + (temProf ? 0 : -1) + ativo.ataqueDados;
-    let danoExtra = a.bonusDano + ativo.dano, bonusAtaque = a.bonusAtaque + ativo.ataque - ativo.todasPericias - (ativo.pericia[pericia] || 0);
-    let dadosExtras = 0;
-    const notas = [];
-    if (efeitosCondicao.has('agarrado') || efeitosCondicao.has('enredado')) ajuste -= 1;
-    if (a.uso === 'corpo' && efeitosCondicao.has('caido')) ajuste -= 2;
-    const atrDanoPadrao = ['corpo', 'arremesso'].includes(a.uso) ? 'for' : tem('agiDisparo') ? 'agi' : '';
-    const atrDano = a.uid === armaUid && atributoDano ? atributoDano : atrDanoPadrao;
-    danoExtra += at[atrDano] || 0;
-    if (a.uso === 'corpo') { danoExtra += soma('danoCorpo'); dadosExtras += soma('dadoCorpo'); }
-    if (a.uso === 'fogo') danoExtra += soma('danoFogo');
-    if (a.uso === 'fogo' && f.trilha === 'incursor' && trilhaNv(2)) { danoExtra += PER.tatica.bonus; notas.push('Close Quarters Battle +Tática'); }
-    if (temPoder('ninja-urbano') && (a.uso === 'corpo' || a.uso === 'disparo')) { danoExtra += 2; notas.push('Ninja Urbano +2'); }
+    // De onde vem cada parte do teste de ataque: d20 a mais ou a menos e bônus
+    let ajuste = 0, bonusAtaque = 0, danoExtra = 0, dadosExtras = 0; const partesAtaque = { dados: [[`${nomeAtr(pe.atrUsado)} ${at[pe.atrUsado]}`, at[pe.atrUsado]]], bonus: [] };
+    const maisD20 = (nome, n) => { if (n) { ajuste += n; partesAtaque.dados.push([nome, n]); } }, maisAtaque = (nome, v) => { if (v) { bonusAtaque += v; partesAtaque.bonus.push([nome, v]); } };
+    maisD20(`${pe.nome}: condições e outros poderes`, pe.ajuste - ativo.dadosTodas - (ativo.dadosPericia[pericia] || 0)); if (!temProf) maisD20('Sem proficiência', -1);
+    for (const [nome, v] of doAtivo('ataqueDados')) maisD20(nome, v);
+    maisD20(jeito.nome, jeito.dados);
+    maisAtaque(`${pe.nome} (${GRAUS[pe.grau].nome.toLowerCase()})`, GRAUS[pe.grau].bonus); maisAtaque(`${pe.nome}: itens e outros poderes`, pe.bonus - GRAUS[pe.grau].bonus - ativo.todasPericias - (ativo.pericia[pericia] || 0));
+    maisAtaque('Bônus no ataque da arma', a.bonusAtaque); for (const [nome, v] of doAtivo('ataque')) maisAtaque(nome, v);
+    const notas = [], dadosDaArma = [], fixos = []; // de onde vem cada parte do dano
+    const maisDano = (nome, v) => { if (v) { danoExtra += v; fixos.push({ nome, f: String(v) }); } }, maisDados = (nome, n) => { if (n) { dadosExtras += n; dadosDaArma.push([nome, n]); } };
+    maisDados(jeito.nome, jeito.mais);
+    if (props.includes('improvisada') && temPoder('especialista-em-armas-improvisadas')) { maisDados('Especialista em Armas Improvisadas', 1); notas.push('Especialista em Armas Improvisadas +1 dado'); }
+    else if (props.includes('improvisada') || props.includes('desajeitada')) { const nome = props.includes('improvisada') ? 'Improvisada' : 'Desajeitada'; maisD20(nome, -1); notas.push(`${nome} −1d20`); }
+    if (efeitosCondicao.has('agarrado') || efeitosCondicao.has('enredado')) maisD20(efeitosCondicao.has('agarrado') ? 'Agarrado' : 'Enredado', -1);
+    if (a.uso === 'corpo' && efeitosCondicao.has('caido')) maisD20('Caído', -2);
+    const atrDanoPadrao = ['corpo', 'arremesso'].includes(a.uso) ? atrCorpo : tem('agiDisparo') ? 'agi' : '';
+    const atrDano = daMacro && atributoDano ? atributoDano : atrDanoPadrao;
+    maisDano(nomeAtr(atrDano) + (atrDano === 'agi' && !['corpo', 'arremesso'].includes(a.uso) && atrDano === atrDanoPadrao ? ' (Tiro Certeiro)' : ''), at[atrDano]);
+    if (props.includes('forca') && !['corpo', 'arremesso'].includes(a.uso) && !(daMacro && atributoDano)) maisDano('Força', at.for);
+    maisDano('Bônus no dano da arma', a.bonusDano); for (const [nome, v] of doAtivo('dano')) maisDano(nome, v);
+    const ehFogo = a.uso === 'fogo' || props.includes('fogo');
+    for (const e of efs) { if (a.uso === 'corpo') { maisDano(e.fonte, Number(e.danoCorpo)); maisDados(e.quemDado ? `Aliado: ${e.quemDado}` : e.fonte, Number(e.dadoCorpo)); } if (ehFogo) maisDano(e.fonte, Number(e.danoFogo)); }
+    if (ehFogo && f.trilha === 'incursor' && trilhaNv(2)) { maisDano('Close Quarters Battle (Tática)', PER.tatica.bonus); notas.push('Close Quarters Battle +Tática'); }
+    if (temPoder('ninja-urbano') && ['corpo', 'disparo'].includes(arma.uso)) { maisDano('Ninja Urbano', 2); notas.push('Ninja Urbano +2'); }
     // Maldição Predadora (Livro de Regras p. 146): a margem de ameaça dobra antes de qualquer aumento (19 vira 17).
     const margemBase = (a.mods || []).some(m => MODIFICACAO[m]?.ef?.margemDobro) ? 21 - (21 - a.margem) * 2 : a.margem;
     let margem = margemBase - (a.uso === 'corpo' ? soma('margemCorpo') : 0) - soma('margemTodas') - ativo.margemTodas;
     const mult = a.mult + soma('multTodas') + modsDe(a).reduce((s, m) => s + (m.ef?.mult || 0), 0);
-    if (a.ferramenta && tem('ferramenta')) { bonusAtaque += 1; danoExtra += 1; margem -= 1; notas.push('Ferramenta de Trabalho'); }
-    if (a.balasLongas && f.trilha === 'atirador' && trilhaNv(2)) { danoExtra += at.int; notas.push('Mira de Elite +Int'); }
+    if (a.ferramenta && tem('ferramenta')) { maisAtaque('Ferramenta de Trabalho', 1); maisDano('Ferramenta de Trabalho', 1); margem -= 1; notas.push('Ferramenta de Trabalho'); }
+    if (a.balasLongas && f.trilha === 'atirador' && trilhaNv(2)) { maisDano('Mira de Elite (Intelecto)', at.int); notas.push('Mira de Elite +Int'); }
     // Redução de categoria (Editar arma › "Por que a categoria diminuiu"): favorita do Aniquilador, Ferramentas Paranormais e motivo do mestre
     const reducoesCategoria = [];
     if (a.favorita && favoritaReducao) reducoesCategoria.push([`Arma favorita (${trilhaNv(20) ? 'Máquina de Matar' : trilhaNv(8) ? 'Técnica Secreta' : 'A Favorita'})`, favoritaReducao]);
     if ((a.reducaoMotivos || []).includes('ferramentas-paranormais') && temPoder('ferramentas-paranormais')) reducoesCategoria.push(['Ferramentas Paranormais', 1]);
     if (a.reducaoOutra) reducoesCategoria.push([a.reducaoOutraNome || 'Outro motivo (mestre)', a.reducaoOutra]);
     const reducao = reducoesCategoria.reduce((s, [, n]) => s + n, 0);
-    if (a.favorita && favoritaReducao) { notas.push(`Favorita (−${favoritaReducao} cat.)`); if (trilhaNv(20)) { margem -= 2; dadosExtras += 1; } }
+    if (a.favorita && favoritaReducao) { notas.push(`Favorita (−${favoritaReducao} cat.)`); if (trilhaNv(20)) { margem -= 2; maisDados('Máquina de Matar', 1); } }
     const extrasDados = [], dadosDeCritico = [];
-    for (const { nome, ef: e = {} } of modsDe(a)) { bonusAtaque += e.ataque || 0; danoExtra += e.dano || 0; margem -= e.margem || 0; dadosExtras += e.dados || 0; if (e.danoDados) (e.criticoDados ? dadosDeCritico : extrasDados).push(e.danoDados); if (e.mult) notas.push(`+${e.mult} mult.`); notas.push(nome); }
-    if (a.maldicao?.tipo) { if (a.maldicao.dados) extrasDados.push(a.maldicao.dados); notas.push(`Amaldiçoada${a.maldicao.elemento ? ' (' + a.maldicao.elemento + ')' : ''}`); }
-    for (const x of [...aliados.danoAliado || [], ...(a.uso === 'corpo' ? aliados.danoCorpoAliado || [] : [])]) { extrasDados.push(x); notas.push(`Aliado +${x}`); }
+    for (const { nome, maldicao, ef: e = {} } of modsDe(a)) { maisAtaque(nome, e.ataque); maisDano(nome, e.dano); margem -= e.margem || 0; maisDados(nome, e.dados); if (e.danoDados) (e.criticoDados ? dadosDeCritico : extrasDados).push({ nome: nome + deElemento(maldicao), f: e.danoDados }); if (e.mult) notas.push(`+${e.mult} mult.`); notas.push(nome); }
+    if (a.maldicao?.tipo) { if (a.maldicao.dados) extrasDados.push({ nome: (a.maldicao.tipo === 'propria' ? 'Maldição da arma' : 'Amaldiçoar Arma') + deElemento(a.maldicao.elemento), f: a.maldicao.dados }); notas.push(`Amaldiçoada${a.maldicao.elemento ? ' (' + a.maldicao.elemento + ')' : ''}`); }
+    for (const x of [...aliados.danoAliado || [], ...(a.uso === 'corpo' ? aliados.danoCorpoAliado || [] : [])]) { extrasDados.push(x); notas.push(`Aliado +${x.f}`); }
     if (combateDefensivo) notas.push('Combate Defensivo −1d20');
-    const [qtd, lados] = (a.dano.match(/(\d*)d(\d+)/) || [0, '1', '4']).slice(1).map(Number);
-    const dadoBase = `${(qtd || 1) + dadosExtras}d${lados}`;
-    const resto = a.dano.replace(/^\s*\d*d\d+/, '');
-    const formula = dadoBase + dadosDeCritico.map(x => '+' + x).join('') + resto + extrasDados.map(x => '+' + x).join('') + (danoExtra ? (danoExtra > 0 ? `+${danoExtra}` : `${danoExtra}`) : '');
-    return { ...a, mult, gruposCritico: 1 + (dadosDeCritico.join('+').match(/\d*d\d+/g) || []).length + (a.extraMultiplica ? (resto.match(/\d*d\d+/g) || []).length : 0), bloqueadaTamanho: pequeno && a.maos === 2, pericia, periciaNome: pe.nome, dados: dadosDoTeste(at[pe.atrUsado], ajuste), bonus: pe.bonus + bonusAtaque, formula, margem: Math.max(2, margem), temProf, notas, categoriaEfetiva: categoriaEquipamento(a, reducao), categoriaSemReducao: categoriaEquipamento(a, 0), reducoesCategoria };
+    // Arma de dano fixo (homebrew "5"): não tem dado próprio, então nada para aumentar nem multiplicar
+    const base = a.dano.match(/^\s*(\d*)d(\d+)/i), qtd = Number(base?.[1]) || 1, sobra = a.dano.slice(base?.[0].length || 0).replace(/\s+/g, '').toLowerCase();
+    const resto = sobra && (base || dadosDeCritico.length) && !/^[+-]/.test(sobra) ? '+' + sobra : sobra;
+    const juntar = l => l.map(x => '+' + x.f).join('');
+    const formula = (base ? `${qtd + dadosExtras}d${base[2]}` : '') + juntar(dadosDeCritico) + resto + juntar(extrasDados) + (danoExtra ? (danoExtra > 0 ? `+${danoExtra}` : `${danoExtra}`) : '');
+    // As mesmas partes da fórmula, na mesma ordem e com nome. daArma: dividem entre si o primeiro grupo de dados
+    const partes = [...(base ? [[arma.nome, qtd], ...dadosDaArma].map(([nome, n]) => ({ nome, f: `${n}d${base[2]}`, daArma: true })) : []), ...dadosDeCritico, ...(resto ? [{ nome: arma.nome, f: resto }] : []), ...extrasDados, ...fixos];
+    return { ...a, mult, gruposCritico: (base ? 1 : 0) + (juntar(dadosDeCritico).match(/\d*d\d+/g) || []).length + (a.extraMultiplica ? (resto.match(/\d*d\d+/gi) || []).length : 0), bloqueadaTamanho: pequeno && a.maos === 2, pericia, periciaNome: pe.nome, atrUsado: pe.atrUsado, gasta: jeito.gasta || 1, opcoes, modoUsado, dados: dadosDoTeste(at[pe.atrUsado], ajuste), bonus: bonusAtaque, formula, partes, partesAtaque, margem: Math.max(2, margem), temProf, notas, categoriaEfetiva: categoriaEquipamento(a, reducao), categoriaSemReducao: categoriaEquipamento(a, 0), reducoesCategoria };
   });
 
   // --- habilidades liberadas ---
@@ -900,17 +958,17 @@ export function derivar(f, { armaUid, periciaAtaque, atributoDano, ritualExtra, 
   if (faixa?.id === 'adulto' && f.classe !== 'mundano') slotsPoder++;
   // Transcender x poderes paranormais (contados separados)
   const transcenderes = f.poderes.filter(p => p.id === 'transcender').length;
-  const limiarNex = [25, 35, 50, 60, 75, 90];
   const transcenderSeparado = nexSeparado(f); // SaH p. 98: com NEX separado, Transcender deixa de ser poder de classe (vale também para o sobrevivente)
   // Vagas de Transcender dadas por habilidade (Ele Me Ensina, do Possuído): não ocupam poder de classe
   const transcenderExtra = soma('transcenderExtra');
   const transcenderTrilha = f.poderes.filter(p => p.id === 'transcender' && p.via === 'trilha').length;
   const transcenderTrilhaLivre = Math.max(0, transcenderExtra - transcenderTrilha);
-  const chamadosNex = limiarNex.filter(x => nexAtual >= x).length;
+  const chamadosNex = FAIXAS_NEX.filter(x => nexAtual >= x).length;
   const limiteTranscender = (transcenderSeparado ? chamadosNex : slotsPoder + (versatilidade ? 1 : 0)) + transcenderExtra;
   // NEX separado: cada faixa de NEX é um "chamado"; quem não transcende antes do próximo perde a chance (Livro de Regras p. 110).
   // Por isso fica no máximo 1 Transcender pendente, mesmo que faixas antigas tenham passado sem uso.
-  const transcenderNexLivre = transcenderSeparado ? Math.min(1, Math.max(0, chamadosNex - (transcenderes - transcenderTrilha))) : 0;
+  const chamadosAbertos = transcenderSeparado && !semTranscender ? Math.max(0, chamadosNex - (transcenderes - transcenderTrilha) - (f.chamadosRecusados || 0)) : 0;
+  const transcenderNexLivre = Math.min(1, chamadosAbertos);
   const pontosPossessao = tem('possuido') ? 3 + 2 * transcenderes : 0; // Possuído: 3 + 2 por Transcender
   const paranormalDaOrigem = ORIGEM[f.origem]?.id === 'cultista' && origemAtiva(f) ? 1 : 0;
   const porItens = temOpcional(f, 'transcenderItens') ? f.paranormais.filter(p => p.fonte === 'item').length : 0, limiteItens = limiteTranscenderItens(nexAtual); // Transcender com Itens (AS #01 p. 57)
@@ -1052,10 +1110,10 @@ export function derivar(f, { armaUid, periciaAtaque, atributoDano, ritualExtra, 
   const grausFaltando = treino.subidas >= treino.direitoGrau ? 0 : Math.max(0, slotsGrau - f.grausAplicados); // quem subiu os graus à mão não deve nada
   if (grausFaltando) pend.push({ id: 'grau', texto: `${grausFaltando} grau(s) de treinamento: ${porGrau} perícias para virar ${neq >= 14 ? 'veterano ou expert' : 'veterano'}`, acao: 'grau-treinamento' });
   const poderesLivres = Math.max(0, slotsPoder + (versatilidade ? 1 : 0) - poderesEscolhidos - (versatilidade && f.escolhas.versatilidade ? 1 : 0));
-  if (poderesLivres) pend.push({ id: 'poder', texto: `${poderesLivres} poder(es) de classe para escolher${transcenderSeparado ? '' : ' (Transcender conta como um)'}`, acao: 'escolher-poder' });
+  if (poderesLivres) pend.push({ id: 'poder', texto: `${poderesLivres} poder(es) de classe para escolher${transcenderSeparado || semTranscender ? '' : ' (Transcender conta como um)'}`, acao: 'escolher-poder' });
   if (transcenderSeparado && transcenderNexLivre) pend.push({ id: 'transcender', texto: 'Transcender disponível: seu NEX chegou a uma faixa de alteração (25/35/50/60/75/90%). É opcional, mas se não transcender antes da próxima faixa, perde esta chance.', acao: 'transcender' });
   if (transcenderTrilhaLivre) pend.push({ id: 'transcender-trilha', texto: 'Ele Me Ensina: Transcender (ou o primeiro poder de outra trilha de ocultista, anotado à mão)', acao: 'transcender' });
-  if (nexAtual >= 50 && !f.elementoAfinidade) pend.push({ id: 'conexao', texto: 'NEX 50%: escolher o elemento de conexão (vira afinidade no próximo Transcender)', acao: 'escolher-conexao' });
+  if (nexAtual >= 50 && !f.elementoAfinidade && !semTranscender) pend.push({ id: 'conexao', texto: 'NEX 50%: escolher o elemento de conexão (vira afinidade no próximo Transcender)', acao: 'escolher-conexao' });
   if (paranormaisUsados < limiteParanormais) pend.push({ id: 'paranormal', texto: `${limiteParanormais - paranormaisUsados} poder(es) paranormal(is) para escolher`, acao: 'janela-paranormal' });
   if (limiteRituais && f.rituais.length < limiteRituais) pend.push({ id: 'rituais', texto: `${limiteRituais - f.rituais.length} ritual(is) para aprender (até o ${circuloMax}º círculo)${rituaisGanhos.filter(g => vagasEspecificas.includes(g.ritual) && !f.rituais.some(r => r.idCatalogo === g.ritual)).map(g => ` · ${RITUAIS.find(r => r.id === g.ritual).nome}, ${g.fonte}`).join('')}${vagasAbertas.map(v => ` · um ritual de ${v.elemento[0].toUpperCase() + v.elemento.slice(1)} de ${v.circulo}º círculo, da ${v.circulo === 1 ? 'origem' : 'trilha'}`).join('')}`, aba: 'rituais' });
   avisos.push(...avisosNatureza(f, { nivelEq: neq, PER }));
@@ -1073,7 +1131,7 @@ export function derivar(f, { armaUid, periciaAtaque, atributoDano, ritualExtra, 
     pendencias: pend, afinidade: f.afinidadeAtiva ? f.elementoAfinidade : '', transcenderLivres, limiteRituais, bonusRituais, porGrau, contaPericias: treino, nomesAtivos: f.efeitos.map(e => e.nome),
     nivel: n, nivelEq: neq, textoNivel: textoNivel(f), nexAtual, alteracoesNex, nexSeparado: nexSeparado(f), progressaoNex: usaProgressaoNex(f), complexa, pd, pv, pe, san, pdMax, peRetido, atual, machucado, limitePE, limiteRitual: limiteRitual + ativo.limiteAcao,
     defesa, rd, desl, cargaMax, cargaUsada, sobrecarregado, itemMochila: itemMochila?.uid || '', temMochilaUtil, penalCarga, prof, pericias, PER, ataques, habilidades, trilha, trilhaHabs,
-    poderesEscolhidos, expansao, forcaSaber, slotsPoder, slotsAtributo, slotsGrau, versatilidade, trilhaEm, transcenderes, limiteTranscender, transcenderSeparado, transcenderNexLivre, transcenderTrilhaLivre, pontosPossessao, possuido: tem('possuido'), limiteParanormais, paranormaisUsados, paranormalDaOrigem, porElemento, ativo, sangueFervente,
+    poderesEscolhidos, expansao, forcaSaber, slotsPoder, slotsAtributo, slotsGrau, versatilidade, trilhaEm, transcenderes, limiteTranscender, transcenderSeparado, semTranscender, transcenderCustaSan, chamadosAbertos, transcenderNexLivre, transcenderTrilhaLivre, pontosPossessao, possuido: tem('possuido'), limiteParanormais, paranormaisUsados, paranormalDaOrigem, porElemento, ativo, sangueFervente,
     limiteAcao: limitePE + soma('limiteAcao') + ativo.limiteAcao, circuloMax, vagasRituais, vagasEspecificas, vagasAbertas, rituaisGanhos, elementoDaTrilha: monstruoso ? elTrilha : null, elementoDaOrigem: ['exorcizado', 'ferido-por-ritual'].some(daOrigem) ? elOrigem : null, dtRitual, rituais, patente, usoCategoria,
     iniciativa, bloqueio, esquiva, esquivaTotal, defesaPartes, rdMental, rdElemento, sentidoTatico, combateDefensivo, avisos: [...new Set(avisos)], efs, ajusteDados,
     progressao: progressaoTexto(f, n),
@@ -1200,6 +1258,17 @@ export function opcoesRerrolar(f, d, rolagem) {
   }
   return ops;
 }
+// Infiltrador (LR p. 30) e quem ganhou a habilidade por Versatilidade, por Multifacetado ou da aliada Jae-Yoon (AS02 p. 53). O PE só é gasto quando o ataque acerta.
+export function ataqueFurtivo(f, d) {
+  const emprestado = f.efeitos.some(e => e.nome === 'Multifacetado: Infiltrador'), daTrilha = f.trilha === 'infiltrador' && trilhaLiberada(f, 2);
+  const tem = daTrilha || emprestado || (d.versatilidade && f.escolhas.versatilidade === 'infiltrador'), jae = aliadosDaFicha(f).some(a => a.ajuda && a.id === 'hexatombe-jae-yoon');
+  if (!tem && !jae) return null;
+  const d8 = f.poderes.some(x => x.id === 'assassinato-furtivo'), dobro = f.efeitos.some(e => e.ef?.assassinar); // Assassinato Furtivo (AS02 p. 53): +1d6, ou d8 no lugar do d6
+  const dados = ((trilhaLiberada(f, 20) ? 4 : trilhaLiberada(f, 13) ? 3 : trilhaLiberada(f, 8) ? 2 : 1) + (d8 ? 1 : 0) + (tem && jae ? 1 : 0)) * (dobro ? 2 : 1);
+  return { dados, d8, dobro, assassinar: emprestado || (daTrilha && trilhaLiberada(f, 13)), dt: 10 + d.limitePE + d.atributosEfetivos.agi,
+    usado: f.gastosPE.some(g => g.nome === 'Ataque Furtivo' && g.turno === f.numTurno && g.cena === f.numCena) };
+}
+export const textoAssassinar = g => `Até o fim do seu próximo turno, o primeiro Ataque Furtivo que causar dano a ele dobra os dados furtivos (+${g.dados * (g.dobro ? 1 : 2)}d6), e o alvo faz Fortitude DT ${g.dt}: se falhar, fica inconsciente ou morrendo, à sua escolha.`;
 export function opcoesGasto(f, d, alvo) {
   const ops = [];
   const n = d.nivel, patentes = temOpcional(f, 'patentes');
@@ -1246,20 +1315,17 @@ export function opcoesGasto(f, d, alvo) {
     if (f.classe === 'combatente' && herdaBase(f)) {
       const max = patentes ? Math.max(1, d.patente.n - 1) : n >= 17 ? 4 : n >= 11 ? 3 : n >= 5 ? 2 : 1;
       const dobra = f.trilha === 'guerreiro' && trilhaLiberada(f, 20) && a.uso === 'corpo';
-      ops.push({ id: 'ataque-especial', nome: 'Ataque Especial', maxPassos: max, custoPorPassos: k => (patentes ? k : k + 1), valorPasso: dobra ? 10 : 5, nota: dobra ? 'Potência Máxima: bônus dobrados' : 'cada +5 vai no ataque ou no dano' });
+      ops.push({ id: 'ataque-especial', nome: 'Ataque Especial', maxPassos: max, custoPorPassos: k => (patentes ? k : k + 1), valorPasso: dobra ? 10 : 5, nota: dobra ? 'Potência Máxima: já com os bônus dobrados.' : '' });
     }
     const temPoderA = id => f.poderes.some(x => x.id === id);
     // Especialista em Matar (AS02): +4 no ataque ou dano por passo; 2 PE (+4), NEX 25% 3 PE (+8), 55% 4 PE (+12), 85% 5 PE (+16)
     if (temPoderA('especialista-em-matar') && !ops.some(o => o.id === 'ataque-especial'))
-      ops.push({ id: 'ataque-especial', nome: 'Especialista em Matar', maxPassos: n >= 17 ? 4 : n >= 11 ? 3 : n >= 5 ? 2 : 1, custoPorPassos: k => k + 1, valorPasso: 4, nota: 'cada +4 vai no ataque ou no dano' });
+      ops.push({ id: 'ataque-especial', nome: 'Especialista em Matar', maxPassos: n >= 17 ? 4 : n >= 11 ? 3 : n >= 5 ? 2 : 1, custoPorPassos: k => k + 1, valorPasso: 4 });
     if (temPoderA('tiro-intuitivo') && a.uso !== 'corpo') ops.push({ id: 'tiro-intuitivo', nome: 'Tiro Intuitivo', custo: 0, margem: 2, nota: 'ataque à distância sem mirar' },
       { id: 'tiro-intuitivo-pe', nome: 'Tiro Intuitivo: crítico', custo: 2, mult: 1, nota: 'junto com o Tiro Intuitivo; se acertar, ignora até 10 de RD' });
     if (f.trilha === 'durao' && trilhaLiberada(f, 4)) ops.push({ id: 'pancada', nome: 'Pancada Forte', custo: 1, dados: 1 });
-    if (f.trilha === 'infiltrador' && trilhaLiberada(f, 2)) {
-      const nd = (trilhaLiberada(f, 20) ? 4 : trilhaLiberada(f, 13) ? 3 : trilhaLiberada(f, 8) ? 2 : 1) + (f.poderes.some(x => x.id === 'assassinato-furtivo') ? 1 : 0); // Assassinato Furtivo: +1d6
-      ops.push({ id: 'furtivo', nome: 'Ataque Furtivo', custo: 1, danoDados: `${nd}d6`, nota: 'alvo desprevenido ou flanqueado; uma vez por rodada' });
-      if (f.poderes.some(x => x.id === 'assassinato-furtivo')) ops.push({ id: 'assassinato-d8', nome: 'Assassinato Furtivo: dados d8', custo: 2, furtivoD8: true, nota: 'junto com o Ataque Furtivo, ao acertar' });
-    }
+    const furtivo = ataqueFurtivo(f, d);
+    if (furtivo?.assassinar && !furtivo.dobro) ops.push({ id: 'assassinar', nome: 'Assassinar', custo: 3, assassinar: true, nota: `Antes de atacar, gaste a ação de movimento para analisar um alvo em alcance curto. ${textoAssassinar(furtivo)}` });
   }
   const temPar = id => f.paranormais.some(x => x.id === id);
   if (temPar('valer-se-do-caos')) ops.push({ id: 'caos', nome: 'Valer-se do Caos', custo: 0, dados: 1, caos: f.paranormais.some(x => x.id === 'valer-se-do-caos' && x.afinidade) ? 2 : 5, nota: 'se falhar ou o dado extra sair baixo, perde 1d4 de Sanidade' });

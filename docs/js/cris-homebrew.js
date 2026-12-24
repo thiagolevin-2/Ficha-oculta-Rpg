@@ -1,12 +1,13 @@
 // cris-homebrew.js — traz homebrews do C.R.I.S. (encerra em 23/12/2026) pelo link ou pela cópia .json, e de uma ficha daqui.
-import { ARMAS, ELEMENTOS, ITEM_INFO, ITENS_CATALOGO, PROTECOES, TIPOS_DANO } from './catalogo.js?v=0.78';
-import { AMALDICOADOS } from './amaldicoados.js?v=0.78';
-import { achar, buscarDocumento, categoria, chave, imagemCopiada, linhas, lista, modsEmTexto, num, semHtml, urlFoto } from './cris.js?v=0.78';
-import { CLASSES } from './catalogo.js?v=0.78';
-import { faltaDizer } from './natureza.js?v=0.78';
-import { abrirForm, fichaDestino, formulaCerta, irPara, linhasDados, modificacoesDosItens, normalizarHomebrew, perguntarEspecie, receber } from './homebrew.js?v=0.78';
-import { abrirModal } from './rolagem.js?v=0.78';
-import { baixarArquivo, comSinal, esc, escolherArquivo, reduzirImagem } from './util.js?v=0.78';
+import { ARMAS, ELEMENTOS, ITEM_INFO, ITENS_CATALOGO, PROTECOES, TIPOS_DANO } from './catalogo.js?v=0.81';
+import { AMALDICOADOS } from './amaldicoados.js?v=0.81';
+import { achar, buscarDocumento, categoria, chave, imagemCopiada, linhas, lista, modsEmTexto, num, semHtml, urlFoto } from './cris.js?v=0.81';
+import { CLASSES } from './catalogo.js?v=0.81';
+import { faltaDizer } from './natureza.js?v=0.81';
+import { propsDaArma } from './regras.js?v=0.81';
+import { JEITOS_ARMA, abrirForm, fichaDestino, formulaCerta, irPara, linhasDados, modificacoesDosItens, normalizarHomebrew, perguntarEspecie, receber } from './homebrew.js?v=0.81';
+import { abrirModal } from './rolagem.js?v=0.81';
+import { baixarArquivo, comSinal, esc, escolherArquivo, reduzirImagem } from './util.js?v=0.81';
 
 const GRUPOS = { habilidade: 'homebrewPowers', ritual: 'homebrewRituals', item: 'homebrewItems', ameacas: 'homebrewCreatures' };
 export const TIPO_COPIA_HB = 'cris-homebrews';
@@ -127,7 +128,7 @@ export function homebrewsDaFicha(f) {
   const r = [], por = (tipo, x, texto, dados, mecanica = x.mecanica, lista = LUGAR[tipo] || 'itens', mais = {}) => r.push({ x, lista, uid: x.uid, homebrew: normalizarHomebrew({ id: x.hb, nome: x.nome, tipo, imagem: x.imagem, texto, dados, mecanica, ...mais }), conferir: [] });
   const oficial = n => ['Utensílio', 'Vestimenta'].includes(n) || Object.hasOwn(ITEM_INFO, n) || Object.hasOwn(AMALDICOADOS, n) || achar(ITENS_CATALOGO, n);
   for (const x of f.rituais) if (x.proprio) por('Ritual', x, x.efeito, { ...x, alvo: x.alvo.split(' · ')[0], area: x.alvo.split(' · ').slice(1).join(' · '), formulaDiscente: x.formulasAvancadas.discente, formulaVerdadeiro: x.formulasAvancadas.verdadeiro, custoDiscente: x.custosAvancados.discente, custoVerdadeiro: x.custosAvancados.verdadeiro, efeitoDiscente: x.discente, efeitoVerdadeiro: x.verdadeiro });
-  for (const x of f.armas) if (!achar(ARMAS, x.nome)) { const [, dano, danoSec = ''] = /^([^+]*)(?:\+(.*d.*))?$/i.exec(x.dano) || [0, x.dano]; por('Arma', x, semGeradas(x.nota), { ...x, extraMultiplica: x.extraMultiplica ? 'sim' : 'nao', dano, danoSec, tipoSec: tipoSec(x.nota) }); }
+  for (const x of f.armas) if (!achar(ARMAS, x.nome)) { const [, dano, danoSec = ''] = /^([^+]*)(?:\+(.*d.*))?$/i.exec(x.dano) || [0, x.dano]; por('Arma', x, semGeradas(x.nota), { ...x, ...Object.fromEntries(JEITOS_ARMA.map(([k]) => [k, propsDaArma(x).includes(k) ? 'sim' : 'nao'])), extraMultiplica: x.extraMultiplica ? 'sim' : 'nao', dano, danoSec, tipoSec: tipoSec(x.nota) }); }
   for (const x of f.protecoes) if (!achar(PROTECOES, x.nome)) por('Proteção', x, x.nota, x);
   for (const x of f.itens) if (!oficial(x.nome)) por(x.elementoMaldicao ? 'Item amaldiçoado' : /^Munição\b/.test(x.nota) ? 'Munição' : 'Item', x, semGeradas(x.nota), { ...x, elemento: x.elementoMaldicao, para: /^Munição para: (.*)\.$/m.exec(x.nota)?.[1] || '' }, x.efeitos.length ? { ...x.mecanica, efeitos: [...(x.mecanica?.efeitos || []), ...x.efeitos.map(e => ({ faz: 'bonus', quando: 'sempre', alvo: `${e.tipo}:${e.tipo === 'pericia' || e.tipo === 'atributo' ? e.alvo : ''}`, valor: e.valor }))] } : x.mecanica);
   for (const x of f.poderes) if (x.id === 'proprio') por('Poder', { ...x, imagem: f.imagensHabilidade[`poder-${x.uid}`] }, x.resumo, { ...x });
