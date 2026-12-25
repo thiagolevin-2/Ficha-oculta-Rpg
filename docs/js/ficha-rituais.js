@@ -1,15 +1,15 @@
 // Aba RITUAIS: grimório, prévia, cartões e a janela de conjurar (conjuração complexa, reter, ritual desconhecido) em etapas.
 
-import { temTrilha, vagaAberta, perfilRitual, podeResolverRitual, problemaAoAprender, derivar, nexSeparado, normalizar, temOpcional, opcoesGasto, somarDados } from './regras.js?v=0.84.1';
-import { sofrerDano, recuperar, manterSustentado, marcarCondicao, adicionarMarcador, pararSustentado, ritualNaFicha, textoRitualDaArma, tirarRitual, analisar } from './combate.js?v=0.84.1';
-import { ATRIBUTOS, ELEMENTOS, CIRCULOS, CONDICOES, RITUAIS, RITUAIS_DE_ARMA, RITUAIS_EM_SI } from './catalogo.js?v=0.84.1';
-import { esc, sigilo, semAcento, inteiro, uid, botaoAbrir, recolhida } from './util.js?v=0.84.1';
-import { botoesMecanica } from './ficha-mecanica.js?v=0.84.1';
-import { estado } from './ficha-base.js?v=0.84.1';
-import { rolarTesteUI, rolarDanoUI, rolarSolto, oferecerEfeitoRitual, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.84.1';
-import { ELEM, ELEMENTOS_OPCOES, miniatura, campoImagem, abrirPaginaSah, alvoDeFicha, blocoOcr, fonteTag, comBonusRitual, formulaDaForma, gastar, janelaEscolha, nomesElementos, opcoesAlvos, textoCompleto, textoOcr } from './ficha-base.js?v=0.84.1';
-import { estaEquipado, temConjuracao } from './ficha-inventario.js?v=0.84.1';
-import { acoesFicha } from './fichaUI.js?v=0.84.1';
+import { temTrilha, vagaAberta, perfilRitual, podeResolverRitual, problemaAoAprender, derivar, nexSeparado, normalizar, temOpcional, opcoesGasto, somarDados } from './regras.js?v=0.84.2';
+import { sofrerDano, recuperar, manterSustentado, marcarCondicao, adicionarMarcador, pararSustentado, ritualNaFicha, textoRitualDaArma, tirarRitual, analisar } from './combate.js?v=0.84.2';
+import { ATRIBUTOS, ELEMENTOS, CIRCULOS, CONDICOES, RITUAIS, RITUAIS_DE_ARMA, RITUAIS_EM_SI } from './catalogo.js?v=0.84.2';
+import { esc, sigilo, semAcento, inteiro, uid, botaoAbrir, recolhida } from './util.js?v=0.84.2';
+import { botoesMecanica } from './ficha-mecanica.js?v=0.84.2';
+import { estado } from './ficha-base.js?v=0.84.2';
+import { rolarTesteUI, rolarDanoUI, rolarSolto, oferecerEfeitoRitual, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.84.2';
+import { ELEM, ELEMENTOS_OPCOES, miniatura, campoImagem, abrirPaginaSah, alvoDeFicha, blocoOcr, fonteTag, comBonusRitual, formulaDaForma, gastar, janelaEscolha, nomesElementos, opcoesAlvos, textoCompleto, textoOcr } from './ficha-base.js?v=0.84.2';
+import { estaEquipado, temConjuracao } from './ficha-inventario.js?v=0.84.2';
+import { acoesFicha } from './fichaUI.js?v=0.84.2';
 
 // ═══════════ rituais-regras ═══════════
 // Regras de RITUAIS que não dependem da tela: requisitos das formas, versões e modos (dano e resistência),

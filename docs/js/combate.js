@@ -1,4 +1,4 @@
-import { ELEMENTOS, RITUAIS_DE_ARMA, RITUAIS_EM_SI } from './catalogo.js?v=0.84.1';
+import { ELEMENTOS, RITUAIS_DE_ARMA, RITUAIS_EM_SI } from './catalogo.js?v=0.84.2';
 // ═══════════ dados ═══════════
 // dados.js — rola dados. Base: dados.js do Tabuleiro do Arcana (sorteio justo com crypto)
 // + o TESTE do Ordem Paranormal: rola N d20 e fica com o MELHOR (ou o PIOR, se o atributo for 0).
@@ -276,6 +276,7 @@ export function ritualNaFicha(ficha, { id, nome, forma, elemento, armaUid, mec =
   if (!a) return `some na arma do aliado: ${dados ? `+${dados} de dano` : textoRitualDaArma({ id, forma })}`;
   const r = { id, forma, elemento, dados, ...(mec ? { mec } : {}) };
   a.rituais = [...(a.rituais || []).filter(x => x.id !== id), r];
+  if (id === 'amaldicoar-arma' && ['basica', 'discente', 'verdadeiro'].includes(a.maldicao?.tipo)) Object.assign(a.maldicao, { tipo: '', elemento: '', dados: '' }); // a marca feita à mão era o mesmo ritual: não volta depois da cena
   return `${a.nome} ganhou ${textoRitualDaArma(r)}`;
 }
 export function textoRitualDaArma(r) {
@@ -372,7 +373,7 @@ export function desfazerVirada(ficha, reg) {
     if (v === undefined) delete ficha[k]; else ficha[k] = structuredClone(v);
   }
 }
-import { zerarUsos } from './mecanica.js?v=0.84.1';
-import { DO_MEDO } from './regras.js?v=0.84.1';
+import { zerarUsos } from './mecanica.js?v=0.84.2';
+import { DO_MEDO } from './regras.js?v=0.84.2';
 
 

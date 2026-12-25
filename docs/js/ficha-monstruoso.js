@@ -1,14 +1,14 @@
 // ficha-monstruoso.js — a janela "Modificações do Monstruoso": etapa do dia, escolhas, efeitos e poderes. As contas estão em monstruoso.js.
-import { ATRIBUTOS, NEX, PERICIAS } from './catalogo.js?v=0.84.1';
-import { recuperar, sofrerDano } from './combate.js?v=0.84.1';
-import { ELEM, ELEMENTOS_OPCOES, consumirProximas, gastar, janelaEscolha, janelaMultipla, textoCompleto } from './ficha-base.js?v=0.84.1';
-import { ehComponente, nomeComponente } from './ficha-inventario.js?v=0.84.1';
-import { acoesFicha } from './fichaUI.js?v=0.84.1';
-import { zerarUsos } from './mecanica.js?v=0.84.1';
-import { SACRIFICIO, linhasDoMonstro, naPele, normalizarMonstro, poderesDoMonstro, recuperaNaEtapa } from './monstruoso.js?v=0.84.1';
-import { derivar } from './regras.js?v=0.84.1';
-import { abrirModal, fecharModal, rolarDanoUI, rolarSolto } from './rolagem.js?v=0.84.1';
-import { esc, inteiro, uid } from './util.js?v=0.84.1';
+import { ATRIBUTOS, NEX, PERICIAS } from './catalogo.js?v=0.84.2';
+import { recuperar, sofrerDano } from './combate.js?v=0.84.2';
+import { ELEM, ELEMENTOS_OPCOES, consumirProximas, gastar, janelaEscolha, janelaMultipla, textoCompleto } from './ficha-base.js?v=0.84.2';
+import { ehComponente, nomeComponente } from './ficha-inventario.js?v=0.84.2';
+import { acoesFicha } from './fichaUI.js?v=0.84.2';
+import { zerarUsos } from './mecanica.js?v=0.84.2';
+import { SACRIFICIO, linhasDoMonstro, naPele, normalizarMonstro, poderesDoMonstro, recuperaNaEtapa } from './monstruoso.js?v=0.84.2';
+import { derivar } from './regras.js?v=0.84.2';
+import { abrirModal, fecharModal, rolarDanoUI, rolarSolto } from './rolagem.js?v=0.84.2';
+import { esc, inteiro, uid } from './util.js?v=0.84.2';
 
 const HABS = { comb: { 2: 'Ser Amaldiçoado', 8: 'Ser Macabro', 13: 'Ser Assustador', 20: 'Ser Aterrorizante' }, esp: { 2: 'Ser Experimentado', 8: 'Ser Testado', 13: 'Ser Expurgado', 20: 'Ser Apavorante' }, ocu: { 2: 'Ser Escarificado', 8: 'Ser Perfurado', 13: 'Ser Rasgado', 20: 'Ser Mutilado' } };
 const nomeAtr = id => ATRIBUTOS.find(a => a.id === id).nome, ORIGEM_FOME = 'Fome e sede do Monstruoso', maiuscula = t => t[0].toUpperCase() + t.slice(1);

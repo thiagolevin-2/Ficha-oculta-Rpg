@@ -20,6 +20,10 @@ export function avisar(texto, erro = false) {
   a.className = 'aviso' + (erro ? ' erro' : '');
   a.textContent = texto;
   caixa.append(a);
+  // Com uma janela aberta, o motivo aparece também ao lado dos botões dela: no canto da tela passava despercebido
+  document.querySelector('.modal .aviso-na-janela')?.remove();
+  const rodape = erro && document.querySelector('.modal footer');
+  if (rodape) { const p = document.createElement('p'); p.className = 'aviso-regra aviso-na-janela'; p.setAttribute('aria-hidden', 'true'); p.textContent = texto; rodape.prepend(p); }
   setTimeout(() => a.remove(), erro ? 6000 : 3200);
 }
 
@@ -108,4 +112,4 @@ export const sistemaReduzMovimento = () => typeof matchMedia === 'function' && m
 
 // dados/textos.json: rituais, habilidades, origens, suplementos e as páginas do SaH. Baixa uma vez só; se falhar, a próxima chamada tenta de novo.
 let textos;
-export const lerTextos = () => (textos ||= fetch('dados/textos.json?v=0.84.1', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(e => { console.warn('Textos não disponíveis', e); textos = undefined; return {}; }));
+export const lerTextos = () => (textos ||= fetch('dados/textos.json?v=0.84.2', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(e => { console.warn('Textos não disponíveis', e); textos = undefined; return {}; }));

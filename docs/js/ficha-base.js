@@ -1,13 +1,13 @@
 // Peças comuns da ficha: textos dos livros, cartões de habilidade, janelas de escolha, gasto de PE e as ferramentas das ações.
 
-import { registrarMaldições, cobrarMaldição } from './amaldicoados.js?v=0.84.1';
-import { ataqueFurtivo, perfilRitual, temPeso, derivar, temOpcional, textoDaRegra, usaPD } from './regras.js?v=0.84.1';
-import { sofrerDano, recuperar } from './combate.js?v=0.84.1';
-import { CONDICOES, PERICIA, ELEMENTOS, USAVEIS } from './catalogo.js?v=0.84.1';
-import { GASTOS } from './trilhas.js?v=0.84.1';
-import { esc, romano, semAcento, lerTextos, uid } from './util.js?v=0.84.1';
-import { rolarTesteUI, rolarSolto, qualDado, abrirModal } from './rolagem.js?v=0.84.1';
-import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.84.1';
+import { registrarMaldições, cobrarMaldição } from './amaldicoados.js?v=0.84.2';
+import { ataqueFurtivo, perfilRitual, temPeso, derivar, temOpcional, textoDaRegra, usaPD } from './regras.js?v=0.84.2';
+import { sofrerDano, recuperar } from './combate.js?v=0.84.2';
+import { CONDICOES, PERICIA, ELEMENTOS, USAVEIS } from './catalogo.js?v=0.84.2';
+import { GASTOS } from './trilhas.js?v=0.84.2';
+import { esc, romano, semAcento, lerTextos, uid } from './util.js?v=0.84.2';
+import { rolarTesteUI, rolarSolto, qualDado, abrirModal } from './rolagem.js?v=0.84.2';
+import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.84.2';
 
 // ═══════════ ficha-estado ═══════════
 // Estado da tela da ficha que precisa ser lido e alterado por mais de um arquivo (abas, janelas e ações).

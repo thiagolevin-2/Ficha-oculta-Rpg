@@ -1,15 +1,15 @@
 // homebrew.js — o Livro de homebrews (um só para o site: menu, mestre e agentes): formulários por tipo, uso na ficha, exportar e importar.
 // h.dados = null: texto livre (é o caso de tudo que foi escrito antes da 0.54). Com dados, entra pronto na ficha.
-import { ATRIBUTOS, CLASSES, ELEMENTOS, PERICIAS, TIPOS_DANO, MODIFICACOES, ITEM_INFO, RITUAIS } from './catalogo.js?v=0.84.1';
-import { editorMecanica, lerEditor, problemaMecanica } from './ficha-mecanica.js?v=0.84.1';
-import { formulaCerta, normalizarMecanica, temPassivo, textoMecanica } from './mecanica.js?v=0.84.1';
-import { AMALDICOADOS, ELEMENTOS_MALDICAO, registrarMaldições } from './amaldicoados.js?v=0.84.1';
-import { ARMAS_PROF, BASES, CLASSE, CONTA, DE_TRILHA, ESPECIES, FONTE, NIVEL, PROTECOES_PROF, cabe, classeDaFicha, faltaDizer } from './natureza.js?v=0.84.1';
-import { MALDICAO, NUMEROS, ONDE, limparModificacao, serveEm } from './modificacao.js?v=0.84.1';
-import { categoriaEquipamento, normalizar, imagem, faixaEtaria } from './regras.js?v=0.84.1';
-import { acoesAtualizar, oferecerAtualizacao, usaNaFicha } from './atualizar-fichas.js?v=0.84.1';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.84.1';
-import { comSinal, esc, uid, inteiro, numero, semAcento, baixarArquivo, escolherArquivo, reduzirImagem } from './util.js?v=0.84.1';
+import { ATRIBUTOS, CLASSES, ELEMENTOS, PERICIAS, TIPOS_DANO, MODIFICACOES, ITEM_INFO, RITUAIS } from './catalogo.js?v=0.84.2';
+import { editorMecanica, lerEditor, problemaMecanica } from './ficha-mecanica.js?v=0.84.2';
+import { formulaCerta, normalizarMecanica, temPassivo, textoMecanica } from './mecanica.js?v=0.84.2';
+import { AMALDICOADOS, ELEMENTOS_MALDICAO, registrarMaldições } from './amaldicoados.js?v=0.84.2';
+import { ARMAS_PROF, BASES, CLASSE, CONTA, DE_TRILHA, ESPECIES, FONTE, NIVEL, PROTECOES_PROF, cabe, classeDaFicha, faltaDizer } from './natureza.js?v=0.84.2';
+import { MALDICAO, NUMEROS, ONDE, limparModificacao, serveEm } from './modificacao.js?v=0.84.2';
+import { categoriaEquipamento, normalizar, imagem, faixaEtaria } from './regras.js?v=0.84.2';
+import { acoesAtualizar, oferecerAtualizacao, usaNaFicha } from './atualizar-fichas.js?v=0.84.2';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.84.2';
+import { comSinal, esc, uid, inteiro, numero, semAcento, baixarArquivo, escolherArquivo, reduzirImagem } from './util.js?v=0.84.2';
 
 const txt = (v, m = 200) => (typeof v === 'string' ? v : '').slice(0, m);
 const NOME_EL = Object.fromEntries(ELEMENTOS.map(e => [e.id, e.nome]));

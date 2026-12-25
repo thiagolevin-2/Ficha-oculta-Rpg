@@ -1,15 +1,15 @@
 // Aba NOTAS: anotações e ações de interlúdio (fabricação).
 
-import { zerarUsos } from './mecanica.js?v=0.84.1';
-import { temTrilha, parametrosFabricacao, faixaEtaria, temPeso, PESOS_IDADE, derivar, nexSeparado, normalizar, ehSobrevivente, temOpcional, usaSaH } from './regras.js?v=0.84.1';
-import { OPCIONAIS_LIVRES, MODOS, OPCIONAIS, ELEMENTOS } from './catalogo.js?v=0.84.1';
-import { esc, inteiro, uid } from './util.js?v=0.84.1';
+import { zerarUsos } from './mecanica.js?v=0.84.2';
+import { temTrilha, parametrosFabricacao, faixaEtaria, temPeso, PESOS_IDADE, derivar, nexSeparado, normalizar, ehSobrevivente, temOpcional, usaSaH } from './regras.js?v=0.84.2';
+import { OPCIONAIS_LIVRES, MODOS, OPCIONAIS, ELEMENTOS } from './catalogo.js?v=0.84.2';
+import { esc, inteiro, uid } from './util.js?v=0.84.2';
 
 
-import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.84.1';
-import { cat } from './ficha-base.js?v=0.84.1';
-import { acoesFicha } from './fichaUI.js?v=0.84.1';
-import { ACOES_DA_TRILHA, novoInterludio } from './trilhas.js?v=0.84.1';
+import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.84.2';
+import { cat } from './ficha-base.js?v=0.84.2';
+import { acoesFicha } from './fichaUI.js?v=0.84.2';
+import { ACOES_DA_TRILHA, novoInterludio } from './trilhas.js?v=0.84.2';
 
 // ---------- Regras da ficha (aba Notas e botão "Regras" do cabeçalho) ----------
 function trocaDeModo(f) {

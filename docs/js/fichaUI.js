@@ -1,29 +1,29 @@
 // Tela da FICHA: monta a página do agente e junta as ações e caixinhas de todas as abas.
 // Cada aba fica no seu arquivo (ficha-agente.js, ficha-combate.js, ficha-rituais.js…); as peças comuns, em ficha-base.js.
 
-import { faixaEtaria, PESOS_IDADE, derivar, normalizar, ehSobrevivente, temOpcional, fotoDoEstado } from './regras.js?v=0.84.1';
-import { MODOS, NEX, nivelDoNex, ORIGEM, RITUAIS } from './catalogo.js?v=0.84.1';
-import { esc, botaoAbrir, recolhida } from './util.js?v=0.84.1';
-import { estado } from './ficha-base.js?v=0.84.1';
-import { abaAgente, acoesAgente, painelPendencias } from './ficha-agente.js?v=0.84.1';
-import { abaCombate, acoesCombate } from './ficha-combate.js?v=0.84.1';
-import { abaMacros, abaRolagens, acoesMacros } from './ficha-macros.js?v=0.84.1';
-import { abaHabilidades, abaPoderes, acoesPoderes } from './ficha-poderes.js?v=0.84.1';
-import { abaRituais, acoesRituais, atualizarEtapaSimbolo, janelaPreviaRitual } from './ficha-rituais.js?v=0.84.1';
-import { abaInventario, acoesInventario } from './ficha-inventario.js?v=0.84.1';
-import { acoesAliados } from './ficha-aliados.js?v=0.84.1';
-import { abaNotas, acoesNotas, atualizarRegras } from './ficha-notas.js?v=0.84.1';
-import { classeDaFicha } from './natureza.js?v=0.84.1';
-import { abaHomebrews, acoesHomebrewsFicha } from './ficha-homebrews.js?v=0.84.1';
-import { acoesMonstruoso } from './ficha-monstruoso.js?v=0.84.1';
-import { acoesTrilha } from './ficha-trilha.js?v=0.84.1';
-import { acoesMecanica } from './ficha-mecanica.js?v=0.84.1';
-import { ABAS, avisosDeRegra, ferramentasFicha } from './ficha-base.js?v=0.84.1';
+import { faixaEtaria, PESOS_IDADE, derivar, normalizar, ehSobrevivente, temOpcional, fotoDoEstado } from './regras.js?v=0.84.2';
+import { MALDICOES_ARMA, MODOS, NEX, nivelDoNex, ORIGEM, RITUAIS } from './catalogo.js?v=0.84.2';
+import { esc, botaoAbrir, recolhida } from './util.js?v=0.84.2';
+import { estado } from './ficha-base.js?v=0.84.2';
+import { abaAgente, acoesAgente, painelPendencias } from './ficha-agente.js?v=0.84.2';
+import { abaCombate, acoesCombate } from './ficha-combate.js?v=0.84.2';
+import { abaMacros, abaRolagens, acoesMacros } from './ficha-macros.js?v=0.84.2';
+import { abaHabilidades, abaPoderes, acoesPoderes } from './ficha-poderes.js?v=0.84.2';
+import { abaRituais, acoesRituais, atualizarEtapaSimbolo, janelaPreviaRitual } from './ficha-rituais.js?v=0.84.2';
+import { abaInventario, acoesInventario } from './ficha-inventario.js?v=0.84.2';
+import { acoesAliados } from './ficha-aliados.js?v=0.84.2';
+import { abaNotas, acoesNotas, atualizarRegras } from './ficha-notas.js?v=0.84.2';
+import { classeDaFicha } from './natureza.js?v=0.84.2';
+import { abaHomebrews, acoesHomebrewsFicha } from './ficha-homebrews.js?v=0.84.2';
+import { acoesMonstruoso } from './ficha-monstruoso.js?v=0.84.2';
+import { acoesTrilha } from './ficha-trilha.js?v=0.84.2';
+import { acoesMecanica } from './ficha-mecanica.js?v=0.84.2';
+import { ABAS, avisosDeRegra, ferramentasFicha } from './ficha-base.js?v=0.84.2';
 
 // ---------- Tela ----------
 // O app.js importa daqui: estas vêm de outros arquivos da ficha
-export { carregarTextos } from './ficha-base.js?v=0.84.1';
-export { filtrarRitualDesconhecido } from './ficha-rituais.js?v=0.84.1';
+export { carregarTextos } from './ficha-base.js?v=0.84.2';
+export { filtrarRitualDesconhecido } from './ficha-rituais.js?v=0.84.2';
 
 const corpos = () => ({ agente: abaAgente, combate: abaCombate, rolagens: abaRolagens, macros: (fx, dx) => abaMacros(fx, dx), habilidades: abaHabilidades, poderes: abaPoderes, rituais: abaRituais, inventario: abaInventario, homebrews: abaHomebrews, notas: abaNotas });
 const PARA_LER = ['agente', 'combate', 'habilidades', 'poderes', 'rituais', 'inventario', 'homebrews', 'notas'];
@@ -120,6 +120,8 @@ export function checksFicha(ctx) {
   const f = () => ctx.fichaAtual();
   return {
     'conj-etapa': () => atualizarEtapaSimbolo(),
+    // Editar arma: escolher a forma do Amaldiçoar Arma já escreve o dano
+    'maldicao-tipo': el => { const m = MALDICOES_ARMA.find(x => x.id === el.value); if (m && m.id !== 'propria') document.querySelector('.modal [data-maldicao="dados"]').value = m.dados || ''; },
     'macro-cobrar': el => acoesFicha(ctx)['macro-cobrar'](el),
     'monstro-pele': el => acoesFicha(ctx)['monstro-pele'](el),
     // ritual desconhecido: o botão Conjurar só destrava com as informações confirmadas (SaH p. 117)

@@ -1,13 +1,13 @@
-import { condicoesEfetivas } from './combate.js?v=0.84.1';
-import { comMecanica, doLivroHb, passivosMecanica, temQuando } from './mecanica.js?v=0.84.1';
-import { ACOES_DA_TRILHA, normalizarPainel } from './trilhas.js?v=0.84.1';
-import { SACRIFICIO, efeitosDoMonstro, monstroDaFicha, naPele, normalizarMonstro } from './monstruoso.js?v=0.84.1';
-import { avisosNatureza, classeDaFicha, classeNova, herdaBase, limparClasse, limparHabilidade, limparPoder, nivelAlcancado, ocupaVaga, semNatureza } from './natureza.js?v=0.84.1';
-import { comModsProprias, modsDe } from './modificacao.js?v=0.84.1';
-import { ARMAS, CONDICOES, ITENS_CATALOGO, OPCIONAIS, OPCIONAIS_LIVRES, PROPRIEDADES_ARMA, QUATRO_ELEMENTOS, RITUAIS_DO_MONSTRUOSO, RITUAIS_DE_ARMA, TEXTOS_DA_REGRA } from './catalogo.js?v=0.84.1';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, nivelDoNex, CLASSES, ORIGEM, TRILHA, PODER, PODERES, VIRARAM_GERAIS, PATENTES, patenteDosPP, PROG_PATENTE, CIRCULOS, DESLOCAMENTO_BASE, EFEITO_CONDICAO, CRIACAO_ATRIBUTOS, PROTECOES, ALTERACOES_GERAIS, ALTERACOES_ELEMENTO, PODERES_PARANORMAIS, PODER_PARANORMAL, FORA_DO_TRANSCENDER, USAVEIS, TROCAS_PERICIA, MODIFICACAO, RITUAIS } from './catalogo.js?v=0.84.1';
-import { TREINO_ESCOLHA, ALIADO, ALIADO_ITEM, AVARIAS, CAPACIDADE_ARMAS, DRONES, limiteTranscenderItens, MOD_ACESSORIOS, MOD_ITEM, NOME_DRONE, PASSIVOS_ITENS, POTENCIAS, REGALIAS } from './catalogo.js?v=0.84.1';
-import { passivosDeItens, passivoAmaldicoado, AMALDICOADOS, CONJURACAO, ELEMENTOS_MALDICAO, nomeMaldicao } from './amaldicoados.js?v=0.84.1';
+import { condicoesEfetivas } from './combate.js?v=0.84.2';
+import { comMecanica, doLivroHb, passivosMecanica, temQuando } from './mecanica.js?v=0.84.2';
+import { ACOES_DA_TRILHA, normalizarPainel } from './trilhas.js?v=0.84.2';
+import { SACRIFICIO, efeitosDoMonstro, monstroDaFicha, naPele, normalizarMonstro } from './monstruoso.js?v=0.84.2';
+import { avisosNatureza, classeDaFicha, classeNova, herdaBase, limparClasse, limparHabilidade, limparPoder, nivelAlcancado, ocupaVaga, semNatureza } from './natureza.js?v=0.84.2';
+import { comModsProprias, modsDe } from './modificacao.js?v=0.84.2';
+import { ARMAS, CONDICOES, ITENS_CATALOGO, OPCIONAIS, OPCIONAIS_LIVRES, PROPRIEDADES_ARMA, QUATRO_ELEMENTOS, RITUAIS_DO_MONSTRUOSO, RITUAIS_DE_ARMA, TEXTOS_DA_REGRA } from './catalogo.js?v=0.84.2';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, nivelDoNex, CLASSES, ORIGEM, TRILHA, PODER, PODERES, VIRARAM_GERAIS, PATENTES, patenteDosPP, PROG_PATENTE, CIRCULOS, DESLOCAMENTO_BASE, EFEITO_CONDICAO, CRIACAO_ATRIBUTOS, PROTECOES, ALTERACOES_GERAIS, ALTERACOES_ELEMENTO, PODERES_PARANORMAIS, PODER_PARANORMAL, FORA_DO_TRANSCENDER, USAVEIS, TROCAS_PERICIA, MODIFICACAO, RITUAIS } from './catalogo.js?v=0.84.2';
+import { TREINO_ESCOLHA, ALIADO, ALIADO_ITEM, AVARIAS, CAPACIDADE_ARMAS, DRONES, limiteTranscenderItens, MOD_ACESSORIOS, MOD_ITEM, NOME_DRONE, PASSIVOS_ITENS, POTENCIAS, REGALIAS } from './catalogo.js?v=0.84.2';
+import { passivosDeItens, passivoAmaldicoado, AMALDICOADOS, CONJURACAO, ELEMENTOS_MALDICAO, nomeMaldicao } from './amaldicoados.js?v=0.84.2';
 // ═══════════ aprendizado ═══════════
 export const RITUAIS_DE_TRILHA = {
   'canalizar-o-medo': 'conduite',

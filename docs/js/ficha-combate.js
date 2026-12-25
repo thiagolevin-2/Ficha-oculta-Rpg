@@ -1,22 +1,22 @@
 // Aba COMBATE: armas, ataques e dano (normal, crítico, médio), itens amaldiçoados, PE gastos por habilidade.
 
-import { registrarMaldições, AMALDICOADOS, NOMES_AMALDICOADOS, PROTECAO_ELEMENTAL, passivoAmaldicoado } from './amaldicoados.js?v=0.84.1';
-import { ataqueFurtivo, temTrilha, textoAssassinar, origemAtiva, derivar, normalizar, propsDaArma, temOpcional, usaPD, opcoesGasto, somarPartes } from './regras.js?v=0.84.1';
-import { sofrerDano, recuperar, marcarCondicao, textoTeste, textoDano, media, pararSustentado, textoRitualDaArma } from './combate.js?v=0.84.1';
-import { ATRIBUTOS, PERICIA, ORIGEM, PODER, ARMAS, PROTECOES, ITENS_CATALOGO, ITEM_INFO, CONDICOES, TIPOS_DANO, PODER_PARANORMAL, PROPRIEDADES_ARMA, USAVEIS, MALDICOES_ARMA, RITUAIS, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.84.1';
-import { esc, comSinal, sigilo, semAcento, inteiro, uid } from './util.js?v=0.84.1';
+import { registrarMaldições, AMALDICOADOS, NOMES_AMALDICOADOS, PROTECAO_ELEMENTAL, passivoAmaldicoado } from './amaldicoados.js?v=0.84.2';
+import { ataqueFurtivo, temTrilha, textoAssassinar, origemAtiva, derivar, normalizar, propsDaArma, temOpcional, usaPD, opcoesGasto, somarPartes } from './regras.js?v=0.84.2';
+import { sofrerDano, recuperar, marcarCondicao, textoTeste, textoDano, media, pararSustentado, ritualNaFicha, textoRitualDaArma } from './combate.js?v=0.84.2';
+import { ATRIBUTOS, PERICIA, ORIGEM, PODER, ARMAS, PROTECOES, ITENS_CATALOGO, ITEM_INFO, CONDICOES, TIPOS_DANO, PODER_PARANORMAL, PROPRIEDADES_ARMA, USAVEIS, ELEMENTOS, MALDICOES_ARMA, RITUAIS, RITUAIS_DE_ARMA, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.84.2';
+import { esc, comSinal, sigilo, semAcento, inteiro, uid } from './util.js?v=0.84.2';
 
 
-import { rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.84.1';
-import { botaoDiasMaldicao, botaoElementoMaldicao, botoesConjuracao, botoesUsosMaldicoes, cartoesMod, efeitoDoItem, estaEquipado, ITENS_ABERTOS } from './ficha-inventario.js?v=0.84.1';
-import { painelMecanica } from './ficha-mecanica.js?v=0.84.1';
-import { painelAcoes, painelEfeitos } from './ficha-agente.js?v=0.84.1';
-import { multFrase, temFrase } from './ficha-trilha.js?v=0.84.1';
-import { abaMacros } from './ficha-macros.js?v=0.84.1';
-import { armasDoRitual } from './ficha-rituais.js?v=0.84.1';
-import { DURA, botaoUsar, cat, custoDivisao, miniatura, campoImagem, consumirProximas, gastar, janelaEscolha, janelaGasto, textoDivisao, textoGasto } from './ficha-base.js?v=0.84.1';
-import { acoesFicha } from './fichaUI.js?v=0.84.1';
-import { IMUNE } from './monstruoso.js?v=0.84.1';
+import { rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.84.2';
+import { botaoDiasMaldicao, botaoElementoMaldicao, botoesConjuracao, botoesUsosMaldicoes, cartoesMod, efeitoDoItem, estaEquipado, ITENS_ABERTOS } from './ficha-inventario.js?v=0.84.2';
+import { painelMecanica } from './ficha-mecanica.js?v=0.84.2';
+import { painelAcoes, painelEfeitos } from './ficha-agente.js?v=0.84.2';
+import { multFrase, temFrase } from './ficha-trilha.js?v=0.84.2';
+import { abaMacros } from './ficha-macros.js?v=0.84.2';
+import { armasDoRitual } from './ficha-rituais.js?v=0.84.2';
+import { DURA, botaoUsar, cat, custoDivisao, miniatura, campoImagem, consumirProximas, gastar, janelaEscolha, janelaGasto, textoDivisao, textoGasto } from './ficha-base.js?v=0.84.2';
+import { acoesFicha } from './fichaUI.js?v=0.84.2';
+import { IMUNE } from './monstruoso.js?v=0.84.2';
 
 // ---------- Aba COMBATE ----------
 export function abaCombate(f, d, ui = {}) {
@@ -114,8 +114,9 @@ function cartaoDaArma(f, d, a, i) {
 function rituaisNoCartao(f, d, a, n) {
   const tem = a.rituais || [], dura = r => (!r.mec ? 'até o fim da cena' : f.sustentados.some(x => x.uid === r.mec) ? 'enquanto sustentar' : 'enquanto retido');
   const pode = d.rituais.map((r, i) => [r, i]).filter(([r]) => armasDoRitual(f, r.idCatalogo).includes(a));
-  return tem.length || pode.length ? `<div class="linha" style="margin-top:8px">${tem.map((r, j) => `<span class="etiqueta${r.elemento ? ` el-${r.elemento}` : ''}" ${r.elemento ? 'style="border-color:var(--el)"' : ''}>${esc(RITUAIS.find(x => x.id === r.id).nome)}: ${textoRitualDaArma(r)} · ${dura(r)} <button class="icone-btn" style="width:22px;height:22px" data-acao="tirar-ritual-arma" data-i="${n}" data-j="${j}" aria-label="Tirar ${esc(RITUAIS.find(x => x.id === r.id).nome)} de ${esc(a.nome)}">✕</button></span>`).join('')}
-    ${pode.map(([r, i]) => `<button class="btn pequeno" data-acao="conjurar" data-i="${i}" data-arma="${esc(a.uid)}">Conjurar ${esc(r.nome)}</button>`).join('')}</div>` : '';
+  const marca = !tem.some(r => r.id === 'amaldicoar-arma') && MALDICOES_ARMA.find(m => m.id && m.id !== 'propria' && m.id === a.maldicao?.tipo);
+  return `<div class="linha" style="margin-top:8px">${marca ? `<span class="etiqueta${a.maldicao.elemento ? ` el-${a.maldicao.elemento}` : ''}" ${a.maldicao.elemento ? 'style="border-color:var(--el)"' : ''}>${esc(marca.nome)}${a.maldicao.dados ? `: +${esc(a.maldicao.dados)}` : ''} · marcado em Editar arma <button class="icone-btn" style="width:22px;height:22px" data-acao="tirar-ritual-arma" data-i="${n}" data-j="marca" aria-label="Tirar Amaldiçoar Arma de ${esc(a.nome)}">✕</button></span>` : ''}${tem.map((r, j) => `<span class="etiqueta${r.elemento ? ` el-${r.elemento}` : ''}" ${r.elemento ? 'style="border-color:var(--el)"' : ''}>${esc(RITUAIS.find(x => x.id === r.id).nome)}: ${textoRitualDaArma(r)} · ${dura(r)} <button class="icone-btn" style="width:22px;height:22px" data-acao="tirar-ritual-arma" data-i="${n}" data-j="${j}" aria-label="Tirar ${esc(RITUAIS.find(x => x.id === r.id).nome)} de ${esc(a.nome)}">✕</button></span>`).join('')}
+    ${pode.map(([r, i]) => `<button class="btn pequeno" data-acao="conjurar" data-i="${i}" data-arma="${esc(a.uid)}">Conjurar ${esc(r.nome)}</button>`).join('')}<button class="btn pequeno fantasma" data-acao="ritual-de-aliado" data-i="${n}">+ Ritual de um aliado</button></div>`;
 }
 // Os poderes que entram nos ataques, na ordem em que são usados: antes, ao tocar em Atacar e depois de acertar
 function poderesDeAtaque(f, d) {
@@ -442,7 +443,7 @@ export function acoesCombate(ctx, h) {
         ${c('alcance', 'Alcance')}${s('tipo', 'Tipo de dano', Object.entries(TIPOS_DANO))}${c('municao', 'Munição')}
         <div style="grid-column:1/-1">
           <h3 class="titulo-vermelho">Ritual Amaldiçoar Arma ou maldição própria</h3>${(i2 => i2 < 0 ? '' : `<div class="aviso-regra"><b>Você conhece Amaldiçoar Arma.</b> Conjure na arma com Acelerar, efeito elemental e as outras opções: o site cobra, faz o teste e tira no fim da cena. Se mudou algo aqui, salve antes. <button class="btn pequeno" data-acao="conjurar" data-i="${i2}" data-arma="${esc(a.uid)}">Conjurar nesta arma</button></div>`)(derivar(f()).rituais.findIndex(r => r.idCatalogo === 'amaldicoar-arma'))}
-          <p class="apagado">O que você marcar aqui fica até você tirar${['fogo', 'disparo'].includes(a.uso) ? '. Nesta arma, o ritual vai na munição' : ''}.</p><div class="grade c3"><label class="campo"><span>Maldição</span><select data-maldicao="tipo">${MALDICOES_ARMA.map(m => `<option value="${m.id}" ${a.maldicao?.tipo === m.id ? 'selected' : ''}>${esc(m.nome)}</option>`).join('')}</select></label>
+          <p class="apagado">O que você marcar aqui fica até você tirar${['fogo', 'disparo'].includes(a.uso) ? '. Nesta arma, o ritual vai na munição' : ''}.</p><div class="grade c3"><label class="campo"><span>Maldição</span><select data-maldicao="tipo" data-acao-check="maldicao-tipo">${MALDICOES_ARMA.map(m => `<option value="${m.id}" ${a.maldicao?.tipo === m.id ? 'selected' : ''}>${esc(m.nome)}</option>`).join('')}</select></label>
           <label class="campo"><span>Elemento</span><select data-maldicao="elemento">${['', 'sangue', 'morte', 'conhecimento', 'energia'].map(e => `<option value="${e}" ${a.maldicao?.elemento === e ? 'selected' : ''}>${e ? e[0].toUpperCase() + e.slice(1) : '—'}</option>`).join('')}</select></label>
           <label class="campo"><span>Dano extra (ex.: 1d6)</span><input data-maldicao="dados" value="${esc(a.maldicao?.dados || '')}" placeholder="preenche sozinho"></label>
           <label class="campo" style="grid-column:1/-1"><span>Efeito da maldição</span><textarea data-maldicao="texto">${esc(a.maldicao?.texto || '')}</textarea></label></div></div>
@@ -465,7 +466,20 @@ export function acoesCombate(ctx, h) {
         ${temTrilha(f(), 'atirador', 2) ? `<label class="check"><input type="checkbox" data-modal-arma-check="balasLongas" ${a.balasLongas ? 'checked' : ''}><span>Usa balas longas (Mira de Elite: +Intelecto no dano)</span></label>` : ''}${c('nota', 'Anotação (modificações, maldições…)')}</div>`,
         `<button class="btn perigo" data-acao="remover-arma" data-i="${i}">Remover</button><span class="espaco"></span><button class="btn sangue" data-acao="salvar-arma" data-i="${i}">Salvar</button>`, true);
     },
+        // Outra pessoa conjurou nesta arma: entra sem custo e sem teste
+        'ritual-de-aliado': el => {
+      const uidArma = f().armas[Number(el.dataset.i)]?.uid, a = f().armas.find(x => x.uid === uidArma); if (!a) return;
+      const formas = [['basica', ''], ['discente', ' discente'], ['verdadeiro', ' verdadeira']], els = ELEMENTOS.filter(e => ['conhecimento', 'energia', 'morte', 'sangue'].includes(e.id));
+      const opcao = (id, forma, texto, e) => ({ valor: `${id}:${forma}:${e.id}`, nome: `${RITUAIS.find(x => x.id === id).nome}${texto}${id === 'amaldicoar-arma' ? ` de ${e.nome}` : ''}`, desc: textoRitualDaArma({ id, forma, elemento: e.id, dados: RITUAIS_DE_ARMA[id][forma].dados }), classe: `el-${e.id}`, estilo: 'border-left:4px solid var(--el)' });
+      janelaEscolha({ titulo: `Ritual de um aliado · ${a.nome}`, intro: 'Outra pessoa conjurou na sua arma. O bônus entra sem custo e sai no fim da cena. Para conjurar você mesmo, use o botão Conjurar.', ordenar: false, busca: false,
+        opcoes: [...els.flatMap(e => formas.map(([x, t]) => opcao('amaldicoar-arma', x, t, e))), ...(a.uso === 'corpo' ? formas.map(([x, t]) => opcao('arma-atroz', x, t, els.find(e => e.id === 'sangue'))) : [])],
+        aoEscolher: v => {
+          const [id, forma, elemento] = v.split(':'), ficha = f(), texto = ritualNaFicha(ficha, { id, forma, elemento, armaUid: uidArma });
+          fecharModal(); salvar(); ctx.avisar(`${RITUAIS.find(x => x.id === id).nome}: ${texto}.`);
+        } });
+    },
         'tirar-ritual-arma': el => {
+      if (el.dataset.j === 'marca') { const a = f().armas[Number(el.dataset.i)]; Object.assign(a.maldicao, { tipo: '', elemento: '', dados: '' }); salvar(); return ctx.avisar(`Amaldiçoar Arma saiu de ${a.nome}.`); }
       const ficha = f(), a = ficha.armas[Number(el.dataset.i)], r = a?.rituais?.[Number(el.dataset.j)]; if (!r) return;
       if (r.mec && ficha.sustentados.some(x => x.uid === r.mec)) pararSustentado(ficha, r.mec);
       else { a.rituais = a.rituais.filter(x => x !== r); if (!a.rituais.length) delete a.rituais; }

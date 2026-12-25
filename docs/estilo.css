@@ -1212,7 +1212,8 @@ html { overflow-x: clip; }
 .efeito-alerta { color: var(--perigo) !important; font-weight: 600; }
 /* Conjurar ritual que não conhece: cartões do grimório como botões + botão em destaque na aba Rituais */
 button.caixa-ritual { width: 100%; text-align: left; color: inherit; font: inherit; }
-button.caixa-ritual:disabled { cursor: not-allowed; opacity: .55; }
+button.caixa-ritual:disabled, .cartao-travado { cursor: not-allowed; opacity: .55; }
+.modal footer .aviso-na-janela { flex: 1 0 100%; margin: 0; }
 button.caixa-ritual:not(:disabled):hover .caixa-check::after, button.caixa-ritual:focus-visible .caixa-check::after { transform: scale(1); }
 button.caixa-ritual:focus-visible { outline: 2px solid var(--vela); outline-offset: 2px; }
 .caixa-ritual[hidden] { display: none; }

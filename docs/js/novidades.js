@@ -1,7 +1,20 @@
 // novidades.js — o quadro "O que mudou" da aba Início. A versão mais nova vem primeiro; as outras ficam recolhidas.
-import { esc } from './util.js?v=0.84.1';
+import { esc } from './util.js?v=0.84.2';
 
 const NOVIDADES = [
+  { versao: '0.84.2', titulo: 'Nenhum clique sem resposta no Amaldiçoar Arma',
+    adicionado: [
+      'Botão "+ Ritual de um aliado" no cartão de cada arma: soma Amaldiçoar Arma ou Arma Atroz conjurado por outra pessoa, sem custo, até o fim da cena.',
+      'O cartão da arma mostra o Amaldiçoar Arma marcado em Editar arma, com ✕ para tirar.',
+    ],
+    atualizado: [
+      'Quando algo não dá certo com uma janela aberta (falta de PE, escolha que falta), o motivo aparece dentro da própria janela.',
+      'Editar arma: escolher a forma do Amaldiçoar Arma já escreve o dano.',
+    ],
+    corrigido: [
+      'Macros, "+ Ritual": com o ritual já marcado na arma, todos os cartões ficavam travados com "a arma já tem" e o clique não fazia nada. Agora a escolha da macro vale no lugar do que a arma tinha, sem somar os dois.',
+      'Macros: modificação, maldição ou condição que já conta sozinha fica apagada e diz o motivo ao ser tocada.',
+    ] },
   { versao: '0.84.1', titulo: 'Amaldiçoar Arma e Fortalecimento Sensorial funcionando de verdade',
     adicionado: [
       'Botão "Conjurar Amaldiçoar Arma" (e "Conjurar Arma Atroz") no cartão de cada arma, em Combate, e dentro de Editar arma.',

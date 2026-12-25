@@ -1,6 +1,6 @@
 // monstruoso.js — as três trilhas Monstruoso (SaH p. 17–21; Arquivo Secreto #07 p. 80–87): regras e contas, sem tela.
 // A etapa do dia liga os efeitos; "dormir" no interlúdio ou "Encerrar o dia" desliga. Quem soma na ficha é o derivar (regras.js).
-import { PERICIA } from './catalogo.js?v=0.84.1';
+import { PERICIA } from './catalogo.js?v=0.84.2';
 
 export const MONSTRO = {
   monstruoso: { tipo: 'comb', etapa: 'etapa ritualística', artigo: 'a', acao: '' },
