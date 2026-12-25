@@ -1,11 +1,11 @@
 // Aliados, drones e veículos (parte de baixo do Inventário), remédios modificados e os usos de perícia dos Arquivos Secretos.
-import { ALIADO, ALIADOS, AVARIAS, DRONES, FORA_UTILITARIO, MOD_ITEM, NOME_DRONE, PERICIA, PERICIAS, POTENCIAS, REGALIAS, REMEDIOS, USOS_PERICIA, VEICULOS, tipoItemMod, ITENS_CATALOGO } from './catalogo.js?v=0.83';
-import { aliadosDaFicha, categoriaEquipamento, dadosDoTeste, derivar, limiteDeAliados, normalizar, numerosDrone, temOpcional, vagasDroneTrilha } from './regras.js?v=0.83';
-import { marcarCondicao, recuperar, sofrerDano } from './combate.js?v=0.83';
-import { registrarMaldições } from './amaldicoados.js?v=0.83';
-import { DURA, botoesDados, cat, consumirProximas, fonteTag, gastar, janelaEscolha, janelaMultipla } from './ficha-base.js?v=0.83';
-import { fecharModal, rolarDanoUI, rolarTesteUI } from './rolagem.js?v=0.83';
-import { esc, inteiro, uid } from './util.js?v=0.83';
+import { ALIADO, ALIADOS, AVARIAS, DRONES, FORA_UTILITARIO, MOD_ITEM, NOME_DRONE, PERICIA, PERICIAS, POTENCIAS, REGALIAS, REMEDIOS, USOS_PERICIA, VEICULOS, tipoItemMod, ITENS_CATALOGO } from './catalogo.js?v=0.84.1';
+import { aliadosDaFicha, categoriaEquipamento, dadosDoTeste, derivar, limiteDeAliados, normalizar, numerosDrone, temOpcional, vagasDroneTrilha } from './regras.js?v=0.84.1';
+import { estabilizar, marcarCondicao, recuperar, sofrerDano } from './combate.js?v=0.84.1';
+import { registrarMaldições } from './amaldicoados.js?v=0.84.1';
+import { DURA, botoesDados, cat, consumirProximas, fonteTag, gastar, janelaEscolha, janelaMultipla } from './ficha-base.js?v=0.84.1';
+import { fecharModal, rolarDanoUI, rolarTesteUI } from './rolagem.js?v=0.84.1';
+import { esc, inteiro, uid } from './util.js?v=0.84.1';
 
 const linkLivro = (fonte, pagina) => `<a href="#/acervo/${fonte === 'LR' ? 'base' : fonte.toLowerCase()}/${pagina}">${fonte} p. ${fonte === 'LR' ? pagina - 10 : pagina}</a>`;
 const metros = n => String(n).replace('.', ',') + ' m';
@@ -160,7 +160,7 @@ export function acoesAliados(ctx, h) {
       if (u.custo) msgs.push(`−${u.custo + d.custoCondicao} ${d.pd ? 'PD' : 'PE'}`);
       if (u.cena) ficha.usosCena[chave] = 1;
       if (u.dura) { ativar(ficha, titulo, u.dura, u.nota, u.motorista ? (d.PER.pilotagem.grau ? { dadosPericia: { pilotagem: 1 } } : { pericia: { pilotagem: 5 } }) : u.ef); msgs.push(`ativo ${DURA[u.dura]}`); }
-      if (u.nome === 'Ainda é Útil') { ficha.condicoes = ficha.condicoes.filter(c => c !== 'morrendo'); ficha.recursos.morrendo = 0; msgs.push('estabilizado'); }
+      if (u.nome === 'Ainda é Útil') { estabilizar(ficha); msgs.push('estabilizado, com 1 PV'); }
       salvar();
       if (u.teste) await rolarTesteUI({ titulo, quem: quem(), dados: { qtd: u.teste[0], pior: false }, bonus: u.teste[1] });
       const formula = u.dorDoAmor ? '1d8+1' : u.rolar, r = formula && await rolarDanoUI({ titulo, quem: quem(), formula, rotulo: u.dorDoAmor ? 'DANO' : u.rotulo, contra: !!u.dorDoAmor });

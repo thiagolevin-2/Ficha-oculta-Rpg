@@ -1,13 +1,13 @@
 // Peças comuns da ficha: textos dos livros, cartões de habilidade, janelas de escolha, gasto de PE e as ferramentas das ações.
 
-import { registrarMaldições, cobrarMaldição } from './amaldicoados.js?v=0.83';
-import { ataqueFurtivo, perfilRitual, temPeso, derivar, temOpcional, textoDaRegra, usaPD } from './regras.js?v=0.83';
-import { sofrerDano, recuperar } from './combate.js?v=0.83';
-import { PERICIA, ELEMENTOS, USAVEIS } from './catalogo.js?v=0.83';
-import { GASTOS } from './trilhas.js?v=0.83';
-import { esc, romano, semAcento, lerTextos, uid } from './util.js?v=0.83';
-import { rolarTesteUI, rolarSolto, qualDado, abrirModal } from './rolagem.js?v=0.83';
-import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.83';
+import { registrarMaldições, cobrarMaldição } from './amaldicoados.js?v=0.84.1';
+import { ataqueFurtivo, perfilRitual, temPeso, derivar, temOpcional, textoDaRegra, usaPD } from './regras.js?v=0.84.1';
+import { sofrerDano, recuperar } from './combate.js?v=0.84.1';
+import { CONDICOES, PERICIA, ELEMENTOS, USAVEIS } from './catalogo.js?v=0.84.1';
+import { GASTOS } from './trilhas.js?v=0.84.1';
+import { esc, romano, semAcento, lerTextos, uid } from './util.js?v=0.84.1';
+import { rolarTesteUI, rolarSolto, qualDado, abrirModal } from './rolagem.js?v=0.84.1';
+import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.84.1';
 
 // ═══════════ ficha-estado ═══════════
 // Estado da tela da ficha que precisa ser lido e alterado por mais de um arquivo (abas, janelas e ações).
@@ -15,6 +15,10 @@ import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.83';
 export const estado = {
   dAtual: null,              // derivação da ficha que está sendo desenhada (para os botões "Usar")
   pelaVersatilidade: false,  // o próximo poder escolhido vem da Versatilidade
+  conjArma: '',              // arma já escolhida para o ritual da janela de conjurar
+  conjForma: '',             // forma já escolhida (vinda da macro)
+  conjurando: false,         // o ritual está sendo resolvido (Concentração, Ocultismo)
+  conjurou: null,            // a última conjuração: true funcionou, false não; null = ainda sem resposta
   conjAtual: null,           // ritual da janela de conjurar aberta ({ r, cat }), para a atualização ao vivo
   escolhaPendente: null,     // janela de escolha genérica aberta: { aoEscolher(valor) }
   macroExecutando: false,    // trava para não rodar duas macros ao mesmo tempo
@@ -66,6 +70,8 @@ export function descreverEf(ef, f) {
     if (k === 'pericia' || k === 'dadosPericia') { for (const [p, x] of Object.entries(v)) partes.push(`${nomeV(x)}${k === 'dadosPericia' ? 'd20' : ''} ${PERICIA[p]?.nome || p}`); }
     else if (['ataque', 'ataqueDados'].includes(k) && !v) partes.push('não vale em ataques');
     else if (k === 'moshPit') partes.push(`+${v}d6 no dano`);
+    else if (k === 'noAtaque') partes.push('vale também nos ataques');
+    else if (k === 'imune') partes.push(`imune a ${v.map(id => CONDICOES.find(c => c.id === id).nome.toLowerCase()).join(' e ')}`);
     else if (k === 'arma') partes.push('arma de sangue nos ataques');
     else if (k === 'assassinar') partes.push('o próximo Ataque Furtivo dobra os dados');
     else partes.push(`${nomeV(v)} ${rot[k] || k}`);
@@ -246,7 +252,6 @@ export function ferramentasFicha(ctx) {
     const d = derivar(alvo);
     if (delta < 0) sofrerDano(alvo, d, -delta);
     else recuperar(alvo, d, 'pv', delta);
-    if (alvo.recursos.pv > 0) alvo.recursos.morrendo = 0;
     ctx.salvarFicha(alvo);
   };
   const ataqueValido = a => {

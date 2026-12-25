@@ -1,6 +1,6 @@
 // trilhas.js — o que o painel de cada trilha guarda na ficha (reservas, escolhas e usos da missão) e os gastos das habilidades, sem tela.
-import { AMALDICOADOS } from './amaldicoados.js?v=0.83';
-import { MODIFICACAO, RITUAIS, TRILHA } from './catalogo.js?v=0.83';
+import { AMALDICOADOS } from './amaldicoados.js?v=0.84.1';
+import { MODIFICACAO, RITUAIS, TRILHA } from './catalogo.js?v=0.84.1';
 
 const int = (v, max) => Math.min(max, Math.max(0, Math.round(Number(v)) || 0)), txt = (v, n) => String(v ?? '').slice(0, n), lista = (l, n) => (Array.isArray(l) ? l : []).slice(0, n);
 const maldicao = id => typeof id === 'string' && ((Object.hasOwn(MODIFICACAO, id) && !!MODIFICACAO[id].maldicao) || Object.hasOwn(AMALDICOADOS, id));

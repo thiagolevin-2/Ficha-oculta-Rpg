@@ -1,22 +1,22 @@
 // Aba INVENTÁRIO: itens, proteções, modificações e maldições, componentes e acessórios.
-import { temPassivo, textoMecanica } from './mecanica.js?v=0.83';
-import { botoesMecanica } from './ficha-mecanica.js?v=0.83';
-import { carregarModelosItens, salvarModelosItens } from './armazenamento.js?v=0.83';
-import { registrarMaldições, AMALDICOADOS, CONJURACAO, PROTECAO_ELEMENTAL, ELEMENTOS_MALDICAO, nomeMaldicao, passivoAmaldicoado } from './amaldicoados.js?v=0.83';
-import { temTrilha, derivar, doDrone, normalizar, ehSobrevivente, temOpcional, TIPOS_EFEITO_ITEM, quantidadeMaldicoes, categoriaEquipamento } from './regras.js?v=0.83';
-import { sofrerDano } from './combate.js?v=0.83';
-import { ATRIBUTOS, PERICIAS, PERICIA, CIRCULOS, ITENS_CATALOGO, ITEM_INFO, PATENTES, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, FORA_DO_TRANSCENDER, MODIFICACOES, MODIFICACAO } from './catalogo.js?v=0.83';
-import { modificacoesDoLivro, textoModificacao, trocarModificacao } from './homebrew.js?v=0.83';
-import { modsDe, serveEm } from './modificacao.js?v=0.83';
-import { MOD_ACESSORIOS, moverPacoteParaReserva, PASSIVOS_ITENS, DRONES, MOD_ITENS, MOD_ITEM, NOME_DRONE, POTENCIAS, tipoItemMod } from './catalogo.js?v=0.83';
-import { esc, comSinal, romano, sigilo, semAcento, uid } from './util.js?v=0.83';
+import { temPassivo, textoMecanica } from './mecanica.js?v=0.84.1';
+import { botoesMecanica } from './ficha-mecanica.js?v=0.84.1';
+import { carregarModelosItens, salvarModelosItens } from './armazenamento.js?v=0.84.1';
+import { registrarMaldições, AMALDICOADOS, CONJURACAO, PROTECAO_ELEMENTAL, ELEMENTOS_MALDICAO, nomeMaldicao, passivoAmaldicoado } from './amaldicoados.js?v=0.84.1';
+import { temTrilha, derivar, doDrone, normalizar, ehSobrevivente, temOpcional, TIPOS_EFEITO_ITEM, quantidadeMaldicoes, categoriaEquipamento } from './regras.js?v=0.84.1';
+import { sofrerDano } from './combate.js?v=0.84.1';
+import { ATRIBUTOS, PERICIAS, PERICIA, CIRCULOS, ITENS_CATALOGO, ITEM_INFO, PATENTES, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, FORA_DO_TRANSCENDER, MODIFICACOES, MODIFICACAO } from './catalogo.js?v=0.84.1';
+import { modificacoesDoLivro, textoModificacao, trocarModificacao } from './homebrew.js?v=0.84.1';
+import { modsDe, serveEm } from './modificacao.js?v=0.84.1';
+import { MOD_ACESSORIOS, moverPacoteParaReserva, PASSIVOS_ITENS, DRONES, MOD_ITENS, MOD_ITEM, NOME_DRONE, POTENCIAS, tipoItemMod } from './catalogo.js?v=0.84.1';
+import { esc, comSinal, romano, sigilo, semAcento, uid } from './util.js?v=0.84.1';
 
 
-import { rolarTesteUI, abrirModal, fecharModal } from './rolagem.js?v=0.83';
-import { NOME_EL, descreverPassivo } from './ficha-combate.js?v=0.83';
-import { ELEM, alfa, cat, miniatura, campoImagem, fonteTag, janelaEscolha } from './ficha-base.js?v=0.83';
-import { acoesFicha } from './fichaUI.js?v=0.83';
-import { complementoMod, configDrone, escolherTipoDrone, secaoAliados } from './ficha-aliados.js?v=0.83';
+import { rolarTesteUI, abrirModal, fecharModal } from './rolagem.js?v=0.84.1';
+import { NOME_EL, descreverPassivo } from './ficha-combate.js?v=0.84.1';
+import { ELEM, alfa, cat, miniatura, campoImagem, fonteTag, janelaEscolha } from './ficha-base.js?v=0.84.1';
+import { acoesFicha } from './fichaUI.js?v=0.84.1';
+import { complementoMod, configDrone, escolherTipoDrone, secaoAliados } from './ficha-aliados.js?v=0.84.1';
 
 // ---------- Modificar e Amaldiçoar (cartões que abrem janelas; a ficha recalcula categoria, espaços e carga) ----------
 export const MALDICOES_ACESSORIO = Object.keys(AMALDICOADOS).filter(n => n.startsWith('Acessório amaldiçoado: '));
@@ -236,7 +236,7 @@ export function abaInventario(f, d) {
   </section></div>
   <section class="painel" style="margin-top:14px"><div class="titulo-secao"><h2 class="faixa sangue">Itens</h2><div class="linha"><button class="btn pequeno" data-acao="add-arma">+ Arma</button><button class="btn pequeno" data-acao="add-protecao">+ Proteção</button><button class="btn pequeno" data-acao="add-item-lista">+ Item da lista</button><button class="btn pequeno" data-acao="add-item">+ Item personalizado</button><button class="btn pequeno" data-acao="item-modelos">Meus Itens</button><button class="btn pequeno" data-acao="hb-colecao" data-tipos="Arma,Munição,Proteção,Item,Item amaldiçoado,Modificação">Do livro</button></div></div>
     ${f.itens.length ? `<div class="lista-itens">${f.itens.map((it, i) => cartaoItem(f, d, it, i)).join('')}</div>` : '<p class="vazio">Mochila vazia.</p>'}
-    ${f.armas.length || f.protecoes.length ? `<h3 class="titulo-vermelho">Armas e proteções</h3><div class="lista-hab">${f.armas.map((a, i) => `<div class="hab"><span class="meta"><button class="btn pequeno" data-acao="editar-arma" data-i="${i}">Editar</button></span>${miniatura(a.imagem, a.nome)}<b>${esc(a.nome)}</b><p>${esc(a.dano)}${a.mods.length ? ' · ' + a.mods.map(m => MODIFICACAO[m].nome).join(', ') : ''}${a.maldicao?.tipo ? ' · Amaldiçoar Arma' : ''}</p>${cartoesMod(d, 'arma', i, a)}</div>`).join('')}
+    ${f.armas.length || f.protecoes.length ? `<h3 class="titulo-vermelho">Armas e proteções</h3><div class="lista-hab">${f.armas.map((a, i) => `<div class="hab"><span class="meta"><button class="btn pequeno" data-acao="editar-arma" data-i="${i}">Editar</button></span>${miniatura(a.imagem, a.nome)}<b>${esc(a.nome)}</b><p>${esc(a.dano)}${a.mods.length ? ' · ' + a.mods.map(m => MODIFICACAO[m].nome).join(', ') : ''}${a.maldicao?.tipo ? ' · Amaldiçoar Arma' : ''}${(a.rituais || []).map(r => ` · ${RITUAIS.find(x => x.id === r.id).nome} (cena)`).join('')}</p>${cartoesMod(d, 'arma', i, a)}</div>`).join('')}
       ${f.protecoes.map((p, i) => `<div class="hab"><span class="meta"><button class="btn pequeno" data-acao="editar-protecao" data-i="${i}">Editar</button></span>${miniatura(p.imagem, p.nome)}<b>${esc(p.nome)}</b><p>Defesa +${p.defesa}${p.mods.length ? ' · ' + p.mods.map(m => MODIFICACAO[m].nome).join(', ') : ''}</p>${cartoesMod(d, 'protecao', i, p)}</div>`).join('')}</div>` : ''}
     <p class="apagado" style="font-size:.88rem;margin-top:8px">Clique num item para ver o que ele faz, equipar ou desequipar, escolher perícias e editar. Itens desequipados continuam ocupando espaço e categoria. Armas e proteções também aparecem na aba Combate e contam na carga. Cada modificação aumenta a categoria em +1.</p>
   </section>${secaoAliados(f, d)}`;

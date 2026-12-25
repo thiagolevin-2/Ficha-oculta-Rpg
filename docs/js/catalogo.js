@@ -1694,9 +1694,21 @@ export const MALDICOES_ARMA = [
   { id: '', nome: 'Sem maldição' },
   { id: 'basica', nome: 'Amaldiçoar Arma (básico)', dados: '1d6', resumo: '+1d6 de dano do elemento.' },
   { id: 'discente', nome: 'Amaldiçoar Arma (discente)', dados: '2d6', resumo: '+2d6 de dano do elemento.' },
-  { id: 'verdadeiro', nome: 'Amaldiçoar Arma (verdadeiro)', dados: '', resumo: 'Escreva o dano extra conforme o livro.' },
+  { id: 'verdadeiro', nome: 'Amaldiçoar Arma (verdadeiro)', dados: '4d6', resumo: '+4d6 de dano do elemento.' },
   { id: 'propria', nome: 'Maldição própria (item amaldiçoado)', dados: '', resumo: 'Escreva o efeito e o dano extra, se houver.' },
 ];
+// Rituais que, ao conjurar, entram sozinhos na ficha: numa arma (o jogador escolhe qual) ou em quem conjura. so: 'corpo' = arma corpo a corpo
+const SENTIDOS = { noAtaque: true, dadosPericia: { investigacao: 1, luta: 1, percepcao: 1, pontaria: 1 } }, CONTRA_VOCE = 'inimigos sofrem −1d20 em ataques contra você';
+export const RITUAIS_DE_ARMA = {
+  'amaldicoar-arma': { basica: { dados: '1d6' }, discente: { dados: '2d6' }, verdadeiro: { dados: '4d6' } }, // LR p. 122
+  'arma-atroz': { so: 'corpo', basica: { bonus: 2, margem: 1 }, discente: { bonus: 5, margem: 1 }, verdadeiro: { bonus: 5, margem: 2, mult: 2 } },
+};
+export const RITUAIS_EM_SI = {
+  'fortalecimento-sensorial': {
+    basica: { ef: SENTIDOS, nota: '' }, discente: { ef: SENTIDOS, nota: CONTRA_VOCE },
+    verdadeiro: { ef: { ...SENTIDOS, defesa: 10, pericia: { reflexos: 10 }, imune: ['surpreendido', 'desprevenido'] }, nota: CONTRA_VOCE },
+  },
+};
 // Formas (aprimoramentos) de TODOS os rituais, tiradas do texto de cada um. O livro diz que só ALGUNS aprimoramentos
 // têm requisitos: quando a descrição não traz "Requer ...", a forma cobra só o custo e respeita o limite de PE —
 // sem círculo mínimo. A afinidade é com o elemento do ritual. Na conjuração complexa, extrapolar dá um círculo a mais

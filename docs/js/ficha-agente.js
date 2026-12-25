@@ -1,23 +1,38 @@
 // Aba AGENTE: sinais vitais, Status operacional (condições e efeitos), defesa, pendências e níveis. Ações gerais da ficha.
 
-import { textoMecanica } from './mecanica.js?v=0.83';
-import { registrarMaldições } from './amaldicoados.js?v=0.83';
-import { abrirOrigem, pentagramaAtributos } from './criador.js?v=0.83';
-import { trilhasEmprestadas, ESTADOS_FOTO, faixaEtaria, temPeso, origemAtiva, aumentoPermitido, tetoEtario, derivar, normalizar, ehSobrevivente, temOpcional, nexSeparado, opcoesGasto, periciaComAtributo, somarDados, somarGastos, comGastos } from './regras.js?v=0.83';
-import { EVOLUCAO_CONDICAO, sofrerDano, recuperar, resolverCondicoesDoTurno, marcarCondicao, perderFoco, iniciarTurno, encerrarTurno, fimDeCena, lembreteSustentados, textoTeste } from './combate.js?v=0.83';
-import { TRILHA, ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, ORIGEM, PODER, ITENS_CATALOGO, CONDICOES, PATENTES, FERIMENTOS, EXPOSICOES, PODER_PARANORMAL, USAVEIS, CRIACAO_ATRIBUTOS, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.83';
-import { esc, inteiro, uid, reduzirImagem, escolherArquivo, baixarArquivo, abertos, botaoAbrir, recolhida } from './util.js?v=0.83';
-import { estado } from './ficha-base.js?v=0.83';
-import { rolarDanoUI, rolarSolto, ensaiar, abrirModal, fecharModal } from './rolagem.js?v=0.83';
-import { DURA, campoImagem, HABILIDADES_MANUAIS, ICONE_D20, botaoUsar, consumirProximas, descreverEf, gastar, janelaEscolha, janelaGasto, janelaMultipla } from './ficha-base.js?v=0.83';
-import { acoesFicha, imprimirFicha } from './fichaUI.js?v=0.83';
-import { janelaDano } from './ficha-combate.js?v=0.83';
-import { registrosTranscender } from './ficha-poderes.js?v=0.83';
-import { linhaMonstro } from './ficha-monstruoso.js?v=0.83';
-import { linhaTrilha } from './ficha-trilha.js?v=0.83';
-import { usosPericia } from './ficha-aliados.js?v=0.83';
+import { textoMecanica } from './mecanica.js?v=0.84.1';
+import { registrarMaldições } from './amaldicoados.js?v=0.84.1';
+import { abrirOrigem, pentagramaAtributos } from './criador.js?v=0.84.1';
+import { DO_MEDO, trilhasEmprestadas, ESTADOS_FOTO, faixaEtaria, temPeso, origemAtiva, aumentoPermitido, tetoEtario, derivar, normalizar, ehSobrevivente, temOpcional, nexSeparado, opcoesGasto, periciaComAtributo, somarDados, somarGastos, comGastos } from './regras.js?v=0.84.1';
+import { adicionarMarcador, dtSocorro, estabilizar, EVOLUCAO_CONDICAO, sofrerDano, recuperar, resolverCondicoesDoTurno, marcarCondicao, perderFoco, iniciarTurno, encerrarTurno, fimDeCena, lembreteSustentados, textoTeste } from './combate.js?v=0.84.1';
+import { TRILHA, ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, ORIGEM, PODER, ITENS_CATALOGO, CONDICOES, PATENTES, FERIMENTOS, EXPOSICOES, PODER_PARANORMAL, USAVEIS, CRIACAO_ATRIBUTOS, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.84.1';
+import { esc, inteiro, uid, reduzirImagem, escolherArquivo, baixarArquivo, abertos, botaoAbrir, recolhida } from './util.js?v=0.84.1';
+import { estado } from './ficha-base.js?v=0.84.1';
+import { rolarDanoUI, rolarSolto, ensaiar, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.84.1';
+import { DURA, campoImagem, HABILIDADES_MANUAIS, ICONE_D20, botaoUsar, consumirProximas, descreverEf, gastar, janelaEscolha, janelaGasto, janelaMultipla } from './ficha-base.js?v=0.84.1';
+import { acoesFicha, imprimirFicha } from './fichaUI.js?v=0.84.1';
+import { janelaDano } from './ficha-combate.js?v=0.84.1';
+import { registrosTranscender } from './ficha-poderes.js?v=0.84.1';
+import { linhaMonstro } from './ficha-monstruoso.js?v=0.84.1';
+import { linhaTrilha } from './ficha-trilha.js?v=0.84.1';
+import { usosPericia } from './ficha-aliados.js?v=0.84.1';
 
 // ---------- Aba AGENTE ----------
+// 0 PV, 0 de Sanidade e dano massivo (LR p. 44, 46 e 88)
+function socorro(f, d) {
+  const l = [], turnos = (nome, c, limite) => `<span class="etiqueta alerta">${nome}: turno ${f.recursos[c]} de ${limite}</span><button class="btn pequeno" data-acao="contador" data-c="${c}">+1 turno</button>`;
+  if (f.recursos.massivo) l.push(`<div class="linha"><span class="etiqueta alerta">Dano massivo</span><button class="btn pequeno sangue" data-acao="massivo-abrir">Fazer o teste de Fortitude (DT ${f.recursos.massivo})</button></div>`);
+  if (f.condicoes.includes('morrendo')) l.push(`<div class="linha">${turnos('Morrendo', 'morrendo', d.limiteMorrendo)}<button class="btn pequeno sangue" data-acao="contador-curar" data-c="morrendo">Estabilizar (Medicina DT ${dtSocorro(f, 'morrendo')})</button></div>
+    <p class="apagado" style="font-size:.9rem">O novo turno conta sozinho, mesmo com turnos separados na cena. Curar PV só acorda: para deixar de morrer, alguém precisa passar no teste de Medicina.</p>`);
+  const louco = f.condicoes.includes('enlouquecendo');
+  if (louco || d.atual[d.pd ? 'pd' : 'san'] <= 0) l.push(`<div class="linha">${louco ? turnos('Enlouquecendo', 'enlouquecendo', 3) : `<span class="etiqueta alerta">${d.pd ? 'PD' : 'Sanidade'} em 0</span>`}<button class="btn pequeno sangue" data-acao="contador-curar" data-c="enlouquecendo">Acalmar (Diplomacia DT ${dtSocorro(f, 'enlouquecendo')})</button>${f.modo === 'sah' ? `<button class="btn pequeno" data-acao="rolar-medo">Rolar efeito de medo (2d10${f.usosCena.medo ? '+' + f.usosCena.medo : ''})</button>` : ''}</div>`);
+  return l.length ? `<div class="socorro" style="margin-top:12px">${l.join('')}</div>` : '';
+}
+export function janelaMassivo(f) {
+  const { massivo: dt } = f.recursos, b = (r, nome, cor = '') => `<button class="btn ${cor}" data-acao="massivo" data-r="${r}" data-id="${esc(f.id)}">${nome}</button>`;
+  abrirModal('Dano massivo', `<p><b>${esc(f.nome || 'O agente')}</b> sofreu de uma vez metade ou mais dos PV totais e continua de pé.</p><p>Teste de <b>Fortitude, DT ${dt}</b>. Se falhar, ${temOpcional(f, 'ferimentos') ? 'sofre um ferimento debilitante' : 'cai a 0 PV, inconsciente e morrendo'}.</p>`,
+    b('passou', 'Já rolei: passou') + b('falhou', 'Já rolei: falhou') + b('rolar', `Rolar Fortitude (DT ${dt})`, 'sangue'));
+}
 export function recurso(sigla, nome, cor, atual, max, campo, extra = '') {
   const pct = max > 0 ? Math.max(0, Math.min(100, (atual / max) * 100)) : 0;
   return `<div class="recurso" style="--cor:${cor}">
@@ -70,9 +85,7 @@ export function abaAgente(f, d) {
       ${ehSobrevivente(f) || temOpcional(f, 'patentes') ? '' : `<label class="campo"><span>Patente (PP: ${f.pp})</span><input type="number" min="0" data-campo="pp" data-tipo="int" id="f-pp2" value="${f.pp}" aria-label="Pontos de prestígio"></label>`}
     </div>${botoesExposicao}
     <div class="linha" style="margin-top:12px"><button class="btn" data-acao="rolar-iniciativa">Iniciativa ${textoTeste(d.iniciativa.dados, d.iniciativa.bonus, d.iniciativa.extra)}</button>
-      ${d.atual.pv <= 0 ? `<span class="etiqueta alerta">Morrendo ${f.recursos.morrendo}/${d.limiteMorrendo}</span><button class="btn pequeno" data-acao="contador" data-c="morrendo">+1 turno morrendo</button><button class="btn pequeno" data-acao="contador-curar" data-c="morrendo" title="Zera as marcas e volta com 1 PV">Curar</button>` : ''}
-      ${!d.pd && d.atual.san <= 0 ? `<span class="etiqueta alerta">Enlouquecendo ${f.recursos.enlouquecendo}/3</span><button class="btn pequeno" data-acao="contador" data-c="enlouquecendo">+1 turno</button><button class="btn pequeno" data-acao="contador-curar" data-c="enlouquecendo" title="Zera as marcas e volta com 1 de Sanidade">Curar</button>` : ''}
-    </div>
+    </div>${socorro(f, d)}
     ${painelStatus(f, d)}
   </section>
   <section class="painel painel-pericias${recolhida('pericias')}"><div class="titulo-secao"><h2 class="faixa">Perícias</h2><span class="apagado dossie-txt">Toque no dado para rolar</span>${botaoAbrir('pericias', 'Editar perícias', 'Pronto')}</div>
@@ -125,6 +138,7 @@ export function painelAcoes(f, d) {
   </div><p class="apagado" style="font-size:.85rem;margin-top:6px">O botão desconta PE/PD (temporários primeiro). O que dura a cena aparece em "Efeitos ativos", onde você desliga.</p></section>`;
 }
 // Rituais sustentados, com o que falta pagar neste turno
+const duraEfeito = e => (e.turnos ? `por ${e.turnos} fim(ns) de turno` : DURA[e.dura]);
 const botoesSustentado = r => `<span class="linha">${r.pago ? '' : `<button class="btn pequeno sangue" data-acao="sustentar-ritual" data-uid="${esc(r.uid)}">Sustentar</button>`}<button class="btn pequeno" data-acao="parar-sustentado" data-uid="${esc(r.uid)}" aria-label="Parar de sustentar ${esc(r.nome)}">Parar</button></span>`;
 const textoSustentado = (r, d) => (r.pago ? 'Pago neste turno.' : `Falta pagar ${1 + d.custoCondicao} ${d.pd ? 'PD' : 'PE'} neste turno.`);
 // Condições e efeitos que estão valendo, no Status operacional (aba Agente): de onde vieram, até quando, e botão para tirar
@@ -138,8 +152,8 @@ export function painelStatus(f, d) {
       return `<div class="status-item negativo"><div><b>${esc(c.nome)}</b> <span class="etiqueta">condição</span>${f.origemCondicao[id] ? ` <small class="status-origem">${esc(f.origemCondicao[id])}</small>` : ''}
         <small>${esc(c.resumo)}${prazo ? ` · ${prazo} turno(s)` : ''}</small></div>${EVOLUCAO_CONDICAO[id] ? `<button class="btn pequeno" data-acao="status-condicao-de-novo" data-id="${id}">De novo: ${esc(CONDICOES.find(x => x.id === EVOLUCAO_CONDICAO[id]).nome)}</button>` : ''}<button class="btn pequeno" data-acao="status-tirar-condicao" data-id="${id}" aria-label="Tirar ${esc(c.nome)}">Tirar</button></div>`; }),
     ...f.marcadores.map(m => `<div class="status-item ${m.tipo}"><div><b>${esc(m.nome)}</b> <span class="etiqueta">${quando(m)}</span>${m.origem ? ` <small class="status-origem">${esc(m.origem)}</small>` : ''}
-        ${m.texto ? `<small>${esc(m.texto)}</small>` : ''}${m.mecanica ? `<small><b>${esc(textoMecanica(m.mecanica))}</b></small>` : ''}${m.desfazer ? `<small>Ao tirar, você escolhe se devolve ${m.desfazer.valor > 0 ? '+' : ''}${m.desfazer.valor} de ${esc(nomeAtr(m.desfazer.atributo))}.</small>` : ''}</div><button class="btn pequeno" data-acao="status-tirar-marcador" data-uid="${esc(m.uid)}" aria-label="Tirar ${esc(m.nome)}">Tirar</button></div>`),
-    ...f.efeitos.map((e, i) => `<div class="status-item positivo"><div><b>${esc(e.nome)}</b> <span class="etiqueta">${DURA[e.dura]}</span>
+        ${m.texto ? `<small>${esc(m.texto)}</small>` : ''}${m.guarda ? `<button class="btn pequeno" data-acao="usar-guardado" data-uid="${esc(m.uid)}">Usar na próxima rolagem</button>` : ''}${m.mecanica ? `<small><b>${esc(textoMecanica(m.mecanica))}</b></small>` : ''}${m.desfazer ? `<small>Ao tirar, você escolhe se devolve ${m.desfazer.valor > 0 ? '+' : ''}${m.desfazer.valor} de ${esc(nomeAtr(m.desfazer.atributo))}.</small>` : ''}</div><button class="btn pequeno" data-acao="status-tirar-marcador" data-uid="${esc(m.uid)}" aria-label="Tirar ${esc(m.nome)}">Tirar</button></div>`),
+    ...f.efeitos.map((e, i) => `<div class="status-item positivo"><div><b>${esc(e.nome)}</b> <span class="etiqueta">${duraEfeito(e)}</span>
         <small>${esc(descreverEf(e.ef, f) || ((e.mec || e.uid.startsWith('monstro-')) && e.nota) || 'sem bônus automático')}</small></div><button class="btn pequeno" data-acao="desligar-efeito" data-i="${i}" aria-label="Tirar ${esc(e.nome)}">Tirar</button></div>`),
   ].filter(Boolean);
   return `<h3 class="titulo-vermelho" style="margin-top:14px">Condições e efeitos</h3>
@@ -149,9 +163,9 @@ export function painelEfeitos(f, d) {
   const lista = f.efeitos;
   const temp = f.recursos.peTemp;
   if (!lista.length && !f.sustentados.length && !temp && !d.rdMental && !d.sangueFervente && !f.cargasAntecipacao) return '';
-  return `<section class="painel efeitos-ativos"><div class="titulo-secao"><h2 class="faixa sangue">Efeitos ativos</h2><button class="btn pequeno" data-acao="fim-cena" title="Desliga os efeitos de cena e zera os PE temporários">Fim da cena</button></div>
+  return `<section class="painel efeitos-ativos"><div class="titulo-secao"><h2 class="faixa sangue">Efeitos ativos</h2><button class="btn pequeno" data-acao="fim-cena" title="Desliga os efeitos de cena e zera os pontos temporários">Fim da cena</button></div>
     ${f.sustentados.map(r => `<div class="linha efeito">${botoesSustentado(r)}<span><b>${esc(r.nome)}</b> <small class="apagado">ritual sustentado · ${textoSustentado(r, d)}</small></span></div>`).join('')}
-    ${lista.map((e, i) => `<div class="linha efeito"><button class="btn pequeno sangue" data-acao="desligar-efeito" data-i="${i}" aria-label="Desligar ${esc(e.nome)}">Desligar</button><span><b>${esc(e.nome)}</b> <small class="apagado">${[descreverEf(e.ef, f) || (e.mec ? '' : 'sem bônus automático'), DURA[e.dura], e.nota].filter(Boolean).map(esc).join(' · ')}</small></span></div>`).join('')}
+    ${lista.map((e, i) => `<div class="linha efeito"><button class="btn pequeno sangue" data-acao="desligar-efeito" data-i="${i}" aria-label="Desligar ${esc(e.nome)}">Desligar</button><span><b>${esc(e.nome)}</b> <small class="apagado">${[descreverEf(e.ef, f) || (e.mec ? '' : 'sem bônus automático'), duraEfeito(e), e.nota].filter(Boolean).map(esc).join(' · ')}</small></span></div>`).join('')}
     ${temp ? `<p>${d.pd ? 'PD' : 'PE'} temporários: <b>${temp}</b></p>` : ''}
     ${d.sangueFervente ? `<p>Sangue Fervente (machucado): <b>+${d.sangueFervente}</b> em ${f.escolhas.sangueFervente === 'agi' ? 'Agilidade' : 'Força'} <select data-campo="escolhas.sangueFervente" style="width:auto;min-height:30px"><option value="for" ${f.escolhas.sangueFervente === 'for' ? 'selected' : ''}>Força</option><option value="agi" ${f.escolhas.sangueFervente === 'agi' ? 'selected' : ''}>Agilidade</option></select></p>` : ''}
     ${f.cargasAntecipacao ? `<p>Cargas de Antecipar Vitalidade: <b>${f.cargasAntecipacao}</b> <button class="btn pequeno" data-acao="dormir-antecipar">Dormir (gasta carga)</button></p>` : ''}
@@ -387,20 +401,47 @@ export function acoesAgente(ctx, h) {
     },
         'insanidade-missao': el => { const x = f().insanidades[Number(el.dataset.i)]; if (!x) return; x.missao = !x.missao; salvar(); },
         'rolar-medo': async el => {
-      const extra = f().medos.length + (el.dataset.entregar ? 5 : 0);
+      // +1 por vez que já sofreu medo na cena. Se entregar é a segunda rolagem da mesma vez, com +5 (SaH p. 88)
+      const jaTeve = f().usosCena.medo || 0, entregar = !!el.dataset.entregar, extra = entregar ? Math.max(0, jaTeve - 1) + 5 : jaTeve;
+      if (entregar && f().usosCena.entregue) return ctx.avisar('Só dá para se entregar ao medo uma vez por sessão.', true);
       const r = await rolarDanoUI({ titulo: el.dataset.entregar ? 'Entregar-se ao medo' : 'Efeito de medo', quem: quem(), formula: `2d10${extra ? '+' + extra : ''}`, rotulo: 'MEDO', contra: true }); if (!r) return;
       const ficha = f(); let n = Math.max(2, Math.min(20, r.total));
       while (ficha.medos.some(x => x.n === n) && n < 20) n++; // efeito repetido: vale o próximo da tabela
-      const e = EFEITOS_MEDO.find(m => m[0] === n);
+      const e = EFEITOS_MEDO.find(m => m[0] === n), origem = `${DO_MEDO}: ${e[1]}`;
+      const rodadas = [10, 15, 18].includes(n) ? await rolarSolto(`${e[1]}: rodadas`, '1d4', quem(), { contra: true }) : 1;
+      const trauma = n === 18 ? await rolarSolto('Trauma: atributo', '1d6', quem(), { contra: true }) : 6;
+      const perde = n === 18 && ATRIBUTOS.find(a => a.id === FERIMENTOS[trauma - 1]);
       ficha.medos.push({ uid: uid(), n });
-      if (e[3]) marcarCondicao(ficha, e[3], `Efeito de medo: ${e[1]}`);
+      if (entregar) ficha.usosCena.entregue = 1; else ficha.usosCena.medo = jaTeve + 1;
+      // o medo entra no lugar da loucura: enlouquecendo só com o efeito 19 (SaH p. 88)
+      if (n !== 19 && !ficha.origemCondicao.enlouquecendo) ficha.condicoes = ficha.condicoes.filter(c => c !== 'enlouquecendo');
+      if (e[3]) marcarCondicao(ficha, e[3], origem);
+      if ([4, 15, 18].includes(n) && ficha.condicoes.includes(e[3])) ficha.prazosCondicao[e[3]] = rodadas;
+      if (perde) {
+        ficha.atributos[perde.id] = Math.max(0, ficha.atributos[perde.id] - 1);
+        adicionarMarcador(ficha, { nome: `−1 de ${perde.nome} (permanente)`, texto: 'Trauma de um efeito de medo.', origem, dura: 'permanente', desfazer: { atributo: perde.id, valor: 1 } });
+      }
+      if (n === 20) ficha.recursos.pv = 0;
       const d0 = derivar(ficha);
-      if (n === 2 && !d0.pd) { const ganho = Math.max(1, Math.floor((ficha.nex || 5) / 5)); recuperar(ficha, d0, 'san', ganho); ficha.efeitos.push({ uid: uid(), nome: 'Encorajamento', dura: 'proxima', nota: '+1d20 num teste à escolha', ef: { dadosTodas: 1 } }); }
+      if (n === 2 && !d0.pd) { const ganho = Math.max(1, Math.floor((ficha.nex || 5) / 5)); recuperar(ficha, d0, 'san', ganho); }
+      if (n === 2) adicionarMarcador(ficha, { tipo: 'positivo', nome: 'Encorajamento: +1d20', texto: 'Num teste à sua escolha, até o fim da cena.', origem, guarda: true });
       if (n === 3) ficha.efeitos.push({ uid: uid(), nome: 'Surto de adrenalina (medo)', dura: 'cena', nota: 'outras ações: Vontade DT 20', ef: { ataque: 5, dano: 5 } });
-      if (n === 10) ficha.efeitos.push({ uid: uid(), nome: 'Histeria (medo)', dura: 'cena', nota: 'dura 1d4 rodadas', ef: { dadosTodas: -1, ataqueDados: -1 } });
+      if (n === 10) ficha.efeitos.push({ uid: uid(), nome: 'Histeria (medo)', dura: 'cena', turnos: rodadas, nota: '', ef: { dadosTodas: -1 } });
       ctx.salvarFicha(normalizar(ficha)); Object.assign(ficha, normalizar(ficha)); ctx.render();
       ctx.avisar(`Medo ${n}: ${e[1]}. ${e[2]}`);
-      if (n === 18) await rolarDanoUI({ titulo: 'Trauma: atributo (1d6)', quem: quem(), formula: '1d6', rotulo: 'TRAUMA' });
+    },
+        'usar-guardado': el => { const ficha = f(); ficha.marcadores = ficha.marcadores.filter(m => m.uid !== el.dataset.uid); proxima.dados += 1; salvar(); ctx.avisar('+1d20 na próxima rolagem.'); },
+        'massivo-abrir': () => janelaMassivo(f()),
+        'massivo': async el => {
+      const ficha = ctx.fichas().find(x => x.id === el.dataset.id), dt = ficha?.recursos.massivo; fecharModal(); if (!dt) return;
+      const nome = ficha.nome || 'Agente', p = derivar(ficha).PER.fortitude; let passou = el.dataset.r === 'passou';
+      if (el.dataset.r === 'rolar') { const r = await testar({ titulo: `Dano massivo · Fortitude DT ${dt}`, quem: nome, pericia: 'fortitude', dados: p.dados, bonus: p.bonus, extra: p.extra }, p.atrUsado, ficha, dt); passou = r.total >= dt; }
+      const agora = ctx.fichas().find(x => x.id === el.dataset.id); if (!agora) return;
+      agora.recursos.massivo = 0;
+      if (!passou && !temOpcional(agora, 'ferimentos')) agora.recursos.pv = 0;
+      ctx.salvarFicha(agora); ctx.render();
+      if (!passou && temOpcional(agora, 'ferimentos')) return acoesFicha(ctx)['rolar-ferimento']({ dataset: { id: agora.id } });
+      ctx.avisar(passou ? `${nome} aguentou o dano massivo.` : `${nome} caiu a 0 PV: inconsciente e morrendo.`, !passou);
     },
         'status-condicao-de-novo': el => { const ficha = f(); marcarCondicao(ficha, el.dataset.id); salvar(); }, // sofreu a mesma condição outra vez: vira a mais grave
         'status-tirar-condicao': el => {
@@ -482,22 +523,19 @@ export function acoesAgente(ctx, h) {
       const max = { pv: d.pv, pe: d.pe, san: d.san, pd: d.pdMax }[k];
       const novo = d.atual[k] + q * Number(el.dataset.sinal);
       if (Number(el.dataset.sinal) < 0 && ['pv', 'san', 'pd'].includes(k)) sofrerDano(ficha, d, q, { tipo: k === 'pv' ? 'pv' : 'mental' });
-      else ficha.recursos[k] = Math.min(max, novo);
+      else ficha.recursos[k] = Math.max(0, Math.min(max, novo));
       if (k === 'pv' && Number(el.dataset.sinal) < 0) { document.body.classList.remove('levou-dano'); void document.body.offsetWidth; document.body.classList.add('levou-dano'); setTimeout(() => document.body.classList.remove('levou-dano'), 750); }
-      if (k === 'pv' && ficha.recursos.pv > 0) ficha.recursos.morrendo = 0;
-      if (k === 'san' && ficha.recursos.san > 0) ficha.recursos.enlouquecendo = 0;
       salvar();
     },
-        'rec-cheio': el => { const ficha = f(); ficha.recursos[el.dataset.rec] = null; if (el.dataset.rec === 'pv') ficha.recursos.morrendo = 0; salvar(); },
+        'rec-cheio': el => { const ficha = f(); ficha.recursos[el.dataset.rec] = null; salvar(); },
         'contador': el => { const ficha = f(); const max = el.dataset.c === 'morrendo' ? derivar(ficha).limiteMorrendo : 3; ficha.recursos[el.dataset.c] = Math.min(max, ficha.recursos[el.dataset.c] + 1); salvar(); if (ficha.recursos[el.dataset.c] >= max) ctx.avisar(el.dataset.c === 'morrendo' ? `${max === 3 ? 'Três' : max} turnos morrendo: o agente morreu.` : 'Três turnos enlouquecendo: o agente ficou insano.', true); },
-        'contador-curar': el => { const ficha = f(), c = el.dataset.c; ficha.recursos[c] = 0; ficha.recursos[c === 'morrendo' ? 'pv' : 'san'] = 1;
-      ficha.condicoes = ficha.condicoes.filter(x => x !== c); delete ficha.prazosCondicao[c]; delete ficha.origemCondicao[c]; salvar(); ctx.avisar(c === 'morrendo' ? 'Voltou com 1 PV.' : 'Voltou com 1 de Sanidade.'); },
+        'contador-curar': el => { const ficha = f(), pd = derivar(ficha).pd, pv = el.dataset.c === 'morrendo'; estabilizar(ficha, el.dataset.c, pv ? 'pv' : pd ? 'pd' : 'san'); salvar(); ctx.avisar(pv ? 'Estabilizado: acordou e não está mais morrendo.' : `Acalmado: ${pd ? 'PD' : 'Sanidade'} volta com pelo menos 1.`); },
         'condicao': el => { const ficha = f(); const id = el.dataset.id; if (ficha.condicoes.includes(id)) {
         ficha.condicoes = ficha.condicoes.filter(c => c !== id);
         delete ficha.prazosCondicao[id]; delete ficha.origemCondicao[id];
       } else { ficha.condicoes.push(id); const n = perderFoco(ficha); if (n) ctx.avisar(`Perdeu o foco: ${n} ritual(is) retido(s) soltos. Os ${derivar(ficha).pd ? 'PD' : 'PE'} máximos voltaram; os atuais não.`, true); }
       salvar(); },
-        'rolar-ferimento': async () => { const n = await rolarSolto('Ferimento', '1d6', quem()), ficha = f(); const atr = FERIMENTOS[n - 1]; if (atr) { ficha.ferimentos.push(atr); salvar(); } ctx.avisar(`1d6 = ${n}: ${atr ? 'ferimento em ' + ATRIBUTOS.find(a => a.id === atr).nome : 'ferimento superficial (nenhum atributo)'}.`); },
+        'rolar-ferimento': async el => { const n = await rolarSolto('Ferimento', '1d6', quem()), ficha = ctx.fichas().find(x => x.id === el?.dataset?.id) || f(); const atr = FERIMENTOS[n - 1]; if (atr) { ficha.ferimentos.push(atr); ctx.salvarFicha(ficha); ctx.render(); } ctx.avisar(`1d6 = ${n}: ${atr ? 'ferimento em ' + ATRIBUTOS.find(a => a.id === atr).nome : 'ferimento superficial (nenhum atributo)'}.`); },
         'remover': el => { const ficha = f(); const lista = ficha[el.dataset.lista]; const i = Number(el.dataset.i); const nome = lista[i]?.nome || ''; if (['poderes', 'protecoes', 'habilidadesProprias', 'itens'].includes(el.dataset.lista) && nome && !confirm(`Remover "${nome}"?`)) return; if (['armas', 'protecoes', 'itens'].includes(el.dataset.lista)) registrarMaldições(ficha);
     if (el.dataset.lista === 'poderes' && lista[i]?.id === 'transcender') {
       const associado = registrosTranscender(ficha).get(lista[i].uid);

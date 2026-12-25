@@ -1,17 +1,17 @@
-import { sofrerDano, resolverCondicoesDoTurno, iniciarTurno, encerrarTurno, fimDeCena, lembreteSustentados, media, d as dado, textoTeste, registrarVirada, desfazerVirada } from './combate.js?v=0.83';
-import { DOENCAS, VENENOS, ELEMENTOS, ATRIBUTOS, CONDICOES, EVENTOS_INVESTIGACAO, CLASSES, LIVROS_DIGITALIZADOS } from './catalogo.js?v=0.83';
-import { temPeso, derivar, normalizar, fotoDoEstado } from './regras.js?v=0.83';
-import { classeDaFicha } from './natureza.js?v=0.83';
-import { carregarMestre, mestreDeFora, mestreTrocado, salvarMestre } from './armazenamento.js?v=0.83';
-import { avisar, esc, uid, inteiro, semAcento, sigilo, escolherArquivo, comSinal, reduzirImagem, abertos, botaoAbrir, recolhida } from './util.js?v=0.83';
-import { rolarTesteUI, rolarDanoUI, testeSolto, ensaiar, abrirModal, fecharModal, ouvintesRolagem } from './rolagem.js?v=0.83';
-import { SUB_MISSAO, normalizarCaso, normalizarRelatorio, telaCasos, telaRelatorios, janelaMissao, acoesMissao } from './missao.js?v=0.83';
-import { comandoEntrega, janelaEntregar } from './entrega.js?v=0.83';
-import { condicaoPropria, noLivro, opcoesDoLivro, normalizarHomebrew, abaHomebrew, campoHomebrew, acoesHomebrew, exportarPacote } from './homebrew.js?v=0.83';
-import { acoesCrisHomebrew, abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.83';
-import { mesa, assistindo, tirarDaMesa, publicarMapa, ligarMesaACampanha, itemDoFeed, quandoJogadorVoltar, exibirAosJogadores, abrirMesa, fecharMesa, publicarIniciativa, comandoParaJogador, linkConvite, mostrarAosJogadores, imagemValida, enviarHomebrew, guardarRecebidos, publicarLivro } from './mesa.js?v=0.83';
-import { camposDaCampanha, ligarCampanhas, garantirCampanha, campanhaAberta, codigoDaCampanha, guardarCodigo, jogadorNaCampanha, rolagemNaSessao, botaoSessao, telaCampanhas, abaCampanha, acoesCampanha } from './campanha.js?v=0.83';
-import { camposDoMapa, ligarMapas, abaMapa, acoesMapa, campoMapa } from './mapa.js?v=0.83';
+import { sofrerDano, resolverCondicoesDoTurno, iniciarTurno, encerrarTurno, fimDeCena, lembreteSustentados, media, d as dado, textoTeste, registrarVirada, desfazerVirada } from './combate.js?v=0.84.1';
+import { DOENCAS, VENENOS, ELEMENTOS, ATRIBUTOS, CONDICOES, EVENTOS_INVESTIGACAO, CLASSES, LIVROS_DIGITALIZADOS } from './catalogo.js?v=0.84.1';
+import { temPeso, derivar, normalizar, fotoDoEstado } from './regras.js?v=0.84.1';
+import { classeDaFicha } from './natureza.js?v=0.84.1';
+import { carregarMestre, mestreDeFora, mestreTrocado, salvarMestre } from './armazenamento.js?v=0.84.1';
+import { avisar, esc, uid, inteiro, semAcento, sigilo, escolherArquivo, comSinal, reduzirImagem, abertos, botaoAbrir, recolhida } from './util.js?v=0.84.1';
+import { rolarTesteUI, rolarDanoUI, testeSolto, ensaiar, abrirModal, fecharModal, ouvintesRolagem } from './rolagem.js?v=0.84.1';
+import { SUB_MISSAO, normalizarCaso, normalizarRelatorio, telaCasos, telaRelatorios, janelaMissao, acoesMissao } from './missao.js?v=0.84.1';
+import { comandoEntrega, janelaEntregar } from './entrega.js?v=0.84.1';
+import { condicaoPropria, noLivro, opcoesDoLivro, normalizarHomebrew, abaHomebrew, campoHomebrew, acoesHomebrew, exportarPacote } from './homebrew.js?v=0.84.1';
+import { acoesCrisHomebrew, abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.84.1';
+import { mesa, assistindo, tirarDaMesa, publicarMapa, ligarMesaACampanha, itemDoFeed, quandoJogadorVoltar, exibirAosJogadores, abrirMesa, fecharMesa, publicarIniciativa, comandoParaJogador, linkConvite, mostrarAosJogadores, imagemValida, enviarHomebrew, guardarRecebidos, publicarLivro } from './mesa.js?v=0.84.1';
+import { camposDaCampanha, ligarCampanhas, garantirCampanha, campanhaAberta, codigoDaCampanha, guardarCodigo, jogadorNaCampanha, rolagemNaSessao, botaoSessao, telaCampanhas, abaCampanha, acoesCampanha } from './campanha.js?v=0.84.1';
+import { camposDoMapa, ligarMapas, abaMapa, acoesMapa, campoMapa } from './mapa.js?v=0.84.1';
 // ═══════════ bestiario ═══════════
 // Fichas de referência. As habilidades de texto são resolvidas pelo mestre.
 export const AMEACAS_BASE = [
@@ -69,7 +69,7 @@ export function definirBestiario(lista) { BESTIARIO = lista.map(preparar); retur
 export async function carregarBestiario() {
   if (BESTIARIO) return BESTIARIO;
   let lista = [];
-  try { const r = await fetch('dados/bestiario.json?v=0.83'); if (r.ok) lista = await r.json(); } catch (e) { console.warn('Bestiário indisponível', e); }
+  try { const r = await fetch('dados/bestiario.json?v=0.84.1'); if (r.ok) lista = await r.json(); } catch (e) { console.warn('Bestiário indisponível', e); }
   return definirBestiario(lista);
 }
 const CULTISTAS = /^(iniciado|investido|líder de culto)$/i;
@@ -190,7 +190,7 @@ function normalizarMestre(m) {
       encontro: m.combate?.encontro?.nome ? { id: txt(m.combate.encontro.id, 60), nome: txt(m.combate.encontro.nome, 100) } : null,
       participantes: (Array.isArray(m.combate?.participantes) ? m.combate.participantes : []).slice(0, 40).map(p => ({
         uid: txt(p?.uid, 60) || uid(), nome: txt(p?.nome, 80) || '?', tipo: ['agente', 'jogador', 'npc'].includes(p?.tipo) ? p.tipo : 'ameaca', ref: txt(p?.ref, 80),
-        ini: p?.ini == null || p.ini === '' ? null : inteiro(p.ini, -50, 99, 0), pv: inteiro(p?.pv, -9999, 99999, 0), pvMax: inteiro(p?.pvMax, 1, 99999, 1), nota: txt(p?.nota, 200),
+        ini: p?.ini == null || p.ini === '' ? null : inteiro(p.ini, -50, 99, 0), pv: inteiro(p?.pv, 0, 99999, 0), pvMax: inteiro(p?.pvMax, 1, 99999, 1), nota: txt(p?.nota, 200),
         condicoes: (Array.isArray(p?.condicoes) ? p.condicoes : []).filter(c => CONDICOES.some(x => x.id === c)).slice(0, 40),
         proprias: (Array.isArray(p?.proprias) ? p.proprias : []).filter(m => txt(m?.nome, 80)).slice(0, 20).map(m => ({ hb: txt(m.hb, 60), nome: txt(m.nome, 80), turnos: inteiro(m.turnos, 0, 99, 0) })),
       })),
@@ -568,11 +568,12 @@ export function danoNoParticipante(ctx, p, valor, { mental = false } = {}) {
   const ficha = fichaVinculada(ctx, p);
   if (ficha) {
     const d = derivar(ficha);
-    if (valor > 0) { const r = sofrerDano(ficha, d, valor, { tipo: mental ? 'mental' : 'pv', rd: mental ? d.rdMental : d.rd }); p.pv = ficha.recursos.pv; ctx.salvarFicha(ficha); return `${p.nome}: −${r?.total ?? valor} ${mental ? (d.pd ? 'PD' : 'SAN') : 'PV'}`; }
+    if (valor > 0) { const r = sofrerDano(ficha, d, valor, { tipo: mental ? 'mental' : 'pv', rd: mental ? d.rdMental : d.rd }); p.pv = ficha.recursos.pv; ctx.salvarFicha(ficha); return `${p.nome}: −${r?.total ?? valor} ${mental ? (d.pd ? 'PD' : 'SAN') : 'PV'}${ficha.recursos.massivo ? ` · dano massivo: Fortitude DT ${ficha.recursos.massivo}` : ''}`; }
     atualizaPv(ctx, p, d.atual.pv - valor); return `${p.nome}: +${-valor} PV`;
   }
-  if (mental) return `${p.nome}: ameaças não têm Sanidade (anote o efeito)`;
-  p.pv = Math.min(p.pvMax, p.pv - valor);
+  // dano mental tira PV das ameaças da Realidade (LR p. 82)
+  if (mental && !['Pessoa', 'Cultista', 'Animal'].includes(fichaDe(p.ref)?.tipo)) return `${p.nome}: criaturas não têm Sanidade (anote o efeito)`;
+  p.pv = Math.max(0, Math.min(p.pvMax, p.pv - valor));
   return `${p.nome}: ${valor > 0 ? `−${valor}` : `+${-valor}`} PV (${p.pv}/${p.pvMax}${p.pv <= 0 ? ', caído' : ''})`;
 }
 const opcoesAlvo = (ctx, menos = -1) => mestre.combate.participantes.map((p, i) => i === menos ? '' : `<option value="${i}">${esc(p.nome)}${(d => d != null ? ` · Defesa ${d}` : '')(defesaDe(ctx, p))}</option>`).join('');
@@ -808,11 +809,10 @@ const passarTurnoProprias = p => { if (p?.proprias) p.proprias = p.proprias.flat
 function atualizaPv(ctx, participante, valor) {
   const ficha = fichaVinculada(ctx, participante);
   const dd = ficha ? derivar(ficha) : null;
-  const pv = Math.min(dd?.pv ?? participante.pvMax, Number(valor) || 0);
+  const pv = Math.max(0, Math.min(dd?.pv ?? participante.pvMax, Number(valor) || 0));
   participante.pv = pv;
   if (ficha) {
     ficha.recursos.pv = pv;
-    if (pv > 0) ficha.recursos.morrendo = 0;
     ctx.salvarFicha(ficha);
   }
 }
@@ -850,7 +850,7 @@ export function acoesMestre(ctx) {
       const j = mesa.jogadores[el.dataset.peer];
       if (!j?.online || j.acesso !== 'editar') return;
       const campos = j.pd != null ? ['pv', 'pd'] : ['pv', 'pe', 'san'];
-      abrirModal(`Recursos · ${j.nome}`, `<div class="grade c2">${campos.map(k => `<label class="campo"><span>${k.toUpperCase()}</span><input type="number" min="-999" max="9999" data-m-j-recurso="${k}" value="${esc(j[k])}" data-original="${esc(j[k])}"></label>`).join('')}</div>`,
+      abrirModal(`Recursos · ${j.nome}`, `<div class="grade c2">${campos.map(k => `<label class="campo"><span>${k.toUpperCase()}</span><input type="number" min="0" max="9999" data-m-j-recurso="${k}" value="${esc(j[k])}" data-original="${esc(j[k])}"></label>`).join('')}</div>`,
         `<button class="btn sangue" data-acao="m-j-recursos-salvar" data-peer="${esc(el.dataset.peer)}">Aplicar alterações</button>`);
     },
     'm-j-recursos-salvar': el => {
@@ -1106,8 +1106,6 @@ export function acoesMestre(ctx) {
         const d = derivar(ficha);
         for (const msg of resolverCondicoesDoTurno(ficha, derivar, ...sortes)) ctx.avisar(`${ficha.nome}: ${msg}`);
         const sustentar = lembreteSustentados(ficha, d); if (sustentar) ctx.avisar(`${ficha.nome}: ${sustentar}`);
-        if (d.atual.pv <= 0) ficha.recursos.morrendo = Math.min(d.limiteMorrendo, ficha.recursos.morrendo + 1);
-        if (!d.pd && d.atual.san <= 0) ficha.recursos.enlouquecendo = Math.min(3, ficha.recursos.enlouquecendo + 1);
         if (temPeso(ficha, 'tosse') && tosse(6) === 1) ctx.avisar(`${ficha.nome}: crise de tosse, perde este turno.`);
         ctx.salvarFicha(ficha);
       }

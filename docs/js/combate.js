@@ -1,3 +1,4 @@
+import { ELEMENTOS, RITUAIS_DE_ARMA, RITUAIS_EM_SI } from './catalogo.js?v=0.84.1';
 // ═══════════ dados ═══════════
 // dados.js — rola dados. Base: dados.js do Tabuleiro do Arcana (sorteio justo com crypto)
 // + o TESTE do Ordem Paranormal: rola N d20 e fica com o MELHOR (ou o PIOR, se o atributo for 0).
@@ -120,7 +121,7 @@ export function sofrerDano(ficha, d, quantidade, { tipo = 'pv', rd = 0, metade =
   const total = Math.max(0, Math.floor(quantidade / (2 ** metade)) - Math.max(0, rd));
   const absorvido = recurso === 'pv' && !ignorarTemp ? Math.min(ficha.recursos.pvTemp, total) : 0;
   ficha.recursos.pvTemp -= absorvido;
-  ficha.recursos[recurso] = d.atual[recurso] - (total - absorvido);
+  ficha.recursos[recurso] = Math.max(0, d.atual[recurso] - (total - absorvido)); // não existem PV negativos (LR p. 88)
   let peitoral;
   if (recurso === 'pv' && !ficha.morto && d.atual.pv > 0 && ficha.recursos.pv <= 0
     && ficha.itens?.some(i => i.nome === 'Peitoral da Segunda Chance' && i.ativo && i.qtd > 0)) {
@@ -133,11 +134,12 @@ export function sofrerDano(ficha, d, quantidade, { tipo = 'pv', rd = 0, metade =
       const dadosCura = risco === 1 ? [] : Array.from({ length: 4 }, () => rolarDado(10));
       ficha.morto = risco === 1;
       ficha.recursos.pv = Math.min(d.pv, dadosCura.reduce((soma, valor) => soma + valor, 0));
-      ficha.recursos.morrendo = 0;
       ficha.condicoes = ficha.condicoes.filter(c => c !== 'morrendo');
       peitoral = { risco, dadosCura, morto: ficha.morto };
     }
   }
+  // Dano massivo (LR p. 88): metade dos PV totais de uma vez, sem cair a 0. Perda de vida não é dano. A ficha guarda a DT até o teste ser feito.
+  if (recurso === 'pv' && !ignorarTemp) ficha.recursos.massivo = ficha.recursos.pv > 0 && !peitoral && total >= d.pv / 2 ? 15 + 2 * Math.floor(total / 10) : ficha.recursos.pv > 0 ? ficha.recursos.massivo || 0 : 0;
   return { total, absorvido, recurso, atual: ficha.recursos[recurso], ...(peitoral ? { peitoral } : {}) };
 }
 
@@ -146,6 +148,13 @@ export function recuperar(ficha, d, recurso, quantidade) {
   const novo = Math.min(maximo, d.atual[recurso] + quantidade);
   ficha.recursos[recurso] = novo;
   return novo;
+}
+// Primeiros Socorros (LR p. 46) e Acalmar (LR p. 44): tira a condição e deixa com 1. Os turnos já contados na cena continuam valendo, e a próxima vez fica 5 mais difícil.
+export const dtSocorro = (ficha, c) => 20 + 5 * (ficha.usosCena[`socorro-${c}`] || 0);
+export function estabilizar(ficha, c = 'morrendo', recurso = 'pv') {
+  for (const x of c === 'morrendo' ? ['morrendo', 'inconsciente'] : [c]) { ficha.condicoes = ficha.condicoes.filter(y => y !== x); delete ficha.prazosCondicao[x]; delete ficha.origemCondicao[x]; }
+  if (ficha.recursos[recurso] === 0) ficha.recursos[recurso] = 1;
+  ficha.usosCena[`socorro-${c}`] = (ficha.usosCena[`socorro-${c}`] || 0) + 1;
 }
 
 export const EVOLUCAO_CONDICAO = { abalado: 'apavorado', fraco: 'debilitado', debilitado: 'inconsciente', fatigado: 'exausto', exausto: 'inconsciente', frustrado: 'esmorecido' };
@@ -173,7 +182,7 @@ export function perderFoco(ficha) {
   if (!ficha.rituaisRetidos?.length) return 0;
   const efetivas = condicoesEfetivas(ficha.condicoes);
   if (!['atordoado', 'exausto', 'pasmo'].some(c => efetivas.has(c))) return 0;
-  const n = ficha.rituaisRetidos.length; ficha.rituaisRetidos = []; return n;
+  const soltos = ficha.rituaisRetidos; ficha.rituaisRetidos = []; for (const r of soltos) tirarRitual(ficha, r.uid); return soltos.length;
 }
 // ═══════════ status (condições com origem e marcadores) ═══════════
 // Marcador: algo que vale no personagem e não é uma condição do catálogo nem um efeito com bônus automático
@@ -181,8 +190,8 @@ export function perderFoco(ficha) {
 // dura: 'cena' (some no Fim da cena), 'turno' (some depois de N fins de turno), 'permanente' (só sai à mão).
 // desfazer: { atributo, valor } — ao tirar o marcador, o jogador pode devolver o atributo.
 const novoUid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-export function adicionarMarcador(ficha, { tipo = 'negativo', nome, texto = '', origem = '', dura = 'cena', turnos = 0, desfazer = null }) {
-  ficha.marcadores = [...(ficha.marcadores || []), { uid: novoUid(), tipo, nome, texto, origem, dura, turnos, desfazer }].slice(-40);
+export function adicionarMarcador(ficha, { tipo = 'negativo', nome, texto = '', origem = '', dura = 'cena', turnos = 0, desfazer = null, guarda = false }) {
+  ficha.marcadores = [...(ficha.marcadores || []), { uid: novoUid(), tipo, nome, texto, origem, dura, turnos, desfazer, ...(guarda ? { guarda } : {}) }].slice(-40);
 }
 // Põe a condição e guarda de onde ela veio (também na condição que ela vira, ex.: abalado → apavorado)
 export function marcarCondicao(ficha, id, origem) {
@@ -207,6 +216,19 @@ export function adicionarCondicao(ficha, id) {
 export function resolverCondicoesDoTurno(ficha, calcular, rolarDado = dado, testar = rolarTeste) {
   const avisos = [];
   let d = calcular(ficha);
+  // Três turnos iniciados na mesma cena, seguidos ou não (LR p. 88)
+  for (const [c, nome, limite, fim] of [['morrendo', 'Morrendo', d.limiteMorrendo, 'o agente morre'], ['enlouquecendo', 'Enlouquecendo', 3, 'o agente fica insano e passa para o mestre']]) if (ficha.condicoes.includes(c)) {
+    const n = ficha.recursos[c] = Math.min(limite, ficha.recursos[c] + 1);
+    avisos.push(`${nome}: turno ${n} de ${limite}${n >= limite ? `, ${fim}` : ''}.`);
+  }
+  // Se entregou ao medo: na rodada seguinte, 1d4 de Sanidade por nível e fim de paralisado e inconsciente (SaH p. 88)
+  if (ficha.usosCena.entregue === 1) {
+    let q = 0; for (let i = Math.max(1, Math.ceil((ficha.nex || 5) / 5)); i > 0; i--) q += rolarDado(4, 'Se entregar ao medo: Sanidade');
+    recuperar(ficha, d, d.pd ? 'pd' : 'san', q); ficha.usosCena.entregue = 2;
+    const saem = ['paralisado', ...(d.atual.pv > 0 ? ['inconsciente'] : [])];
+    ficha.condicoes = ficha.condicoes.filter(c => !saem.includes(c)); for (const c of saem) delete ficha.prazosCondicao[c];
+    limparOrigens(ficha); avisos.push(`Entregue ao medo: +${q} ${d.pd ? 'PD' : 'de Sanidade'}.`); d = calcular(ficha);
+  }
   if (d.condicoesEfetivas.has('em-chamas')) {
     const q = rolarDado(6, 'Em Chamas');
     sofrerDano(ficha, d, q, { rd: d.rd });
@@ -231,7 +253,34 @@ export function resolverCondicoesDoTurno(ficha, calcular, rolarDado = dado, test
 // 1 PE no começo de cada turno, e só um por vez (dois com o poder Fluxo de Poder). Nada termina sozinho pelo turno: quem joga decide.
 export function pararSustentado(ficha, uid) {
   ficha.sustentados = (ficha.sustentados || []).filter(r => r.uid !== uid);
+  tirarRitual(ficha, uid);
+}
+// Tira da ficha e das armas o que um ritual sustentado ou retido mantinha
+export function tirarRitual(ficha, uid) {
   ficha.efeitos = ficha.efeitos.filter(e => e.mec !== uid);
+  rituaisDasArmas(ficha, r => r.mec !== uid);
+}
+function rituaisDasArmas(ficha, fica) {
+  for (const a of ficha.armas) if (a.rituais) { a.rituais = a.rituais.filter(fica); if (!a.rituais.length) delete a.rituais; }
+}
+// Põe na ficha o ritual que acabou de ser conjurado: na arma escolhida ou em quem conjura. Conjurar de novo troca o anterior.
+// mec: sustentado ou retido que o mantém ('' = até o fim da cena). maisDados: dados a mais do efeito elemental. Devolve o que mudou, em texto
+export function ritualNaFicha(ficha, { id, nome, forma, elemento, armaUid, mec = '', maisDados = 0 }) {
+  const emSi = RITUAIS_EM_SI[id]?.[forma], daArma = RITUAIS_DE_ARMA[id]?.[forma];
+  if (emSi) {
+    ficha.efeitos = [...ficha.efeitos.filter(e => e.uid !== `rit:${id}`), { uid: `rit:${id}`, nome, dura: 'cena', nota: emSi.nota, ef: structuredClone(emSi.ef), ...(mec ? { mec } : {}) }];
+    return 'ligado em Efeitos ativos';
+  }
+  if (!daArma) return '';
+  const dados = daArma.dados ? daArma.dados.replace(/^\d+/, n => Number(n) + maisDados) : '', a = ficha.armas.find(x => x.uid === armaUid);
+  if (!a) return `some na arma do aliado: ${dados ? `+${dados} de dano` : textoRitualDaArma({ id, forma })}`;
+  const r = { id, forma, elemento, dados, ...(mec ? { mec } : {}) };
+  a.rituais = [...(a.rituais || []).filter(x => x.id !== id), r];
+  return `${a.nome} ganhou ${textoRitualDaArma(r)}`;
+}
+export function textoRitualDaArma(r) {
+  const x = RITUAIS_DE_ARMA[r.id][r.forma];
+  return r.dados ? `+${r.dados} de dano${r.elemento ? ` de ${ELEMENTOS.find(e => e.id === r.elemento).nome}` : ''}` : [`+${x.bonus} no ataque`, `+${x.margem} na margem de ameaça`, x.mult && `+${x.mult} no multiplicador de crítico`].filter(Boolean).join(', ');
 }
 // Marca como pago neste turno (e põe na lista). Devolve os nomes dos que terminaram para este caber
 export function manterSustentado(ficha, uid, nome) {
@@ -260,27 +309,31 @@ export function encerrarTurno(ficha) {
   for (const [id, prazo] of Object.entries(ficha.prazosCondicao || {})) {
     if (prazo > 1) ficha.prazosCondicao[id]--;
     else {
+      const travado = id === 'paralisado' ? ficha.origemCondicao[id] : ''; // efeitos de medo 15 e 18: a paralisia vira abalado
       ficha.condicoes = ficha.condicoes.filter(c => c !== id);
       delete ficha.prazosCondicao[id];
+      if (travado?.startsWith(DO_MEDO) && ficha.medos.some(m => [15, 18].includes(m.n))) marcarCondicao(ficha, 'abalado', travado);
     }
   }
+  ficha.efeitos = ficha.efeitos.flatMap(e => !e.turnos ? [e] : e.turnos > 1 ? [{ ...e, turnos: e.turnos - 1 }] : []);
   limparOrigens(ficha);
   ficha.marcadores = (ficha.marcadores || []).flatMap(m => m.dura !== 'turno' ? [m] : m.turnos > 1 ? [{ ...m, turnos: m.turnos - 1 }] : []);
 }
 
 export function fimDeCena(ficha) {
   zerarUsos(ficha, 'rodada'); zerarUsos(ficha, 'cena');
-  ficha.efeitos = ficha.efeitos.filter(e => e.dura === 'interludio'); ficha.sustentados = [];
+  const retidos = new Set((ficha.rituaisRetidos || []).map(r => r.uid)); // retido dura até soltar
+  ficha.efeitos = ficha.efeitos.filter(e => e.dura === 'interludio' || retidos.has(e.mec)); ficha.sustentados = []; rituaisDasArmas(ficha, r => retidos.has(r.mec));
   ficha.poderes = ficha.poderes.filter(p => p.ate !== 'cena');
   const permanentes = new Set(['doente', 'petrificado', 'envenenado', 'asfixiado', 'inconsciente', 'morrendo', 'enlouquecendo']);
-  ficha.condicoes = ficha.condicoes.filter(c => permanentes.has(c) && !ficha.prazosCondicao?.[c]);
+  ficha.condicoes = ficha.condicoes.filter(c => (permanentes.has(c) || ficha.origemCondicao?.[c]?.startsWith(DO_MEDO)) && !ficha.prazosCondicao?.[c]); // medo: até recuperar Sanidade
   ficha.prazosCondicao = {};
   limparOrigens(ficha);
   ficha.marcadores = (ficha.marcadores || []).filter(m => m.dura === 'permanente');
   ficha.turnoManualIniciado = false;
   ficha.itens = ficha.itens.filter(i => !i.expiraCena);
   ficha.gastoTurno = 0;
-  ficha.recursos.peTemp = 0;
+  ficha.recursos.peTemp = ficha.recursos.pvTemp = ficha.recursos.massivo = 0; // pontos temporários somem no fim da cena (LR p. 36)
   ficha.usosCena = {};
   ficha.numCena = (ficha.numCena || 0) + 1; // separa os gastos de PE por cena
   ficha.recursos.morrendo = 0;
@@ -318,5 +371,8 @@ export function desfazerVirada(ficha, reg) {
     const v = ['gastoTurno', 'numTurno'].includes(k) ? reg.antes[k] : reverter(reg.antes[k], reg.depois[k], ficha[k], k === 'recursos' ? reg.cheio : undefined);
     if (v === undefined) delete ficha[k]; else ficha[k] = structuredClone(v);
   }
-}import { zerarUsos } from './mecanica.js?v=0.83';
+}
+import { zerarUsos } from './mecanica.js?v=0.84.1';
+import { DO_MEDO } from './regras.js?v=0.84.1';
+
 

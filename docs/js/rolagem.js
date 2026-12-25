@@ -1,10 +1,10 @@
 // rolagem.js — rolar testes, ataques e dano; mostrar o resultado; guardar o histórico.
 // Os dados 3D (do Arcana) só MOSTRAM um resultado já sorteado: a animação não decide nada.
-import { d as sortear, rolarTeste, rolar, media, separar, comSinal, origemDoDano } from './combate.js?v=0.83';
-import { animateDice, diceAnimationsEnabled, setDiceAnimations, diceFromValues } from './dados3d.js?v=0.83';
-import { carregarRolagens, salvarRolagens } from './armazenamento.js?v=0.83';
-import { esc, avisar } from './util.js?v=0.83';
-import { somarDados } from './regras.js?v=0.83';
+import { d as sortear, rolarTeste, rolar, media, separar, comSinal, origemDoDano } from './combate.js?v=0.84.1';
+import { animateDice, diceAnimationsEnabled, setDiceAnimations, diceFromValues } from './dados3d.js?v=0.84.1';
+import { carregarRolagens, salvarRolagens } from './armazenamento.js?v=0.84.1';
+import { esc, avisar } from './util.js?v=0.84.1';
+import { somarDados } from './regras.js?v=0.84.1';
 let historico = carregarRolagens();
 // modificadores da PRÓXIMA rolagem (bandeja): dados a mais/menos e bônus fixo
 export const proxima = { dados: 0, bonus: 0, dt: '' };

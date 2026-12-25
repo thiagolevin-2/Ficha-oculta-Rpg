@@ -1,10 +1,10 @@
 // entrega.js — o mestre entrega um item, uma arma ou uma proteção direto no inventário de um jogador da mesa online.
-import { ARMAS, ITENS_CATALOGO, PROTECOES } from './catalogo.js?v=0.83';
-import { novoDoCatalogo } from './ficha-inventario.js?v=0.83';
-import { colocarNaFicha, noLivro, normalizarHomebrew, paraFicha } from './homebrew.js?v=0.83';
-import { normalizar } from './regras.js?v=0.83';
-import { abrirModal } from './rolagem.js?v=0.83';
-import { esc, inteiro, semAcento, uid } from './util.js?v=0.83';
+import { ARMAS, ITENS_CATALOGO, PROTECOES } from './catalogo.js?v=0.84.1';
+import { novoDoCatalogo } from './ficha-inventario.js?v=0.84.1';
+import { colocarNaFicha, noLivro, normalizarHomebrew, paraFicha } from './homebrew.js?v=0.84.1';
+import { normalizar } from './regras.js?v=0.84.1';
+import { abrirModal } from './rolagem.js?v=0.84.1';
+import { esc, inteiro, semAcento, uid } from './util.js?v=0.84.1';
 
 const LISTAS = { itens: ['Itens', ITENS_CATALOGO, 120], armas: ['Armas', ARMAS, 40], protecoes: ['Proteções', PROTECOES, 10] };
 const TIPOS = ['Arma', 'Proteção', 'Item', 'Munição', 'Item amaldiçoado'];

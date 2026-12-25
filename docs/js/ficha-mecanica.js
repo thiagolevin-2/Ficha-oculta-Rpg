@@ -1,10 +1,10 @@
 // ficha-mecanica.js — efeito mecânico: o editor (aba do homebrew e janela na ficha) e o botão Usar.
-import { derivar, normalizar } from './regras.js?v=0.83';
-import { marcarCondicao, recuperar, sofrerDano } from './combate.js?v=0.83';
-import { ACAO, ALCANCE, ALVOS, CONTADOS, CUSTOS, DT_COM, EM, ESCALA, FAZ, FORMAS, LISTAS, PASSA, QUANDO, RESISTE, SOZINHOS, aoUsar, daLista, fatorDe, USOS, efeitoValido, fontes, naForma, normalizarMecanica, temUso, textoEfeito, textoMecanica, textoResiste, textoUsos, zerarUsos } from './mecanica.js?v=0.83';
-import { abrirModal, fecharModal, rolarDanoUI } from './rolagem.js?v=0.83';
-import { gastar } from './ficha-base.js?v=0.83';
-import { esc, uid } from './util.js?v=0.83';
+import { derivar, normalizar } from './regras.js?v=0.84.1';
+import { marcarCondicao, recuperar, sofrerDano } from './combate.js?v=0.84.1';
+import { ACAO, ALCANCE, ALVOS, CONTADOS, CUSTOS, DT_COM, EM, ESCALA, FAZ, FORMAS, LISTAS, PASSA, QUANDO, RESISTE, SOZINHOS, aoUsar, daLista, fatorDe, USOS, efeitoValido, fontes, naForma, normalizarMecanica, temUso, textoEfeito, textoMecanica, textoResiste, textoUsos, zerarUsos } from './mecanica.js?v=0.84.1';
+import { abrirModal, fecharModal, rolarDanoUI } from './rolagem.js?v=0.84.1';
+import { gastar } from './ficha-base.js?v=0.84.1';
+import { esc, uid } from './util.js?v=0.84.1';
 
 // ---------- editor ----------
 // opção com um terceiro valor entra no grupo com esse nome
@@ -111,7 +111,7 @@ export function acoesMecanica(ctx, { f, salvar, quem }) {
         const r = await rolarDanoUI({ titulo: `${titulo}: ${{ dano: 'dano', cura: 'cura', pvTemp: e.alvo === 'pe' ? 'PE temporários' : 'PV temporários' }[e.faz]}`, quem: por, formula: e.vezes && fatorDe(ficha, e.vezes) > 0 ? `${e.formula}+${fatorDe(ficha, e.vezes)}` : e.formula, rotulo: { cura: 'CURA', pvTemp: e.alvo === 'pe' ? 'PE TEMP.' : 'PV TEMP.' }[e.faz] || (e.alvo ? ALVOS.dano.find(([k]) => k === e.alvo)[1].toUpperCase() : 'DANO') });
         const dono = ctx.fichas().find(y => y.id === id); if (!r || !dono) continue;
         if (e.faz === 'dano') { msgs.push(`${r.total} de dano`); continue; }
-        if (e.faz === 'cura') { const da = derivar(dono), k = e.alvo === 'pv' ? 'pv' : da.pd ? 'pd' : e.alvo; recuperar(dono, da, k, Math.max(0, r.total)); if (dono.recursos.pv > 0) dono.recursos.morrendo = 0; msgs.push(`+${r.total} ${k.toUpperCase()}`); }
+        if (e.faz === 'cura') { const da = derivar(dono), k = e.alvo === 'pv' ? 'pv' : da.pd ? 'pd' : e.alvo; recuperar(dono, da, k, Math.max(0, r.total)); msgs.push(`+${r.total} ${k.toUpperCase()}`); }
         else { dono.recursos[e.alvo === 'pe' ? 'peTemp' : 'pvTemp'] += Math.max(0, r.total); msgs.push(`+${r.total} ${e.alvo === 'pe' ? 'PE' : 'PV'} temporários`); }
         Object.assign(dono, normalizar(dono)); ctx.salvarFicha(dono); ctx.render();
       }

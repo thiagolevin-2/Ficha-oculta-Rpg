@@ -1,10 +1,10 @@
 // mecanica.js — o "efeito mecânico" de um homebrew (habilidade, item, proteção ou arma): dados e contas, sem tela.
 // { efeitos: [{ faz, alvo, valor | formula, vezes, quando, em, forma (ritual) }], forma (a última lançada), custo: { n, tipo }, usos: { n, por }, acao, alcance, resiste: { teste, com, dt, passa }, gastos, ligado }
-import { ATRIBUTOS, CONDICOES, ELEMENTOS, PERICIAS, TIPOS_DANO } from './catalogo.js?v=0.83';
-import { media } from './combate.js?v=0.83';
-import { novoDiaMonstro } from './monstruoso.js?v=0.83';
-import { classeNova, habilidadeVale, nivelAlcancado } from './natureza.js?v=0.83';
-import { nivelEquivalente, origemAtiva, trilhaDaFicha, trilhaLiberada } from './regras.js?v=0.83';
+import { ATRIBUTOS, CONDICOES, ELEMENTOS, PERICIAS, TIPOS_DANO } from './catalogo.js?v=0.84.1';
+import { media } from './combate.js?v=0.84.1';
+import { novoDiaMonstro } from './monstruoso.js?v=0.84.1';
+import { classeNova, habilidadeVale, nivelAlcancado } from './natureza.js?v=0.84.1';
+import { nivelEquivalente, origemAtiva, trilhaDaFicha, trilhaLiberada } from './regras.js?v=0.84.1';
 
 const int = (v, min, max) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : 0; };
 export const formulaCerta = v => { if (typeof v !== 'string' || v.length > 40) return false; try { media(v); return /\d/.test(v); } catch { return false; } };
@@ -27,7 +27,7 @@ export const ALVOS_BONUS = [...Object.entries(GRUPOS).flatMap(([g, l]) => Object
 export const ALVOS = {
   bonus: ALVOS_BONUS, dano: [['', 'Sem tipo'], ...Object.entries(TIPOS_DANO), ...ELEMENTOS.filter(e => e.id !== 'variavel' && e.id !== 'energia').map(e => [e.id, e.nome]), ['mental', 'mental']],
   cura: [['pv', 'PV'], ['san', 'Sanidade'], ['pe', 'PE']], pvTemp: [['', 'PV temporários'], ['pe', 'PE temporários']], condicao: CONDICOES.map(c => [c.id, c.nome]), tira: CONDICOES.map(c => [c.id, c.nome]),
-  dados: [['ataqueDados:', 'Testes de ataque'], ['dadosTodas:', 'Todas as perícias'], ...PERICIAS.map(p => [`dadosPericia:${p.id}`, p.nome + (['luta', 'pontaria'].includes(p.id) ? ' (fora de ataques)' : ''), 'Perícias'])],
+  dados: [['ataqueDados:', 'Testes de ataque'], ['dadosTodas:', 'Todas as perícias (e ataques)'], ...PERICIAS.map(p => [`dadosPericia:${p.id}`, p.nome + (['luta', 'pontaria'].includes(p.id) ? ' (fora de ataques)' : ''), 'Perícias'])],
   treina: PERICIAS.map(p => [p.id, p.nome]), prof: [['profTaticas', 'Armas táticas'], ['profPesadas', 'Armas pesadas'], ['profPesada', 'Proteções pesadas']],
 };
 export const EM = [['alvo', 'no alvo'], ['mim', 'em mim']];

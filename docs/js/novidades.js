@@ -1,7 +1,39 @@
 // novidades.js — o quadro "O que mudou" da aba Início. A versão mais nova vem primeiro; as outras ficam recolhidas.
-import { esc } from './util.js?v=0.83';
+import { esc } from './util.js?v=0.84.1';
 
 const NOVIDADES = [
+  { versao: '0.84.1', titulo: 'Amaldiçoar Arma e Fortalecimento Sensorial funcionando de verdade',
+    adicionado: [
+      'Botão "Conjurar Amaldiçoar Arma" (e "Conjurar Arma Atroz") no cartão de cada arma, em Combate, e dentro de Editar arma.',
+      'A janela de conjurar pergunta qual arma recebe o ritual e mostra as opções que a ficha tem: Acelerar, Ampliar, efeito elemental na 1ª etapa, componente, Extrapolar e as outras. O que falta liberar aparece no fim, com o motivo.',
+      'O cartão da arma mostra o ritual, quanto ele dá e até quando dura, com ✕ para tirar.',
+    ],
+    atualizado: [
+      'Macros: "Conjurar ao executar" abre a janela de conjurar com todas as opções para Amaldiçoar Arma, Arma Atroz e Fortalecimento Sensorial. Se o ritual já estiver valendo, a macro não cobra nem soma de novo.',
+    ],
+    corrigido: [
+      'Conjurar Amaldiçoar Arma gastava os PE e não mudava a arma. Agora o dano entra no ataque, também no revólver (na munição), e sai no fim da cena.',
+      'Fortalecimento Sensorial: conjurar liga o efeito na ficha. A forma verdadeira dá +10 em Defesa e Reflexos e imunidade a surpreendido e desprevenido; a discente e a verdadeira lembram o −1d20 dos inimigos contra você.',
+      'Editar arma: ao trocar a forma do Amaldiçoar Arma, o dano acompanha (a verdadeira é 4d6).',
+    ] },
+  { versao: '0.84', titulo: '0 PV, dano massivo, descanso e medo como no livro',
+    adicionado: [
+      'Botões "Estabilizar" e "Acalmar" no Status operacional, com a DT que sobe 5 a cada vez na cena.',
+      'Dano massivo: ao sofrer de uma vez metade ou mais dos PV totais, a janela do teste de Fortitude abre sozinha.',
+      'Efeito de medo Encorajamento: o +1d20 fica guardado até você escolher o teste.',
+    ],
+    atualizado: [
+      'O novo turno conta sozinho os turnos morrendo e enlouquecendo, na ficha e no combate do mestre.',
+      'Efeitos de medo: o site rola as rodadas, troca a paralisia por abalado, tira o ponto de atributo do Trauma e devolve a Sanidade de quem se entregou.',
+      'Mestre: dano mental tira PV de pessoas, cultistas e animais.',
+    ],
+    corrigido: [
+      'PV, PE, Sanidade e PD param em 0. Com 0 PV o agente fica inconsciente e morrendo; com 0 de Sanidade, enlouquecendo.',
+      'Curar PV só acorda. A contagem dos três turnos vale para a cena toda, mesmo com turnos separados.',
+      'PV temporários somem no fim da cena.',
+      'Dormir e alimentar-se: uma vez por interlúdio.',
+      'Efeitos de medo acabam ao recuperar 1 ponto de Sanidade. Histeria tira 1 dado dos ataques, e não 2.',
+    ] },
   { versao: '0.83', titulo: 'Painel da trilha, rituais e penalidades nos macros',
     adicionado: [
       'Janela "Painel da trilha" para todas as trilhas, com o texto completo do livro e os botões de cada habilidade. As habilidades da classe aparecem no mesmo painel.',

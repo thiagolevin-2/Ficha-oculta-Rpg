@@ -18,9 +18,9 @@
 //   comandos (cmd):    dano (tipo 'pv' | 'mental') · cura (recurso 'pv' | 'pe' | 'san' | 'pd') · condicoes {lista} · recursos {recursos}
 //                      propria {homebrew, tirar} (condição de homebrew) · item {lista, item | homebrew, qtd} (entrega no inventário)
 
-import { normalizarHomebrew } from './homebrew.js?v=0.83';
-import { avisar, inteiro, numero, uid } from './util.js?v=0.83';
-import { cenaRecebida, imagensDoMapa, luzDoToken } from './cenario.js?v=0.83';
+import { normalizarHomebrew } from './homebrew.js?v=0.84.1';
+import { avisar, inteiro, numero, uid } from './util.js?v=0.84.1';
+import { cenaRecebida, imagensDoMapa, luzDoToken } from './cenario.js?v=0.84.1';
 
 const PEERJS = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const PREFIXO = 'fichaoculta-mesa-';

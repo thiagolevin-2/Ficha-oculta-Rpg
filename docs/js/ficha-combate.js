@@ -1,21 +1,22 @@
 // Aba COMBATE: armas, ataques e dano (normal, crítico, médio), itens amaldiçoados, PE gastos por habilidade.
 
-import { registrarMaldições, AMALDICOADOS, NOMES_AMALDICOADOS, PROTECAO_ELEMENTAL, passivoAmaldicoado } from './amaldicoados.js?v=0.83';
-import { ataqueFurtivo, temTrilha, textoAssassinar, origemAtiva, derivar, normalizar, propsDaArma, temOpcional, usaPD, opcoesGasto, somarPartes } from './regras.js?v=0.83';
-import { sofrerDano, recuperar, marcarCondicao, textoTeste, textoDano, media } from './combate.js?v=0.83';
-import { ATRIBUTOS, PERICIA, ORIGEM, PODER, ARMAS, PROTECOES, ITENS_CATALOGO, ITEM_INFO, CONDICOES, TIPOS_DANO, PODER_PARANORMAL, PROPRIEDADES_ARMA, USAVEIS, MALDICOES_ARMA, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.83';
-import { esc, comSinal, sigilo, semAcento, inteiro, uid } from './util.js?v=0.83';
+import { registrarMaldições, AMALDICOADOS, NOMES_AMALDICOADOS, PROTECAO_ELEMENTAL, passivoAmaldicoado } from './amaldicoados.js?v=0.84.1';
+import { ataqueFurtivo, temTrilha, textoAssassinar, origemAtiva, derivar, normalizar, propsDaArma, temOpcional, usaPD, opcoesGasto, somarPartes } from './regras.js?v=0.84.1';
+import { sofrerDano, recuperar, marcarCondicao, textoTeste, textoDano, media, pararSustentado, textoRitualDaArma } from './combate.js?v=0.84.1';
+import { ATRIBUTOS, PERICIA, ORIGEM, PODER, ARMAS, PROTECOES, ITENS_CATALOGO, ITEM_INFO, CONDICOES, TIPOS_DANO, PODER_PARANORMAL, PROPRIEDADES_ARMA, USAVEIS, MALDICOES_ARMA, RITUAIS, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.84.1';
+import { esc, comSinal, sigilo, semAcento, inteiro, uid } from './util.js?v=0.84.1';
 
 
-import { rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.83';
-import { botaoDiasMaldicao, botaoElementoMaldicao, botoesConjuracao, botoesUsosMaldicoes, cartoesMod, efeitoDoItem, estaEquipado, ITENS_ABERTOS } from './ficha-inventario.js?v=0.83';
-import { painelMecanica } from './ficha-mecanica.js?v=0.83';
-import { painelAcoes, painelEfeitos } from './ficha-agente.js?v=0.83';
-import { multFrase, temFrase } from './ficha-trilha.js?v=0.83';
-import { abaMacros } from './ficha-macros.js?v=0.83';
-import { DURA, botaoUsar, cat, custoDivisao, miniatura, campoImagem, consumirProximas, gastar, janelaEscolha, janelaGasto, textoDivisao, textoGasto } from './ficha-base.js?v=0.83';
-import { acoesFicha } from './fichaUI.js?v=0.83';
-import { IMUNE } from './monstruoso.js?v=0.83';
+import { rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.84.1';
+import { botaoDiasMaldicao, botaoElementoMaldicao, botoesConjuracao, botoesUsosMaldicoes, cartoesMod, efeitoDoItem, estaEquipado, ITENS_ABERTOS } from './ficha-inventario.js?v=0.84.1';
+import { painelMecanica } from './ficha-mecanica.js?v=0.84.1';
+import { painelAcoes, painelEfeitos } from './ficha-agente.js?v=0.84.1';
+import { multFrase, temFrase } from './ficha-trilha.js?v=0.84.1';
+import { abaMacros } from './ficha-macros.js?v=0.84.1';
+import { armasDoRitual } from './ficha-rituais.js?v=0.84.1';
+import { DURA, botaoUsar, cat, custoDivisao, miniatura, campoImagem, consumirProximas, gastar, janelaEscolha, janelaGasto, textoDivisao, textoGasto } from './ficha-base.js?v=0.84.1';
+import { acoesFicha } from './fichaUI.js?v=0.84.1';
+import { IMUNE } from './monstruoso.js?v=0.84.1';
 
 // ---------- Aba COMBATE ----------
 export function abaCombate(f, d, ui = {}) {
@@ -106,7 +107,15 @@ function cartaoDaArma(f, d, a, i) {
       ${botao('rolar-dano', 'data-crit="0"', 'Dano', textoDano(a.formula), `média ${m.normal}`)}
       ${botao('rolar-dano', 'data-crit="1"', `Crítico ×${a.mult}`, critico, `média ${m.critico}`)}</div>
     ${temOpcional(f, 'municao') && a.capacidade ? `<div class="linha" style="margin-top:8px"><small>Munição: ${a.carregada}/${a.capacidade} · reserva ${a.reserva}</small><button class="btn pequeno" data-acao="recarregar" data-i="${i}">Recarregar</button><button class="btn pequeno" data-acao="adicionar-pacote" data-i="${i}">Usar pacote</button></div>` : ''}
+    ${a.automatica ? '' : rituaisNoCartao(f, d, f.armas[n], n)}
     ${contaDaArma(a)}</div>`;
+}
+// Os rituais que estão na arma, com ✕ para tirar, e os que a ficha conhece e pode conjurar nela
+function rituaisNoCartao(f, d, a, n) {
+  const tem = a.rituais || [], dura = r => (!r.mec ? 'até o fim da cena' : f.sustentados.some(x => x.uid === r.mec) ? 'enquanto sustentar' : 'enquanto retido');
+  const pode = d.rituais.map((r, i) => [r, i]).filter(([r]) => armasDoRitual(f, r.idCatalogo).includes(a));
+  return tem.length || pode.length ? `<div class="linha" style="margin-top:8px">${tem.map((r, j) => `<span class="etiqueta${r.elemento ? ` el-${r.elemento}` : ''}" ${r.elemento ? 'style="border-color:var(--el)"' : ''}>${esc(RITUAIS.find(x => x.id === r.id).nome)}: ${textoRitualDaArma(r)} · ${dura(r)} <button class="icone-btn" style="width:22px;height:22px" data-acao="tirar-ritual-arma" data-i="${n}" data-j="${j}" aria-label="Tirar ${esc(RITUAIS.find(x => x.id === r.id).nome)} de ${esc(a.nome)}">✕</button></span>`).join('')}
+    ${pode.map(([r, i]) => `<button class="btn pequeno" data-acao="conjurar" data-i="${i}" data-arma="${esc(a.uid)}">Conjurar ${esc(r.nome)}</button>`).join('')}</div>` : '';
 }
 // Os poderes que entram nos ataques, na ordem em que são usados: antes, ao tocar em Atacar e depois de acertar
 function poderesDeAtaque(f, d) {
@@ -172,7 +181,7 @@ export function abaCombateArmas(f, d) {
     ${f.modo === 'sah' ? `<h3 class="titulo-vermelho">Efeitos de medo (Sobrevivendo ao Horror)</h3>
     <p class="apagado" style="font-size:.9rem">SaH p. 88: ao chegar a Sanidade 0 por dano mental (ou sofrer dano mental com Sanidade 0), role 2d10 (+1 por efeito anterior na cena). Duram até recuperar 1 ponto de Sanidade. Se entregar ao medo (uma vez por sessão): rola um segundo efeito com +5 e recupera 1d4 SAN por nível na rodada seguinte.</p>
     ${f.medos.length ? `<ul>${f.medos.map((x, i) => { const e = EFEITOS_MEDO.find(m => m[0] === x.n); return `<li><b>${x.n}. ${esc(e[1])}:</b> ${esc(e[2])} <button class="icone-btn" style="width:22px;height:22px" data-acao="remover" data-lista="medos" data-i="${i}" aria-label="Remover efeito de medo">✕</button></li>`; }).join('')}</ul>` : ''}
-    <div class="linha"><button class="btn pequeno" data-acao="rolar-medo">Rolar efeito de medo (2d10${f.medos.length ? '+' + f.medos.length : ''})</button><button class="btn pequeno fantasma" data-acao="rolar-medo" data-entregar="1">Me entregar ao medo (+5)</button></div>` : ''}
+    <div class="linha"><button class="btn pequeno" data-acao="rolar-medo">Rolar efeito de medo (2d10${f.usosCena.medo ? '+' + f.usosCena.medo : ''})</button><button class="btn pequeno fantasma" data-acao="rolar-medo" data-entregar="1" ${f.usosCena.entregue ? 'disabled' : ''}>Me entregar ao medo (+5)</button></div>` : ''}
   </section>
   <section class="painel"><div class="titulo-secao"><h2 class="faixa">Proteção</h2><button class="btn pequeno" data-acao="add-protecao">+ Proteção</button></div>
     ${f.protecoes.length ? f.protecoes.map((p, i) => `<div class="linha" style="padding:6px 0;border-bottom:1px solid var(--linha)"><label class="check"><input type="checkbox" data-campo="protecoes.${i}.vestida" data-tipo="bool" ${p.vestida ? 'checked' : ''}> ${miniatura(p.imagem, p.nome)}<span><b>${esc(p.nome)}</b> <small>Defesa +${p.defesa}${p.rd ? `, RD ${p.rd}` : ''} · cat. ${cat(p.categoria)} · ${p.espacos} esp.</small></span></label><span class="espaco"></span><button class="icone-btn" data-acao="remover" data-lista="protecoes" data-i="${i}" aria-label="Remover ${esc(p.nome)}">✕</button></div>`).join('') : '<p class="apagado">Sem proteção.</p>'}
@@ -432,7 +441,8 @@ export function acoesCombate(ctx, h) {
         ${temOpcional(f(), 'municao') ? c('capacidade', 'Capacidade', 'number', 'min="0"') + c('carregada', 'Carregada', 'number', 'min="0"') + c('reserva', 'Reserva', 'number', 'min="0"') : ''}
         ${c('alcance', 'Alcance')}${s('tipo', 'Tipo de dano', Object.entries(TIPOS_DANO))}${c('municao', 'Munição')}
         <div style="grid-column:1/-1">
-          <h3 class="titulo-vermelho">Ritual Amaldiçoar Arma ou maldição própria</h3><div class="grade c3"><label class="campo"><span>Maldição</span><select data-maldicao="tipo">${MALDICOES_ARMA.map(m => `<option value="${m.id}" ${a.maldicao?.tipo === m.id ? 'selected' : ''}>${esc(m.nome)}</option>`).join('')}</select></label>
+          <h3 class="titulo-vermelho">Ritual Amaldiçoar Arma ou maldição própria</h3>${(i2 => i2 < 0 ? '' : `<div class="aviso-regra"><b>Você conhece Amaldiçoar Arma.</b> Conjure na arma com Acelerar, efeito elemental e as outras opções: o site cobra, faz o teste e tira no fim da cena. Se mudou algo aqui, salve antes. <button class="btn pequeno" data-acao="conjurar" data-i="${i2}" data-arma="${esc(a.uid)}">Conjurar nesta arma</button></div>`)(derivar(f()).rituais.findIndex(r => r.idCatalogo === 'amaldicoar-arma'))}
+          <p class="apagado">O que você marcar aqui fica até você tirar${['fogo', 'disparo'].includes(a.uso) ? '. Nesta arma, o ritual vai na munição' : ''}.</p><div class="grade c3"><label class="campo"><span>Maldição</span><select data-maldicao="tipo">${MALDICOES_ARMA.map(m => `<option value="${m.id}" ${a.maldicao?.tipo === m.id ? 'selected' : ''}>${esc(m.nome)}</option>`).join('')}</select></label>
           <label class="campo"><span>Elemento</span><select data-maldicao="elemento">${['', 'sangue', 'morte', 'conhecimento', 'energia'].map(e => `<option value="${e}" ${a.maldicao?.elemento === e ? 'selected' : ''}>${e ? e[0].toUpperCase() + e.slice(1) : '—'}</option>`).join('')}</select></label>
           <label class="campo"><span>Dano extra (ex.: 1d6)</span><input data-maldicao="dados" value="${esc(a.maldicao?.dados || '')}" placeholder="preenche sozinho"></label>
           <label class="campo" style="grid-column:1/-1"><span>Efeito da maldição</span><textarea data-maldicao="texto">${esc(a.maldicao?.texto || '')}</textarea></label></div></div>
@@ -455,6 +465,12 @@ export function acoesCombate(ctx, h) {
         ${temTrilha(f(), 'atirador', 2) ? `<label class="check"><input type="checkbox" data-modal-arma-check="balasLongas" ${a.balasLongas ? 'checked' : ''}><span>Usa balas longas (Mira de Elite: +Intelecto no dano)</span></label>` : ''}${c('nota', 'Anotação (modificações, maldições…)')}</div>`,
         `<button class="btn perigo" data-acao="remover-arma" data-i="${i}">Remover</button><span class="espaco"></span><button class="btn sangue" data-acao="salvar-arma" data-i="${i}">Salvar</button>`, true);
     },
+        'tirar-ritual-arma': el => {
+      const ficha = f(), a = ficha.armas[Number(el.dataset.i)], r = a?.rituais?.[Number(el.dataset.j)]; if (!r) return;
+      if (r.mec && ficha.sustentados.some(x => x.uid === r.mec)) pararSustentado(ficha, r.mec);
+      else { a.rituais = a.rituais.filter(x => x !== r); if (!a.rituais.length) delete a.rituais; }
+      salvar(); ctx.avisar(`${RITUAIS.find(x => x.id === r.id).nome} saiu de ${a.nome}.`);
+    },
         'salvar-arma': el => {
       const ficha = f(), i = Number(el.dataset.i), a = { ...ficha.armas[i] };
       document.querySelectorAll('[data-modal-arma]').forEach(inp => { a[inp.dataset.modalArma] = inp.type === 'number' ? Number(inp.value) : inp.value; });
@@ -463,7 +479,10 @@ export function acoesCombate(ctx, h) {
       a.reducaoMotivos = [...document.querySelectorAll('[data-modal-arma-reducao]:checked')].map(x => x.dataset.modalArmaReducao);
       a.reducaoOutra = Number(a.reducaoOutra) || 0;
       const mal = {}; document.querySelectorAll('[data-maldicao]').forEach(x => { mal[x.dataset.maldicao] = x.value; });
-      if (mal.tipo && !mal.dados) mal.dados = MALDICOES_ARMA.find(m => m.id === mal.tipo)?.dados || '';
+      const padrao = id => MALDICOES_ARMA.find(m => m.id === id)?.dados || '', velha = a.maldicao?.tipo || '';
+      if (mal.tipo && (!mal.dados || (mal.tipo !== velha && mal.dados === padrao(velha)))) mal.dados = padrao(mal.tipo); // trocou a forma: o dano acompanha
+      if (!mal.tipo) Object.assign(mal, { elemento: '', dados: '' });
+      if (['basica', 'discente', 'verdadeiro'].includes(mal.tipo) && !mal.elemento) ctx.avisar('Falta escolher o elemento do Amaldiçoar Arma.', true);
       a.maldicao = mal;
       a.categoria = Number(a.categoria);
       ficha.armas[i] = normalizar({ ...ficha, armas: [a] }).armas[0]; fecharModal(); salvar();

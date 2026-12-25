@@ -1,20 +1,20 @@
 // Abas MACROS e ROLAGENS: macros de ataque/teste/dano e a bandeja de dados.
 
-import { ataqueFurtivo, comGastos, derivar, normalizar, novaFicha, opcoesGasto, periciaComAtributo, somarDados, somarGastos, somarPartes, LIMITE_DANOS_EXTRAS_MACRO } from './regras.js?v=0.83';
-import { rolar, analisar, textoDano as dano, textoTeste } from './combate.js?v=0.83';
-import { ATRIBUTOS, CONDICOES, RITUAIS, PERICIAS, PERICIA, TIPOS_DANO, USAVEIS } from './catalogo.js?v=0.83';
-import { fontes, temUso, textoMecanica } from './mecanica.js?v=0.83';
-import { modsDe } from './modificacao.js?v=0.83';
-import { esc, comSinal, inteiro, semAcento, sigilo, uid } from './util.js?v=0.83';
-import { estado } from './ficha-base.js?v=0.83';
-import { perguntarAcerto, rolarTesteUI, rolarDanoUI, textoOrigem, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.83';
-import { contaDaArma, cobrarAcerto, QUANDO_FURTIVO } from './ficha-combate.js?v=0.83';
-import { habilidadesDaFicha, opcoesAtributos, usaveisDaFicha } from './ficha-agente.js?v=0.83';
-import { ITENS_ABERTOS, NOME_EL_MALDICAO, opcoesMod } from './ficha-inventario.js?v=0.83';
-import { NOME_FORMA, custoDaForma, faltasDaForma, formaLiberada, formaRitual, versoesDoRitual } from './ficha-rituais.js?v=0.83';
-import { acoesFicha, mandarAoPapel } from './fichaUI.js?v=0.83';
-import { htmlEstiloDados } from './dados3d.js?v=0.83';
-import { BOTOES_JANELA, DURA, HABILIDADES_MANUAIS, comBonusRitual, consumirProximas, custoDivisao, descreverEf, divisoes, formulaDaForma, gastar, textoDivisao, textoGasto } from './ficha-base.js?v=0.83';
+import { ataqueFurtivo, comGastos, derivar, normalizar, novaFicha, opcoesGasto, periciaComAtributo, somarDados, somarGastos, somarPartes, LIMITE_DANOS_EXTRAS_MACRO } from './regras.js?v=0.84.1';
+import { rolar, analisar, textoDano as dano, textoTeste } from './combate.js?v=0.84.1';
+import { ATRIBUTOS, CONDICOES, RITUAIS, RITUAIS_DE_ARMA, RITUAIS_EM_SI, PERICIAS, PERICIA, TIPOS_DANO, USAVEIS } from './catalogo.js?v=0.84.1';
+import { fontes, temUso, textoMecanica } from './mecanica.js?v=0.84.1';
+import { modsDe } from './modificacao.js?v=0.84.1';
+import { esc, comSinal, inteiro, semAcento, sigilo, uid } from './util.js?v=0.84.1';
+import { estado } from './ficha-base.js?v=0.84.1';
+import { perguntarAcerto, rolarTesteUI, rolarDanoUI, textoOrigem, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.84.1';
+import { contaDaArma, cobrarAcerto, QUANDO_FURTIVO } from './ficha-combate.js?v=0.84.1';
+import { habilidadesDaFicha, opcoesAtributos, usaveisDaFicha } from './ficha-agente.js?v=0.84.1';
+import { ITENS_ABERTOS, NOME_EL_MALDICAO, opcoesMod } from './ficha-inventario.js?v=0.84.1';
+import { NOME_FORMA, custoDaForma, faltasDaForma, formaLiberada, formaRitual, versoesDoRitual } from './ficha-rituais.js?v=0.84.1';
+import { acoesFicha, mandarAoPapel } from './fichaUI.js?v=0.84.1';
+import { htmlEstiloDados } from './dados3d.js?v=0.84.1';
+import { BOTOES_JANELA, DURA, HABILIDADES_MANUAIS, comBonusRitual, consumirProximas, custoDivisao, descreverEf, divisoes, formulaDaForma, gastar, textoDivisao, textoGasto } from './ficha-base.js?v=0.84.1';
 
 // Rolagens personalizadas: todos os dados (d2 = moeda, d100 = percentual), fórmulas livres, teste do Ordem e rolagens salvas na ficha.
 export const DADOS_LIVRES = [[2, 'Moeda'], [4, 'd4'], [6, 'd6'], [8, 'd8'], [10, 'd10'], [12, 'd12'], [20, 'd20'], [100, 'd100']];
@@ -37,9 +37,9 @@ const EM_BRANCO = novaFicha();
 
 // Rituais que mudam o ataque enquanto duram, com os números de cada forma (LR p. 119–143; SaH p. 50). so: 'corpo' = só corpo a corpo
 const RITUAIS_NO_ATAQUE = {
-  'arma-atroz': { so: 'corpo', basica: { bonus: 2, margem: 1 }, discente: { bonus: 5, margem: 1 }, verdadeiro: { bonus: 5, margem: 2, mult: 2 } },
+  'arma-atroz': RITUAIS_DE_ARMA['arma-atroz'],
   'odio-incontrolavel': { so: 'corpo', basica: { bonus: 2, dano: '2' }, discente: { bonus: 2, dano: '2', nota: 'ao agredir, um ataque corpo a corpo a mais contra o mesmo alvo' }, verdadeiro: { bonus: 5, dano: '5' } },
-  'fortalecimento-sensorial': { basica: { dados: 1 }, discente: { dados: 1 }, verdadeiro: { dados: 1 } },
+  'fortalecimento-sensorial': { pericias: ['luta', 'pontaria'], basica: { dados: 1, nota: 'também em Investigação e Percepção' }, discente: { dados: 1, nota: 'inimigos sofrem −1d20 em ataques contra você' }, verdadeiro: { dados: 1, nota: 'inimigos sofrem −1d20 em ataques contra você, +10 em Defesa e Reflexos, imune a surpreendido e desprevenido' } },
   'decadencia': { so: 'corpo', discente: { dano: '3d8+3', nota: 'o ataque faz parte da conjuração' } },
   'hemofagia': { so: 'corpo', discente: { dano: '6d6', nota: 'você recupera PV iguais à metade do dano total' } },
   'descarnar': { so: 'corpo', verdadeiro: { dano: '4d8', nota: 'o alvo fica com hemorragia' } },
@@ -66,13 +66,14 @@ const somaEmTexto = o => [o.dados && `${comSinal(o.dados)}d20`, o.bonus && `${co
 function rituaisEPenalidades(f, d, p, a) {
   const longe = a && a.uso !== 'corpo', serve = so => !so || (so === 'longe') === longe, l = [];
   const ritual = (id, forma, el, mais) => {
+    const jaVale = !!a.rituais?.some(x => x.id === id) || f.efeitos.some(e => e.uid === `rit:${id}`); // já conjurado: a ficha conta, a macro não soma de novo
     const cat = RITUAIS.find(r => r.id === id), r = d.rituais.find(x => x.idCatalogo === id && (!el || x.elemento === 'variavel' || (x.elementos?.length ? x.elementos : [x.elemento]).includes(el))), fo = forma !== 'basica' && cat[forma];
     const meu = r && (!fo || formaLiberada(faltasDaForma(fo, r, d))), preco = meu ? custoDaForma(r, fo ? fo.custo : 0, 0) : 0;
-    l.push({ id: `rit:${id}:${forma}${el ? `:${el}` : ''}`, nome: cat.nome + (forma === 'basica' ? '' : ` ${forma === 'verdadeiro' ? 'verdadeira' : forma}`) + (el && id === 'amaldicoar-arma' ? ` de ${NOME_EL_MALDICAO[el]}` : ''), ritual: id, el: el || cat.elemento, quando: 'ritual', custo: p.cobrarRitual ? preco : 0, preco, meu, ...mais });
+    l.push({ id: `rit:${id}:${forma}${el ? `:${el}` : ''}`, nome: cat.nome + (forma === 'basica' ? '' : ` ${forma === 'verdadeiro' ? 'verdadeira' : forma}`) + (el && id === 'amaldicoar-arma' ? ` de ${NOME_EL_MALDICAO[el]}` : ''), ritual: id, el: el || cat.elemento, quando: 'ritual', custo: p.cobrarRitual && !jaVale ? preco : 0, preco, meu, i: d.rituais.indexOf(r), ativo: jaVale, ...(jaVale ? { texto: mais.texto } : mais) });
   };
   if (a) {
     for (const el of Object.keys(NOME_EL_MALDICAO)) for (const forma of FORMAS) ritual('amaldicoar-arma', forma, el, { texto: `+${DADOS_AMALDICOAR[forma]} de dano de ${NOME_EL_MALDICAO[el]}` });
-    for (const [id, r] of Object.entries(RITUAIS_NO_ATAQUE)) if (serve(r.so)) for (const forma of FORMAS) if (r[forma]) ritual(id, forma, '', { ...r[forma], texto: [somaEmTexto(r[forma]), r[forma].nota].filter(Boolean).join('. ') });
+    for (const [id, r] of Object.entries(RITUAIS_NO_ATAQUE)) if (serve(r.so) && (!r.pericias || r.pericias.includes(a.pericia))) for (const forma of FORMAS) if (r[forma]) ritual(id, forma, '', { ...r[forma], texto: [somaEmTexto(r[forma]), r[forma].nota].filter(Boolean).join('. ') });
     for (const [id, nome, texto, { so, ...mais }] of SITUACOES) if (serve(so)) l.push({ id: `pen:${id}`, nome, quando: 'pen', custo: 0, texto: [somaEmTexto(mais), texto].filter(Boolean).join('. '), ...mais });
   }
   for (const c of CONDICOES) if (CONDICOES_DE_TESTE.includes(c.id)) l.push({ id: `cond:${c.id}`, nome: c.nome, quando: 'pen', custo: 0, texto: c.resumo, ativo: d.condicoesEfetivas.has(c.id) });
@@ -168,6 +169,12 @@ function bonusDaFicha(f, p) {
   const conta = comFicha => { const { a } = ataqueDoPasso(f, { ...p, comFicha }); return [...a.partesAtaque.dados.slice(1).map(([n, v]) => `${n} ${comSinal(v)}d20`), ...a.partesAtaque.bonus.map(([n, v]) => `${n} ${comSinal(v)} no ataque`), ...a.partes.slice(Number(!!a.partes[0]?.daArma)).map(x => `${x.nome} ${/^[-+]/.test(x.f) ? x.f : `+${x.f}`} no dano`), a.margem < 20 && `margem ${a.margem}`].filter(Boolean); };
   const sem = conta(false); return conta(true).filter(x => !sem.includes(x)).join(', ');
 }
+// Abre a janela de conjurar e espera: true = funcionou, false = falhou, null = o jogador fechou a janela
+async function conjurarNaMacro(ctx, o, arma) {
+  estado.conjurou = null; acoesFicha(ctx).conjurar({ dataset: { i: o.i, arma, forma: o.id.split(':')[2] } });
+  while (estado.conjurou === null && (estado.conjurando || document.querySelector('.modal'))) await new Promise(ok => setTimeout(ok, 100));
+  return estado.conjurou;
+}
 export function janelaDoPasso(f, i, j, grupo) {
   const p = f.macros[i]?.passos[j]; if (!p || !GRUPOS[grupo] || (!EM_USOS.includes(grupo) && !armaParaMod(f, p))) return;
   const d = derivar(f), k = d.pd ? 'PD' : 'PE', c = contaDoPasso(f, d, p), [titulo, modo] = GRUPOS[grupo], arma = armaParaMod(f, p);
@@ -181,9 +188,9 @@ export function janelaDoPasso(f, i, j, grupo) {
       ${daFicha == null ? '' : secao('O que a ficha já dá', '', [cartao({ id: 'ficha', nome: 'Bônus da ficha', texto: `Poderes passivos, itens e efeitos ligados. ${daFicha ? `Agora: ${daFicha}.` : 'Agora não muda nada.'}`, on: p.comFicha })])}
       ${QUANDO.map(([q, nome, nota]) => secao(nome, nota, c.ops.filter(o => o.quando === q).map(o => cartao({ id: o.id, nome: o.nome, texto: o.texto, tag: o.maxPassos ? custoDivisao(o, k) : o.custo ? `${o.custo} ${k}` : 'sem custo', on: p.usos.some(u => u.id === o.id) })))).join('')}`;
   } else if (grupo === 'rit') {
-    const ops = c.ops.filter(o => o.quando === 'ritual'), deCartao = o => cartao({ id: o.id, nome: o.nome, texto: o.texto, el: NOME_EL_MALDICAO[o.el] ? o.el : 'variavel', tag: o.meu ? `${o.preco} ${k}` : 'de um aliado', on: p.usos.some(u => u.id === o.id), trava: o.ritual === 'amaldicoar-arma' && p.tipo === 'ataque' && arma.maldicao?.tipo && !p.usos.some(u => u.id === o.id) && '✓ a arma já tem' });
+    const ops = c.ops.filter(o => o.quando === 'ritual'), deCartao = o => cartao({ id: o.id, nome: o.nome, texto: o.texto, el: NOME_EL_MALDICAO[o.el] ? o.el : 'variavel', tag: o.meu ? `${o.preco} ${k}` : 'de um aliado', on: p.usos.some(u => u.id === o.id), trava: !p.usos.some(u => u.id === o.id) && (o.ativo ? '✓ já conjurado' : o.ritual === 'amaldicoar-arma' && p.tipo === 'ataque' && arma.maldicao?.tipo && '✓ a arma já tem') });
     const [arma6, outros] = [ops.filter(o => o.ritual === 'amaldicoar-arma'), ops.filter(o => o.ritual !== 'amaldicoar-arma')];
-    corpo = `<label class="check hab"><input type="checkbox" data-acao-check="macro-cobrar" data-i="${i}" data-j="${j}" ${p.cobrarRitual ? 'checked' : ''}><span><b>Conjurar ao executar</b><br><small>Marcado, a macro cobra os ${k} do ritual toda vez. Desmarcado, ele já está ativo e entra sem custo.</small></span></label>
+    corpo = `<label class="check hab"><input type="checkbox" data-acao-check="macro-cobrar" data-i="${i}" data-j="${j}" ${p.cobrarRitual ? 'checked' : ''}><span><b>Conjurar ao executar</b><br><small>Marcado, a macro abre a janela de conjurar ${p.tipo === 'ataque' ? 'Amaldiçoar Arma, Arma Atroz e ' : ''}Fortalecimento Sensorial, com Acelerar, efeito elemental e as outras opções, se o ritual ainda não estiver valendo. Dos outros rituais, só cobra os ${k}, toda vez. Desmarcado, o ritual já está ativo e entra sem custo.</small></span></label>
       ${secao('Amaldiçoar Arma', 'Um por arma: escolher outro troca o que estava.', arma6.map(deCartao))}${secao('Outros rituais', '', outros.map(deCartao))}`;
   } else if (grupo === 'pen') {
     const ops = c.ops.filter(o => o.quando === 'pen'), deCartao = o => cartao({ id: o.id, nome: o.nome, texto: o.texto, on: p.usos.some(u => u.id === o.id), trava: o.ativo && !p.usos.some(u => u.id === o.id) && '✓ já está na ficha' });
@@ -462,6 +469,12 @@ export function acoesMacros(ctx, h) {
         }
         passos: for (const p of passos) {
           let c = contaDoPasso(f(), derivar(f()), p);
+          if (p.cobrarRitual) for (const o of c.escolhidos.filter(o => o.quando === 'ritual' && o.meu && !o.ativo && (RITUAIS_EM_SI[o.ritual] || (p.tipo === 'ataque' && RITUAIS_DE_ARMA[o.ritual])))) {
+            const antes = tem(), ok = await conjurarNaMacro(ctx, o, p.alvo);
+            linhas.push([o.nome, ok ? `−${antes - tem()} ${K}` : ok === false ? 'o ritual não funcionou' : 'conjuração cancelada']);
+            if (!ok) break passos;
+          }
+          c = contaDoPasso(f(), derivar(f()), p);
           for (const u of c.fora) linhas.push([u.nome || u.id, 'não disponível agora']);
           if (p.tipo === 'habilidade' && !c.antes.length) { linhas.push(['Poder não escolhido ou que a ficha não tem mais', '—']); continue; }
           for (const o of c.antes) if (!await usar(o)) break passos;
