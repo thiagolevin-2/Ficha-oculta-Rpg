@@ -1,13 +1,13 @@
 // cris-homebrew.js — traz homebrews do C.R.I.S. (encerrou em 23/12/2026) pelo link ou pela cópia .json, e de uma ficha daqui.
-import { ARMAS, ELEMENTOS, ITEM_INFO, ITENS_CATALOGO, PROTECOES, TIPOS_DANO } from './catalogo.js?v=0.82';
-import { AMALDICOADOS } from './amaldicoados.js?v=0.82';
-import { achar, buscarDocumento, categoria, chave, imagemCopiada, linhas, lista, modsEmTexto, num, semHtml, urlFoto } from './cris.js?v=0.82';
-import { CLASSES } from './catalogo.js?v=0.82';
-import { faltaDizer } from './natureza.js?v=0.82';
-import { propsDaArma } from './regras.js?v=0.82';
-import { JEITOS_ARMA, abrirForm, fichaDestino, formulaCerta, irPara, linhasDados, modificacoesDosItens, normalizarHomebrew, perguntarEspecie, receber } from './homebrew.js?v=0.82';
-import { abrirModal } from './rolagem.js?v=0.82';
-import { baixarArquivo, comSinal, esc, escolherArquivo, reduzirImagem } from './util.js?v=0.82';
+import { ARMAS, ELEMENTOS, ITEM_INFO, ITENS_CATALOGO, PROTECOES, TIPOS_DANO } from './catalogo.js?v=0.83';
+import { AMALDICOADOS } from './amaldicoados.js?v=0.83';
+import { achar, buscarDocumento, categoria, chave, imagemCopiada, linhas, lista, modsEmTexto, num, semHtml, urlFoto } from './cris.js?v=0.83';
+import { CLASSES } from './catalogo.js?v=0.83';
+import { faltaDizer } from './natureza.js?v=0.83';
+import { propsDaArma } from './regras.js?v=0.83';
+import { JEITOS_ARMA, abrirForm, fichaDestino, formulaCerta, irPara, linhasDados, modificacoesDosItens, normalizarHomebrew, perguntarEspecie, receber } from './homebrew.js?v=0.83';
+import { abrirModal } from './rolagem.js?v=0.83';
+import { baixarArquivo, comSinal, esc, escolherArquivo, reduzirImagem } from './util.js?v=0.83';
 
 const GRUPOS = { habilidade: 'homebrewPowers', ritual: 'homebrewRituals', item: 'homebrewItems', ameacas: 'homebrewCreatures' };
 export const TIPO_COPIA_HB = 'cris-homebrews';

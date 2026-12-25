@@ -1,7 +1,27 @@
 // novidades.js — o quadro "O que mudou" da aba Início. A versão mais nova vem primeiro; as outras ficam recolhidas.
-import { esc } from './util.js?v=0.82';
+import { esc } from './util.js?v=0.83';
 
 const NOVIDADES = [
+  { versao: '0.83', titulo: 'Painel da trilha, rituais e penalidades nos macros',
+    adicionado: [
+      'Janela "Painel da trilha" para todas as trilhas, com o texto completo do livro e os botões de cada habilidade. As habilidades da classe aparecem no mesmo painel.',
+      'Possuído (pontos de possessão e os presentes da Entidade), Performático, Caçador, Agente Secreto, Maledictólogo, Granadeiro, Criptologista e Parapsicólogo: reservas, escolhas e efeitos entram na ficha.',
+      'Técnico e Muambeiro: escolha o item na lista. O site cobra os PE e tira o item improvisado no fim da cena.',
+      'Macros: "+ Ritual" soma Amaldiçoar Arma, Arma Atroz e outros rituais que mudam o ataque. "+ Penalidade" soma condições, alvo em corpo a corpo, camuflagem e outras situações.',
+      'Macros: "Outro ajuste no teste", para qualquer valor que o mestre pedir.',
+      'Interlúdio: "Receber de um aliado", para os benefícios da trilha de outro agente.',
+    ],
+    atualizado: [
+      'Incursor: Alvo Prioritário pergunta o VD e liga a margem de ameaça.',
+      'Médico de Campo: cura em você ou no aliado, com mais dados por mais PE.',
+      'Perseverante: Fuga Obstinada, Determinação Inquestionável e Só Mais um Passo com botão.',
+      'Aniquilador: as Técnicas Secretas aparecem ao atacar com a arma favorita.',
+      'Performático: Frase de Efeito aparece na janela do dano crítico.',
+    ],
+    corrigido: [
+      'Versatilidade entrega a primeira habilidade também do Incursor, do Graduado e da Lâmina Paranormal.',
+      'Novo interlúdio desliga o que valia até o próximo interlúdio.',
+    ] },
   { versao: '0.82', titulo: 'Monstruoso, macros e regras de teste',
     adicionado: [
       'Janela "Modificações do Monstruoso" para as três versões da trilha (Combatente, Especialista e Ocultista): escolha o elemento, faça a etapa do dia e veja o que está valendo. Atributos, PE, Defesa, resistências, perícias, dano e DT dos rituais entram sozinhos na ficha.',

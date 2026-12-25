@@ -1,20 +1,20 @@
 // Abas MACROS e ROLAGENS: macros de ataque/teste/dano e a bandeja de dados.
 
-import { ataqueFurtivo, comGastos, derivar, normalizar, novaFicha, opcoesGasto, periciaComAtributo, somarDados, somarGastos, somarPartes, LIMITE_DANOS_EXTRAS_MACRO } from './regras.js?v=0.82';
-import { rolar, analisar, textoDano as dano, textoTeste } from './combate.js?v=0.82';
-import { ATRIBUTOS, RITUAIS, PERICIAS, PERICIA, TIPOS_DANO, USAVEIS } from './catalogo.js?v=0.82';
-import { fontes, temUso, textoMecanica } from './mecanica.js?v=0.82';
-import { modsDe } from './modificacao.js?v=0.82';
-import { esc, comSinal, inteiro, semAcento, sigilo, uid } from './util.js?v=0.82';
-import { estado } from './ficha-base.js?v=0.82';
-import { perguntarAcerto, rolarTesteUI, rolarDanoUI, textoOrigem, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.82';
-import { contaDaArma, cobrarAcerto, QUANDO_FURTIVO } from './ficha-combate.js?v=0.82';
-import { habilidadesDaFicha, opcoesAtributos, usaveisDaFicha } from './ficha-agente.js?v=0.82';
-import { ITENS_ABERTOS, NOME_EL_MALDICAO, opcoesMod } from './ficha-inventario.js?v=0.82';
-import { NOME_FORMA, faltasDaForma, formaLiberada, formaRitual, versoesDoRitual } from './ficha-rituais.js?v=0.82';
-import { acoesFicha, mandarAoPapel } from './fichaUI.js?v=0.82';
-import { htmlEstiloDados } from './dados3d.js?v=0.82';
-import { BOTOES_JANELA, DURA, HABILIDADES_MANUAIS, comBonusRitual, consumirProximas, custoDivisao, descreverEf, divisoes, formulaDaForma, gastar, textoDivisao, textoGasto } from './ficha-base.js?v=0.82';
+import { ataqueFurtivo, comGastos, derivar, normalizar, novaFicha, opcoesGasto, periciaComAtributo, somarDados, somarGastos, somarPartes, LIMITE_DANOS_EXTRAS_MACRO } from './regras.js?v=0.83';
+import { rolar, analisar, textoDano as dano, textoTeste } from './combate.js?v=0.83';
+import { ATRIBUTOS, CONDICOES, RITUAIS, PERICIAS, PERICIA, TIPOS_DANO, USAVEIS } from './catalogo.js?v=0.83';
+import { fontes, temUso, textoMecanica } from './mecanica.js?v=0.83';
+import { modsDe } from './modificacao.js?v=0.83';
+import { esc, comSinal, inteiro, semAcento, sigilo, uid } from './util.js?v=0.83';
+import { estado } from './ficha-base.js?v=0.83';
+import { perguntarAcerto, rolarTesteUI, rolarDanoUI, textoOrigem, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.83';
+import { contaDaArma, cobrarAcerto, QUANDO_FURTIVO } from './ficha-combate.js?v=0.83';
+import { habilidadesDaFicha, opcoesAtributos, usaveisDaFicha } from './ficha-agente.js?v=0.83';
+import { ITENS_ABERTOS, NOME_EL_MALDICAO, opcoesMod } from './ficha-inventario.js?v=0.83';
+import { NOME_FORMA, custoDaForma, faltasDaForma, formaLiberada, formaRitual, versoesDoRitual } from './ficha-rituais.js?v=0.83';
+import { acoesFicha, mandarAoPapel } from './fichaUI.js?v=0.83';
+import { htmlEstiloDados } from './dados3d.js?v=0.83';
+import { BOTOES_JANELA, DURA, HABILIDADES_MANUAIS, comBonusRitual, consumirProximas, custoDivisao, descreverEf, divisoes, formulaDaForma, gastar, textoDivisao, textoGasto } from './ficha-base.js?v=0.83';
 
 // Rolagens personalizadas: todos os dados (d2 = moeda, d100 = percentual), fórmulas livres, teste do Ordem e rolagens salvas na ficha.
 export const DADOS_LIVRES = [[2, 'Moeda'], [4, 'd4'], [6, 'd6'], [8, 'd8'], [10, 'd10'], [12, 'd12'], [20, 'd20'], [100, 'd100']];
@@ -35,11 +35,55 @@ const ehAtaque = p => p.tipo === 'ataque' || p.tipo === 'acerto';
 const semRepetir = (a = [], b = []) => [...a, ...b.filter(m => !a.some(x => x.hb === m.hb))];
 const EM_BRANCO = novaFicha();
 
+// Rituais que mudam o ataque enquanto duram, com os números de cada forma (LR p. 119–143; SaH p. 50). so: 'corpo' = só corpo a corpo
+const RITUAIS_NO_ATAQUE = {
+  'arma-atroz': { so: 'corpo', basica: { bonus: 2, margem: 1 }, discente: { bonus: 5, margem: 1 }, verdadeiro: { bonus: 5, margem: 2, mult: 2 } },
+  'odio-incontrolavel': { so: 'corpo', basica: { bonus: 2, dano: '2' }, discente: { bonus: 2, dano: '2', nota: 'ao agredir, um ataque corpo a corpo a mais contra o mesmo alvo' }, verdadeiro: { bonus: 5, dano: '5' } },
+  'fortalecimento-sensorial': { basica: { dados: 1 }, discente: { dados: 1 }, verdadeiro: { dados: 1 } },
+  'decadencia': { so: 'corpo', discente: { dano: '3d8+3', nota: 'o ataque faz parte da conjuração' } },
+  'hemofagia': { so: 'corpo', discente: { dano: '6d6', nota: 'você recupera PV iguais à metade do dano total' } },
+  'descarnar': { so: 'corpo', verdadeiro: { dano: '4d8', nota: 'o alvo fica com hemorragia' } },
+  'forma-monstruosa': { so: 'corpo', basica: { bonus: 5, dano: '5' }, discente: { bonus: 5, dano: '5' }, verdadeiro: { bonus: 10, dano: '10' } },
+  'martirio-de-sangue': { so: 'corpo', basica: { bonus: 10, dano: '10' }, discente: { bonus: 20, dano: '20' } },
+};
+const FORMAS = ['basica', 'discente', 'verdadeiro'], DADOS_AMALDICOAR = { basica: '1d6', discente: '2d6', verdadeiro: '4d6' };
+// Situações do ataque (LR p. 76–91). falha: até quanto no 1d10 o golpe erra de qualquer jeito · so: 'corpo' ou 'longe'
+const SITUACOES = [
+  ['engajado', 'Alvo em corpo a corpo', 'Atirar em quem está lutando corpo a corpo. Mirar tira esta penalidade.', { dados: -1, so: 'longe' }],
+  ['alem', 'Além do alcance', 'Até o dobro do alcance da arma.', { dados: -1, so: 'longe' }],
+  ['arremessar', 'Arremessar arma sem alcance', 'Arma que não é de arremesso, em alcance curto.', { dados: -1, so: 'corpo' }],
+  ['duas-armas', 'Combater com Duas Armas', 'Dois ataques na mesma ação: vale em todos até o seu próximo turno.', { dados: -1 }],
+  ['tiro-cobertura', 'Sob Tiro de Cobertura', 'Você perdeu o teste contra quem atirou.', { bonus: -5 }],
+  ['espirais', 'Espirais da Perdição', 'Ritual, forma básica.', { dados: -1 }], ['espirais-2', 'Espirais da Perdição, discente ou verdadeira', 'Ritual.', { dados: -2 }],
+  ['cinzas', 'Dentro da Nuvem de Cinzas', 'Ritual, forma verdadeira.', { bonus: -2 }],
+  ['camuflagem', 'Alvo com camuflagem leve', '20% de chance de falha: a macro rola 1d10, e de 1 a 2 erra.', { falha: 2 }], ['camuflagem-total', 'Alvo com camuflagem total, ou você cego', '50% de chance de falha: a macro rola 1d10, e de 1 a 5 erra.', { falha: 5 }],
+  ['elevada', 'Em posição elevada', 'Bônus.', { dados: 1 }], ['flanco', 'Flanqueando o alvo', 'Bônus, com um aliado do lado oposto.', { dados: 1, so: 'corpo' }], ['invisivel', 'Você está invisível', 'Bônus. Não vale contra alvo cego.', { dados: 2 }],
+];
+const CONDICOES_DE_TESTE = ['abalado', 'apavorado', 'agarrado', 'caido', 'cego', 'debilitado', 'enredado', 'esmorecido', 'exausto', 'fatigado', 'fraco', 'frustrado', 'ofuscado'];
+const amaldicoada = p => { const [, , tipo, elemento] = p.usos.find(u => u.id.startsWith('rit:amaldicoar-arma:'))?.id.split(':') || []; return Object.hasOwn(DADOS_AMALDICOAR, tipo || '') && Object.hasOwn(NOME_EL_MALDICAO, elemento || '') ? { maldicao: { tipo, elemento, dados: DADOS_AMALDICOAR[tipo], texto: '' } } : {}; };
+const somaEmTexto = o => [o.dados && `${comSinal(o.dados)}d20`, o.bonus && `${comSinal(o.bonus)} no ataque`, o.margem && `+${o.margem} na margem de ameaça`, o.mult && `+${o.mult} no multiplicador de crítico`, o.dano && `+${o.dano} no dano`].filter(Boolean).join(', ');
+// Rituais e penalidades que servem neste passo, no mesmo formato dos poderes. O custo só entra se o jogador mandar cobrar
+function rituaisEPenalidades(f, d, p, a) {
+  const longe = a && a.uso !== 'corpo', serve = so => !so || (so === 'longe') === longe, l = [];
+  const ritual = (id, forma, el, mais) => {
+    const cat = RITUAIS.find(r => r.id === id), r = d.rituais.find(x => x.idCatalogo === id && (!el || x.elemento === 'variavel' || (x.elementos?.length ? x.elementos : [x.elemento]).includes(el))), fo = forma !== 'basica' && cat[forma];
+    const meu = r && (!fo || formaLiberada(faltasDaForma(fo, r, d))), preco = meu ? custoDaForma(r, fo ? fo.custo : 0, 0) : 0;
+    l.push({ id: `rit:${id}:${forma}${el ? `:${el}` : ''}`, nome: cat.nome + (forma === 'basica' ? '' : ` ${forma === 'verdadeiro' ? 'verdadeira' : forma}`) + (el && id === 'amaldicoar-arma' ? ` de ${NOME_EL_MALDICAO[el]}` : ''), ritual: id, el: el || cat.elemento, quando: 'ritual', custo: p.cobrarRitual ? preco : 0, preco, meu, ...mais });
+  };
+  if (a) {
+    for (const el of Object.keys(NOME_EL_MALDICAO)) for (const forma of FORMAS) ritual('amaldicoar-arma', forma, el, { texto: `+${DADOS_AMALDICOAR[forma]} de dano de ${NOME_EL_MALDICAO[el]}` });
+    for (const [id, r] of Object.entries(RITUAIS_NO_ATAQUE)) if (serve(r.so)) for (const forma of FORMAS) if (r[forma]) ritual(id, forma, '', { ...r[forma], texto: [somaEmTexto(r[forma]), r[forma].nota].filter(Boolean).join('. ') });
+    for (const [id, nome, texto, { so, ...mais }] of SITUACOES) if (serve(so)) l.push({ id: `pen:${id}`, nome, quando: 'pen', custo: 0, texto: [somaEmTexto(mais), texto].filter(Boolean).join('. '), ...mais });
+  }
+  for (const c of CONDICOES) if (CONDICOES_DE_TESTE.includes(c.id)) l.push({ id: `cond:${c.id}`, nome: c.nome, quando: 'pen', custo: 0, texto: c.resumo, ativo: d.condicoesEfetivas.has(c.id) });
+  return l;
+}
+
 // O ataque do passo, pela mesma conta da aba Combate: a arma da ficha (ou uma escrita à mão) com as modificações e maldições da macro.
 // No que foi escrito à mão vale só o que está escrito, mais o que a macro soma. Com comFicha entram também os poderes passivos, os itens e os efeitos ligados.
 export function ataqueDoPasso(f, p) {
   const comArma = p.tipo === 'ataque', uidArma = comArma ? p.alvo : 'macro', escrito = formulaAtaque(p), atributoDano = p.atributoDano || 'nenhum';
-  const somar = a => ({ ...a, mods: [...new Set([...a.mods || [], ...p.mods])], modsProprias: semRepetir(a.modsProprias, p.modsProprias) });
+  const somar = a => ({ ...a, ...amaldicoada(p), mods: [...new Set([...a.mods || [], ...p.mods])], modsProprias: semRepetir(a.modsProprias, p.modsProprias) });
   const aMao = somar({ uid: uidArma, nome: comArma ? 'Dano base' : p.rotulo || tituloAtaqueLivre(p), prof: 'simples', uso: { distancia: 'disparo', fogo: 'fogo' }[p.alcanceAtaque] || 'corpo', categoria: 0, dano: escrito, margem: p.margem, mult: p.mult, alcance: '', tipo: '', espacos: 0, maos: 1, bonusAtaque: 0, bonusDano: 0, props: [], automatica: true });
   const armas = comArma ? f.armas.map(a => (a.uid === uidArma ? { ...somar(a), ...(escrito && p.comFicha ? { dano: escrito } : {}) } : a)) : [...f.armas, aMao];
   const d = derivar({ ...f, armas }, { armaUid: uidArma, modoArma: p.modoArma, periciaAtaque: comArma ? p.pericia : periciaAtaqueLivre(p), atributoDano: comArma ? p.atributoDano : atributoDano }), a = d.ataques.find(x => x.uid === uidArma);
@@ -72,8 +116,9 @@ export function poderesDaFicha(f, d) {
 // A conta de um passo: o ataque ou teste com tudo o que a macro soma, quanto custa e o que já não está disponível
 export function contaDoPasso(f, d, p, daFicha = poderesDaFicha(f, d)) {
   const quer = id => p.usos.some(u => u.id === id), ligar = daFicha.filter(o => o.ef && !o.ativo && quer(o.id));
-  const fx = ligar.length ? { ...f, efeitos: [...f.efeitos, ...ligar.map(o => ({ nome: o.nome, dura: 'cena', ef: o.ef }))] } : f; // os efeitos que ela vai ligar já contam
-  const { d: dx, a: base } = ehAtaque(p) ? ataqueDoPasso(fx, p) : { d: ligar.length ? derivar(fx) : d };
+  const fingir = p.usos.filter(u => u.id.startsWith('cond:')).map(u => u.id.slice(5)).filter(id => CONDICOES_DE_TESTE.includes(id) && !f.condicoes.includes(id)); // penalidade só desta conta: a ficha não ganha a condição
+  const fx = ligar.length || fingir.length ? { ...f, condicoes: [...f.condicoes, ...fingir], efeitos: [...f.efeitos, ...ligar.map(o => ({ nome: o.nome, dura: 'cena', ef: o.ef }))] } : f; // os efeitos que ela vai ligar já contam
+  const { d: dx, a: base } = ehAtaque(p) ? ataqueDoPasso(fx, p) : { d: fx === f ? d : derivar(fx) };
   const teste = base ? opcoesGasto(fx, dx, { tipo: 'ataque', i: dx.ataques.indexOf(base) }) : p.tipo === 'pericia' && dx.PER[p.alvo] ? opcoesGasto(fx, dx, { tipo: 'pericia', id: p.alvo }) : [];
   const ops = teste.map(o => ({ ...o, quando: 'teste', texto: o.maxPassos ? textoDivisao(o) : textoGasto(o) })), furtivo = base && ataqueFurtivo(fx, dx);
   if (furtivo) {
@@ -84,8 +129,10 @@ export function contaDoPasso(f, d, p, daFicha = poderesDaFicha(f, d)) {
   }
   if (modsDe(base || {}).some(m => m.id === 'mal-vibrante')) ops.push({ id: 'vibrante', nome: 'Ataque Extra (maldição Vibrante)', custo: habilidadesDaFicha(f, d).has('Ataque Extra') ? 1 : 2, quando: 'mesa', texto: 'Um ataque a mais na sua ação: some outro passo de ataque à macro.' });
   ops.push(...daFicha.filter(o => !ops.some(x => semAcento(x.nome).startsWith(semAcento(o.nome)))));
+  if (base || p.tipo === 'pericia') ops.push(...rituaisEPenalidades(f, d, p, base));
   const escolhidos = p.tipo === 'habilidade' ? ops.filter(o => o.id === p.alvo) : p.usos.map(u => ops.find(o => o.id === u.id)).filter(Boolean);
-  const g = somarGastos(escolhidos.filter(o => o.quando === 'teste'), p.divisao), acerto = escolhidos.find(o => o.quando === 'acerto'), antes = escolhidos.filter(o => ['antes', 'mesa'].includes(o.quando));
+  const ajuste = (p.ajusteDados || p.ajusteBonus) && { nome: 'Ajuste da macro', custo: 0, dados: p.ajusteDados, bonus: p.ajusteBonus };
+  const g = somarGastos([...escolhidos.filter(o => ['teste', 'ritual', 'pen'].includes(o.quando)), ...(ajuste ? [ajuste] : [])], p.divisao), acerto = escolhidos.find(o => o.quando === 'acerto'), antes = escolhidos.filter(o => ['antes', 'mesa'].includes(o.quando));
   const per = p.tipo === 'pericia' ? periciaComAtributo(fx, dx, g.troca || p.alvo, g.atr) : null, preco = n => (n ? n + dx.custoCondicao : 0);
   return { d: dx, base, a: base && comGastos(base, g), per, g, ops, escolhidos, antes, acerto, fora: p.tipo === 'habilidade' ? [] : p.usos.filter(u => !ops.some(o => o.id === u.id)),
     custo: preco(g.custo) + antes.reduce((s, o) => s + (o.ativo ? 0 : preco(o.custo)), 0) + (p.tipo === 'gasto' ? p.valor : 0), custoAcerto: acerto ? preco(acerto.custo) : 0 };
@@ -113,7 +160,7 @@ function contasDaMacro(f, d, m, daFicha) {
 const resumoDaMacro = (m, contas, k) => m.passos.map((p, j) => `${m.passos.length > 1 ? `${j + 1}. ` : ''}${esc(textoPasso(contas[j], p, k))}`).join('<br>') || 'Sem passos ainda.';
 
 // ---------- Janelas para somar modificações, maldições, poderes e habilidades a um passo ----------
-const GRUPOS = { mod: ['Modificações', 'modificar'], mal: ['Maldições', 'amaldicoar'], poder: ['Poderes e habilidades'] };
+const GRUPOS = { mod: ['Modificações', 'modificar'], mal: ['Maldições', 'amaldicoar'], poder: ['Poderes e habilidades'], rit: ['Rituais no ataque'], pen: ['Penalidades e situações'] }, EM_USOS = ['poder', 'rit', 'pen'];
 const QUANDO = [['teste', 'Somam neste teste'], ['acerto', 'Se acertar', 'Os pontos só são cobrados se o ataque acertar.'], ['antes', 'O site liga antes de rolar', 'Se já estiver ativo, não cobra de novo.'], ['mesa', 'O site só cobra os pontos', 'O efeito você resolve na mesa.']];
 const armaParaMod = (f, p) => (p.tipo === 'ataque' ? f.armas.find(a => a.uid === p.alvo) : { uso: { distancia: 'disparo', fogo: 'fogo' }[p.alcanceAtaque] || 'corpo' });
 // O que a ficha somaria num ataque escrito à mão
@@ -122,7 +169,7 @@ function bonusDaFicha(f, p) {
   const sem = conta(false); return conta(true).filter(x => !sem.includes(x)).join(', ');
 }
 export function janelaDoPasso(f, i, j, grupo) {
-  const p = f.macros[i]?.passos[j]; if (!p || !GRUPOS[grupo] || (grupo !== 'poder' && !armaParaMod(f, p))) return;
+  const p = f.macros[i]?.passos[j]; if (!p || !GRUPOS[grupo] || (!EM_USOS.includes(grupo) && !armaParaMod(f, p))) return;
   const d = derivar(f), k = d.pd ? 'PD' : 'PE', c = contaDoPasso(f, d, p), [titulo, modo] = GRUPOS[grupo], arma = armaParaMod(f, p);
   const cartao = ({ id, nome, texto, el = '', tag = '', on, trava }) => `<button class="cartao${el ? ` el-${el}` : ''}" ${el ? 'style="border-left:4px solid var(--el)"' : ''} aria-pressed="${!!on}" data-acao="macro-por" data-i="${i}" data-j="${j}" data-grupo="${grupo}" data-id="${esc(id)}" ${trava ? 'disabled' : ''}>
     <span class="linha"><b>${esc(nome)}</b><span class="espaco"></span>${tag ? `<span class="etiqueta">${esc(tag)}</span>` : ''}<span class="etiqueta">${trava || (on ? '✓ na macro' : '+ somar')}</span></span><small>${esc(texto)}</small></button>`;
@@ -133,12 +180,20 @@ export function janelaDoPasso(f, i, j, grupo) {
     corpo = `${p.tipo === 'ataque' && daFicha == null ? '<p class="aviso-regra">Os poderes passivos, os itens e os efeitos ligados já entram sozinhos no ataque com arma. Aqui você soma o que escolhe usar.</p>' : ''}
       ${daFicha == null ? '' : secao('O que a ficha já dá', '', [cartao({ id: 'ficha', nome: 'Bônus da ficha', texto: `Poderes passivos, itens e efeitos ligados. ${daFicha ? `Agora: ${daFicha}.` : 'Agora não muda nada.'}`, on: p.comFicha })])}
       ${QUANDO.map(([q, nome, nota]) => secao(nome, nota, c.ops.filter(o => o.quando === q).map(o => cartao({ id: o.id, nome: o.nome, texto: o.texto, tag: o.maxPassos ? custoDivisao(o, k) : o.custo ? `${o.custo} ${k}` : 'sem custo', on: p.usos.some(u => u.id === o.id) })))).join('')}`;
+  } else if (grupo === 'rit') {
+    const ops = c.ops.filter(o => o.quando === 'ritual'), deCartao = o => cartao({ id: o.id, nome: o.nome, texto: o.texto, el: NOME_EL_MALDICAO[o.el] ? o.el : 'variavel', tag: o.meu ? `${o.preco} ${k}` : 'de um aliado', on: p.usos.some(u => u.id === o.id), trava: o.ritual === 'amaldicoar-arma' && p.tipo === 'ataque' && arma.maldicao?.tipo && !p.usos.some(u => u.id === o.id) && '✓ a arma já tem' });
+    const [arma6, outros] = [ops.filter(o => o.ritual === 'amaldicoar-arma'), ops.filter(o => o.ritual !== 'amaldicoar-arma')];
+    corpo = `<label class="check hab"><input type="checkbox" data-acao-check="macro-cobrar" data-i="${i}" data-j="${j}" ${p.cobrarRitual ? 'checked' : ''}><span><b>Conjurar ao executar</b><br><small>Marcado, a macro cobra os ${k} do ritual toda vez. Desmarcado, ele já está ativo e entra sem custo.</small></span></label>
+      ${secao('Amaldiçoar Arma', 'Um por arma: escolher outro troca o que estava.', arma6.map(deCartao))}${secao('Outros rituais', '', outros.map(deCartao))}`;
+  } else if (grupo === 'pen') {
+    const ops = c.ops.filter(o => o.quando === 'pen'), deCartao = o => cartao({ id: o.id, nome: o.nome, texto: o.texto, on: p.usos.some(u => u.id === o.id), trava: o.ativo && !p.usos.some(u => u.id === o.id) && '✓ já está na ficha' });
+    corpo = secao('Situações do ataque', '', ops.filter(o => o.id.startsWith('pen:')).map(deCartao)) + secao('Condições', 'Entram só nesta conta: a sua ficha não ganha a condição. As que ela já tem contam sozinhas, e duas iguais não se somam.', ops.filter(o => o.id.startsWith('cond:')).map(deCartao));
   } else {
     const ops = opcoesMod(f, 'arma', { ...arma, modsProprias: semRepetir(arma.modsProprias, p.modsProprias) }, modo), tem = o => (o.propria ? (arma.modsProprias || []).some(m => m.hb === o.propria.hb) : (arma.mods || []).includes(o.id));
     const lista = l => l.map(o => cartao({ id: o.id, nome: o.nome, texto: o.resumo, el: grupo === 'mal' ? (NOME_EL_MALDICAO[o.el] ? o.el : 'variavel') : '', tag: o.propria ? 'Homebrew' : '', on: o.propria ? (p.modsProprias || []).some(m => m.hb === o.propria.hb) : p.mods.includes(o.id), trava: tem(o) && '✓ já está na arma' }));
     corpo = grupo === 'mod' ? `<div class="cartoes">${lista(ops).join('')}</div>` : Object.keys(NOME_EL_MALDICAO).map(el => secao(NOME_EL_MALDICAO[el], '', lista(ops.filter(o => o.el === el)), el)).join('');
   }
-  abrirModal(`${titulo} · ${c.a?.nome || c.per?.nome || 'macro'}`, `<p class="apagado">${grupo === 'poder' ? `Toque no que esta macro usa. O custo é cobrado sozinho ao executar. Você tem <b>${d.atual[d.pd ? 'pd' : 'pe']} ${k}</b>.` : 'Toque para somar ou tirar. Vale só neste passo da macro: a arma da ficha, a categoria e os espaços não mudam.'}</p>${corpo.trim() || '<p class="vazio">Esta ficha ainda não tem poder ou habilidade para usar aqui.</p>'}`,
+  abrirModal(`${titulo} · ${c.a?.nome || c.per?.nome || 'macro'}`, `<p class="apagado">${grupo === 'poder' ? `Toque no que esta macro usa. O custo é cobrado sozinho ao executar. Você tem <b>${d.atual[d.pd ? 'pd' : 'pe']} ${k}</b>.` : grupo === 'rit' ? 'Toque nos rituais que estão valendo neste ataque. Componentes e o teste de custo do paranormal continuam na aba Rituais.' : grupo === 'pen' ? 'Toque no que atrapalha ou ajuda este teste. Para outro valor, use “Outro ajuste no teste” no passo da macro.' : 'Toque para somar ou tirar. Vale só neste passo da macro: a arma da ficha, a categoria e os espaços não mudam.'}</p>${corpo.trim() || '<p class="vazio">Esta ficha ainda não tem poder ou habilidade para usar aqui.</p>'}`,
     '<button class="btn sangue" data-acao="fechar-modal">Pronto</button>', true);
 }
 
@@ -155,12 +210,14 @@ export function abaMacros(f, d, noCombate = false) {
       const tirar = (grupo, id, nome, fora) => `<button aria-pressed="${!fora}" data-acao="macro-por" data-i="${i}" data-j="${j}" data-grupo="${grupo}" data-id="${esc(id)}" data-tirar="1" aria-label="Tirar ${esc(nome)}">${esc(nome)}${fora ? ' (não disponível agora)' : ''} ✕</button>`;
       const mais = (grupo, nome) => `<button class="btn pequeno" data-acao="macro-janela" data-i="${i}" data-j="${j}" data-grupo="${grupo}">+ ${nome}</button>`;
       const botoes = [...modsDoPasso(p).map((x, n) => tirar(x.maldicao ? 'mal' : 'mod', n < p.mods.length ? p.mods[n] : `hb:${p.modsProprias[n - p.mods.length].hb}`, x.nome)), ...(p.comFicha && (!comArma || formulaAtaque(p)) ? [tirar('poder', 'ficha', 'Bônus da ficha')] : []),
-        ...c.escolhidos.map(o => tirar('poder', o.id, nomeDoUso(o, p))), ...c.fora.map(u => tirar('poder', u.id, u.nome || u.id, true))];
+        ...c.escolhidos.map(o => tirar({ ritual: 'rit', pen: 'pen' }[o.quando] || 'poder', o.id, nomeDoUso(o, p))), ...c.fora.map(u => tirar('poder', u.id, u.nome || u.id, true))];
       const divide = c.escolhidos.find(o => o.maxPassos), jaTem = comArma && guardada ? modsDe(guardada).map(x => x.nome) : [];
       return `<div class="macro-somas">${jaTem.length ? `<small class="apagado">A arma já tem: ${esc(jaTem.join(', '))}.</small>` : ''}
         ${botoes.length ? `<div class="condicoes">${botoes.join('')}</div>` : ''}
         ${divide ? `<label class="mini"><span>${esc(divide.nome)}: quanto usar</span><select data-campo="${base}.divisao">${divisoes(divide, k, p.divisao)}</select></label>` : ''}
-        <div class="linha">${ehAtaque(p) && guardada ? mais('mod', 'Modificação') + mais('mal', 'Maldição') : ''}${mais('poder', 'Poder ou habilidade')}</div></div>`;
+        <div class="linha">${ehAtaque(p) && guardada ? mais('mod', 'Modificação') + mais('mal', 'Maldição') : ''}${mais('poder', 'Poder ou habilidade')}${c.a ? mais('rit', 'Ritual') : ''}${mais('pen', 'Penalidade')}</div>
+        <details class="texto-livro-box" ${aberta('outro')}><summary>Outro ajuste no teste${p.ajusteDados || p.ajusteBonus ? `: ${[p.ajusteDados && `${comSinal(p.ajusteDados)}d20`, p.ajusteBonus && comSinal(p.ajusteBonus)].filter(Boolean).join(', ')}` : ''}</summary><div class="macro-alvo">
+          <label class="mini"><span>Dados (d20) a mais ou a menos</span><input type="number" min="-9" max="9" data-campo="${base}.ajusteDados" data-tipo="int" value="${p.ajusteDados}"></label><label class="mini"><span>Bônus ou penalidade no total</span><input type="number" min="-99" max="99" data-campo="${base}.ajusteBonus" data-tipo="int" value="${p.ajusteBonus}"></label></div></details></div>`;
     };
     const conta = () => {
       const linha = (nome, nota, valor) => `<div class="def-linha"><span>${nome}${nota ? `<small class="apagado">${esc(nota)}</small>` : ''}</span><b>${esc(valor)}</b></div>`, custo = textoCusto(c.custo, c.custoAcerto, k);
@@ -226,7 +283,7 @@ export function abaMacros(f, d, noCombate = false) {
     </div></details>`; };
   const cartoes = f.macros.map((m, i) => !noCombate || (m.noCombate) ? cartao(m, i) : '').join('');
   return `<section class="painel" ${noCombate ? 'style="margin-top:14px"' : ''}><div class="titulo-secao"><h2 class="faixa sangue">${noCombate ? 'Ataques personalizados' : 'Macros'}</h2><button class="btn pequeno sangue" data-acao="macro-nova" ${noCombate ? 'data-combate="1"' : ''}>${noCombate ? '+ Ataque personalizado' : '+ Nova macro'}</button></div>
-    ${cartoes ? '<p class="apagado" style="font-size:.9rem">Uma macro faz a jogada inteira num toque. Abra o cartão para montar: em cada ataque você soma <b>modificações</b>, <b>maldições</b>, <b>poderes e habilidades</b>, e o site mostra a conta e cobra os pontos ao executar.</p>' : ''}
+    ${cartoes ? '<p class="apagado" style="font-size:.9rem">Uma macro faz a jogada inteira num toque. Abra o cartão para montar: em cada ataque você soma <b>modificações</b>, <b>maldições</b>, <b>poderes</b>, <b>rituais</b> e <b>penalidades</b>, e o site mostra a conta e cobra os pontos ao executar.</p>' : ''}
     <datalist id="macro-dados-dano">${[4, 6, 8, 10, 12, 20, 100].map(lados => `<option value="1d${lados}"></option>`).join('')}<option value="2d6"></option><option value="2d8"></option></datalist>
     ${cartoes ? `<div class="lista-macros">${cartoes}</div>` : `<p class="${noCombate ? 'apagado' : 'vazio'}">${noCombate ? 'Opcional: monte um ataque seu, que rola o teste e o dano (e gasta os pontos) num toque só.' : 'Nenhuma macro. Crie uma para rolar ataque e dano com um clique, já com modificações, maldições e poderes.'}</p>`}
   </section>`;
@@ -350,12 +407,13 @@ export function acoesMacros(ctx, h) {
         // Soma ou tira uma modificação, maldição, poder ou habilidade de um passo
         'macro-por': el => {
       const ficha = f(), { grupo, id, tirar } = el.dataset, i = Number(el.dataset.i), j = Number(el.dataset.j), p = ficha.macros[i]?.passos[j]; if (!p) return;
-      const k = grupo === 'poder' ? p.usos.findIndex(u => u.id === id) : id.startsWith('hb:') ? (p.modsProprias || []).findIndex(m => `hb:${m.hb}` === id) : p.mods.indexOf(id), lista = grupo === 'poder' ? p.usos : id.startsWith('hb:') ? (p.modsProprias ||= []) : p.mods;
+      const emUsos = EM_USOS.includes(grupo), k = emUsos ? p.usos.findIndex(u => u.id === id) : id.startsWith('hb:') ? (p.modsProprias || []).findIndex(m => `hb:${m.hb}` === id) : p.mods.indexOf(id), lista = emUsos ? p.usos : id.startsWith('hb:') ? (p.modsProprias ||= []) : p.mods;
       if (id === 'ficha') p.comFicha = !p.comFicha;
       else if (k >= 0) lista.splice(k, 1);
-      else if (grupo === 'poder') {
+      else if (emUsos) {
         const o = contaDoPasso(ficha, derivar(ficha), p).ops.find(x => x.id === id); if (!o) return;
-        if (p.usos.length >= 12) return ctx.avisar('São no máximo 12 poderes por passo.', true);
+        if (p.usos.length >= 20) return ctx.avisar('São no máximo 20 escolhas por passo.', true);
+        if (o.ritual) p.usos = p.usos.filter(u => !u.id.startsWith(`rit:${o.ritual}:`)); // o mesmo ritual não se soma
         if (o.quando === 'acerto') p.usos = p.usos.filter(u => !u.id.startsWith('furtivo')); // um golpe por ataque
         p.usos.push({ id, nome: o.nome });
       } else {
@@ -365,6 +423,7 @@ export function acoesMacros(ctx, h) {
       const nova = normalizar(ficha); ctx.salvarFicha(nova); ctx.render();
       if (!tirar) janelaDoPasso(nova, i, j, grupo);
     },
+        'macro-cobrar': el => { const ficha = f(), i = Number(el.dataset.i), j = Number(el.dataset.j), p = ficha.macros[i]?.passos[j]; if (!p) return; p.cobrarRitual = el.checked; const nova = normalizar(ficha); ctx.salvarFicha(nova); ctx.render(); janelaDoPasso(nova, i, j, 'rit'); },
         'macro-executar': async el => {
       if (estado.macroExecutando) return;
       const m = f().macros[Number(el.dataset.i)];
@@ -428,7 +487,9 @@ export function acoesMacros(ctx, h) {
             const a = comGastos(c.base, c.g);
             const r = await testar({ titulo: `${m.nome} · ${ataque}`, quem: autor, decide: false, extra: a.extra, dados: a.dados, bonus: a.bonus, margem: a.margem, mult: a.mult, gruposCritico: a.gruposCritico, tipo: 'ataque' }, a.atrUsado);
             danoDaIdade(a.atrUsado); await cobrarCaos(r, c.g.caos); consumirProximas(ctx);
-            const acertou = r.dt ? r.total >= r.dt : !c.acerto || await perguntarAcerto(`${m.nome} · ${ataque}`, autor, r.total);
+            const chance = Math.max(0, ...c.escolhidos.map(o => o.falha || 0)), d10 = chance && await rolarDanoUI({ titulo: `${m.nome} · chance de falha`, quem: autor, formula: '1d10', rotulo: 'CHANCE DE FALHA', contra: true });
+            const falhou = !!d10 && d10.total <= chance; if (d10) linhas.push(['Chance de falha (1d10)', d10.total, falhou ? `de 1 a ${chance}: errou` : 'passou']);
+            const acertou = !falhou && (r.dt ? r.total >= r.dt : !c.acerto || await perguntarAcerto(`${m.nome} · ${ataque}`, autor, r.total));
             linhas.push([ataque, r.total, [!acertou && 'errou: sem dano', r.critico && acertou && 'crítico', ...pagos()].filter(Boolean).join(' · ')]);
             if (!acertou) continue;
             const golpe = c.acerto ? cobrarAcerto(ctx, c.acerto.dado) : { partes: [] };

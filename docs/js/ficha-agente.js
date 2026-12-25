@@ -1,20 +1,21 @@
 // Aba AGENTE: sinais vitais, Status operacional (condições e efeitos), defesa, pendências e níveis. Ações gerais da ficha.
 
-import { textoMecanica } from './mecanica.js?v=0.82';
-import { registrarMaldições } from './amaldicoados.js?v=0.82';
-import { abrirOrigem, pentagramaAtributos } from './criador.js?v=0.82';
-import { ESTADOS_FOTO, faixaEtaria, temPeso, origemAtiva, aumentoPermitido, tetoEtario, derivar, normalizar, ehSobrevivente, temOpcional, nexSeparado, opcoesGasto, periciaComAtributo, somarDados, somarGastos, comGastos } from './regras.js?v=0.82';
-import { EVOLUCAO_CONDICAO, sofrerDano, recuperar, resolverCondicoesDoTurno, marcarCondicao, perderFoco, iniciarTurno, encerrarTurno, fimDeCena, lembreteSustentados, textoTeste } from './combate.js?v=0.82';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, ORIGEM, PODER, ITENS_CATALOGO, CONDICOES, PATENTES, FERIMENTOS, EXPOSICOES, PODER_PARANORMAL, USAVEIS, CRIACAO_ATRIBUTOS, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.82';
-import { esc, inteiro, uid, reduzirImagem, escolherArquivo, baixarArquivo, abertos, botaoAbrir, recolhida } from './util.js?v=0.82';
-import { estado } from './ficha-base.js?v=0.82';
-import { rolarDanoUI, rolarSolto, ensaiar, abrirModal, fecharModal } from './rolagem.js?v=0.82';
-import { DURA, campoImagem, HABILIDADES_MANUAIS, ICONE_D20, botaoUsar, consumirProximas, descreverEf, gastar, janelaEscolha, janelaGasto, janelaMultipla } from './ficha-base.js?v=0.82';
-import { acoesFicha, imprimirFicha } from './fichaUI.js?v=0.82';
-import { janelaDano } from './ficha-combate.js?v=0.82';
-import { registrosTranscender } from './ficha-poderes.js?v=0.82';
-import { linhaMonstro } from './ficha-monstruoso.js?v=0.82';
-import { usosPericia } from './ficha-aliados.js?v=0.82';
+import { textoMecanica } from './mecanica.js?v=0.83';
+import { registrarMaldições } from './amaldicoados.js?v=0.83';
+import { abrirOrigem, pentagramaAtributos } from './criador.js?v=0.83';
+import { trilhasEmprestadas, ESTADOS_FOTO, faixaEtaria, temPeso, origemAtiva, aumentoPermitido, tetoEtario, derivar, normalizar, ehSobrevivente, temOpcional, nexSeparado, opcoesGasto, periciaComAtributo, somarDados, somarGastos, comGastos } from './regras.js?v=0.83';
+import { EVOLUCAO_CONDICAO, sofrerDano, recuperar, resolverCondicoesDoTurno, marcarCondicao, perderFoco, iniciarTurno, encerrarTurno, fimDeCena, lembreteSustentados, textoTeste } from './combate.js?v=0.83';
+import { TRILHA, ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, ORIGEM, PODER, ITENS_CATALOGO, CONDICOES, PATENTES, FERIMENTOS, EXPOSICOES, PODER_PARANORMAL, USAVEIS, CRIACAO_ATRIBUTOS, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.83';
+import { esc, inteiro, uid, reduzirImagem, escolherArquivo, baixarArquivo, abertos, botaoAbrir, recolhida } from './util.js?v=0.83';
+import { estado } from './ficha-base.js?v=0.83';
+import { rolarDanoUI, rolarSolto, ensaiar, abrirModal, fecharModal } from './rolagem.js?v=0.83';
+import { DURA, campoImagem, HABILIDADES_MANUAIS, ICONE_D20, botaoUsar, consumirProximas, descreverEf, gastar, janelaEscolha, janelaGasto, janelaMultipla } from './ficha-base.js?v=0.83';
+import { acoesFicha, imprimirFicha } from './fichaUI.js?v=0.83';
+import { janelaDano } from './ficha-combate.js?v=0.83';
+import { registrosTranscender } from './ficha-poderes.js?v=0.83';
+import { linhaMonstro } from './ficha-monstruoso.js?v=0.83';
+import { linhaTrilha } from './ficha-trilha.js?v=0.83';
+import { usosPericia } from './ficha-aliados.js?v=0.83';
 
 // ---------- Aba AGENTE ----------
 export function recurso(sigla, nome, cor, atual, max, campo, extra = '') {
@@ -106,6 +107,7 @@ export function habilidadesDaFicha(f, d) {
   const l = new Map(), por = x => x && l.set(x.poder || x.nome, x.resumo || '');
   for (const h of d.habilidades) por(h);
   for (const h of d.trilhaHabs) if (h.liberada) por(h);
+  for (const e of trilhasEmprestadas(f)) for (const h of TRILHA[e.id].habilidades) if (e.so ? h.nivel === e.ate : h.nivel <= e.ate) por(h);
   if (origemAtiva(f)) por(ORIGEM[f.origem]);
   if (f.poderes.some(p => p.id === 'flashback')) por(ORIGEM[f.escolhas.flashback]);
   for (const p of f.poderes) por(PODER[p.id]);
@@ -130,7 +132,7 @@ export function painelStatus(f, d) {
   const nomeAtr = id => ATRIBUTOS.find(a => a.id === id)?.nome || id;
   const quando = (m) => m.dura === 'permanente' ? 'permanente' : m.dura === 'turno' ? `por ${m.turnos} fim(ns) de turno` : 'até o fim da cena';
   const itens = [
-    linhaMonstro(d),
+    linhaMonstro(d), linhaTrilha(f, d),
     ...f.sustentados.map(r => `<div class="status-item ${r.pago ? 'positivo' : 'negativo'}"><div><b>${esc(r.nome)}</b> <span class="etiqueta">ritual sustentado</span><small>${textoSustentado(r, d)}</small></div>${botoesSustentado(r)}</div>`),
     ...f.condicoes.map(id => { const c = CONDICOES.find(x => x.id === id); if (!c) return ''; const prazo = f.prazosCondicao[id];
       return `<div class="status-item negativo"><div><b>${esc(c.nome)}</b> <span class="etiqueta">condição</span>${f.origemCondicao[id] ? ` <small class="status-origem">${esc(f.origemCondicao[id])}</small>` : ''}

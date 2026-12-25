@@ -1,15 +1,15 @@
 // Aba RITUAIS: grimório, prévia, cartões e a janela de conjurar (conjuração complexa, reter, ritual desconhecido) em etapas.
 
-import { vagaAberta, perfilRitual, podeResolverRitual, problemaAoAprender, derivar, nexSeparado, normalizar, temOpcional, opcoesGasto, somarDados } from './regras.js?v=0.82';
-import { sofrerDano, recuperar, manterSustentado, marcarCondicao, adicionarMarcador, pararSustentado, analisar } from './combate.js?v=0.82';
-import { ATRIBUTOS, ELEMENTOS, CIRCULOS, CONDICOES, RITUAIS } from './catalogo.js?v=0.82';
-import { esc, sigilo, semAcento, inteiro, uid, botaoAbrir, recolhida } from './util.js?v=0.82';
-import { botoesMecanica } from './ficha-mecanica.js?v=0.82';
-import { estado } from './ficha-base.js?v=0.82';
-import { rolarTesteUI, rolarDanoUI, rolarSolto, oferecerEfeitoRitual, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.82';
-import { ELEM, ELEMENTOS_OPCOES, miniatura, campoImagem, abrirPaginaSah, alvoDeFicha, blocoOcr, fonteTag, comBonusRitual, formulaDaForma, gastar, janelaEscolha, nomesElementos, opcoesAlvos, textoCompleto, textoOcr } from './ficha-base.js?v=0.82';
-import { estaEquipado, temConjuracao } from './ficha-inventario.js?v=0.82';
-import { acoesFicha } from './fichaUI.js?v=0.82';
+import { temTrilha, vagaAberta, perfilRitual, podeResolverRitual, problemaAoAprender, derivar, nexSeparado, normalizar, temOpcional, opcoesGasto, somarDados } from './regras.js?v=0.83';
+import { sofrerDano, recuperar, manterSustentado, marcarCondicao, adicionarMarcador, pararSustentado, analisar } from './combate.js?v=0.83';
+import { ATRIBUTOS, ELEMENTOS, CIRCULOS, CONDICOES, RITUAIS } from './catalogo.js?v=0.83';
+import { esc, sigilo, semAcento, inteiro, uid, botaoAbrir, recolhida } from './util.js?v=0.83';
+import { botoesMecanica } from './ficha-mecanica.js?v=0.83';
+import { estado } from './ficha-base.js?v=0.83';
+import { rolarTesteUI, rolarDanoUI, rolarSolto, oferecerEfeitoRitual, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.83';
+import { ELEM, ELEMENTOS_OPCOES, miniatura, campoImagem, abrirPaginaSah, alvoDeFicha, blocoOcr, fonteTag, comBonusRitual, formulaDaForma, gastar, janelaEscolha, nomesElementos, opcoesAlvos, textoCompleto, textoOcr } from './ficha-base.js?v=0.83';
+import { estaEquipado, temConjuracao } from './ficha-inventario.js?v=0.83';
+import { acoesFicha } from './fichaUI.js?v=0.83';
 
 // ═══════════ rituais-regras ═══════════
 // Regras de RITUAIS que não dependem da tela: requisitos das formas, versões e modos (dano e resistência),
@@ -526,14 +526,14 @@ export function janelaConjurar(ctx, f, d, i, origem = null, desconhecido = null)
     formas.push([id, nome, fo.custo, pode, `${requisitoForma(fo, r) ? `requer ${requisitoForma(fo, r)}` : 'sem requisito adicional'}${!alcancavel ? ' (você ainda não pode)' : ''}`, travas]);
   }
   const op = [];
-  if (f.trilha === 'conduite' && d.trilhaHabs.find(h => h.nome === 'Ampliar Ritual')?.liberada) op.push(['ampliar', 'Ampliar Ritual: mais alcance ou área em dobro', 2]);
-  if (f.trilha === 'conduite' && d.trilhaHabs.find(h => h.nome === 'Acelerar Ritual')?.liberada) op.push(['acelerar', complexa ? 'Acelerar Ritual: 1 rodada a menos (2ª e 3ª etapas juntas)' : 'Acelerar Ritual: conjurar como ação livre', 4]);
+  if (temTrilha(f, 'conduite', 2)) op.push(['ampliar', 'Ampliar Ritual: mais alcance ou área em dobro', 2]);
+  if (temTrilha(f, 'conduite', 8)) op.push(['acelerar', complexa ? 'Acelerar Ritual: 1 rodada a menos (2ª e 3ª etapas juntas)' : 'Acelerar Ritual: conjurar como ação livre', 4]);
   if (tem('camuflar-ocultismo') && !complexa) op.push(['camuflar', 'Camuflar Ocultismo: sem gestos nem palavras', 2]);
-  if (f.trilha === 'lamina' && semAcento(r.nome) === 'amaldicoar arma') op.push(['lamina', 'Lâmina Maldita: conjurar com ação de movimento', 1]);
+  if (temTrilha(f, 'lamina', 2) && semAcento(r.nome) === 'amaldicoar arma') op.push(['lamina', 'Lâmina Maldita: conjurar com ação de movimento', 1]);
   const altSangue = id => cat.id === id && d.alteracoesNex.some(a => a.atingida && a.ritual === id);
   if (altSangue('aprimorar-fisico') && r.jaConhecia) op.push(['em-mim', 'Alteração de Sangue: o alvo sou eu', -1]);
   if (altSangue('forma-monstruosa')) op.push(['sem-pena-sangue', 'Alteração de Sangue: sem as penalidades das alterações enquanto durar (some os dados de volta nos testes)', 2]);
-  const flagelo = f.trilha === 'flagelador' && d.trilhaHabs.find(h => h.nome === 'Poder do Flagelo')?.liberada;
+  const flagelo = temTrilha(f, 'flagelador', 2);
   const armadura = protecaoVestida(f);
   const avisoDesconhecido = desconhecido ? `<div class="aviso-regra" style="margin-top:0"><b>Ritual que você não conhece</b> (Sobrevivendo ao Horror, p. 117): segue as etapas da conjuração complexa, com <b>DT +5</b> no teste de Ocultismo. Se falhar, o ritual não funciona, os custos são pagos e você sofre um <b>desastre paranormal</b> (1d8).</div>
     <label class="check hab"><input type="checkbox" id="conj-info" data-acao-check="conj-info"><span><b>Obrigatório · Tenho as informações básicas sobre o ritual</b> — vi alguém conjurá-lo com sucesso, ou tenho um texto ou gravação explicando como executá-lo — e o mestre considerou suficiente.</span></label>

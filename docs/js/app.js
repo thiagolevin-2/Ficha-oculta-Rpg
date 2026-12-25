@@ -1,34 +1,34 @@
-import { registrarMaldições } from './amaldicoados.js?v=0.82';
-import { CONDICOES, LIVROS_DIGITALIZADOS, NOME_DO_SITE, MODOS, CLASSES, ORIGEM } from './catalogo.js?v=0.82';
-import { aplicarContaminacao } from './contaminacao.js?v=0.82';
-import { uid, ELEMENTOS_VISUAIS, aplicarElemento, aplicarAnimacoes, sistemaReduzMovimento, $, esc, avisar, htmlMantendoFoco, definir, inteiro, numero, baixarArquivo, escolherArquivo, imagemOpcional, sigilo, abertos, lerTextos } from './util.js?v=0.82';
-import { htmlEstiloDados, mudarEstiloDados, aplicarCorResultado } from './dados3d.js?v=0.82';
-import { normalizar, derivar, fotoDoEstado, opcoesRerrolar, somarPartes } from './regras.js?v=0.82';
-import { gastar } from './ficha-base.js?v=0.82';
-import { carregarFichas, fichasDeFora, salvarFichas, lerLixeira, salvarLixeira, LIMITE_FICHAS, carregarElemento, salvarElemento, carregarAnimacoes, salvarAnimacoes } from './armazenamento.js?v=0.82';
-import { telaCriador, novoRascunho, acoesCriador, campoCriador, problemasDoPasso } from './criador.js?v=0.82';
-import { quadroNovidades } from './novidades.js?v=0.82';
-import { telaFicha, telaLeitura, acoesFicha, checksFicha, carregarTextos, filtrarRitualDesconhecido } from './fichaUI.js?v=0.82';
-import { blocoAcerto, cobrarAcerto } from './ficha-combate.js?v=0.82';
-import { telaMestre, acoesMestre, campoMestre, htmlFeed, sincronizarMestre } from './mestre.js?v=0.82';
-import { botaoMapa, mandarFoto, montarMapas, painelMapa, teclaMapa } from './mapa.js?v=0.82';
-import { abrirArquivoCampanha } from './campanha.js?v=0.82';
-import { acoesBackup, avisoBackup, painelBackup } from './backup.js?v=0.82';
-import { mesa, ehSuaVez, quandoSuaVez, quandoMesaMudar, quandoMostrar, quandoReceberHomebrew, quandoComando, quandoPedirFicha, enviarFicha, resumoFicha, acessoDoMestre, rolagemNaMesa, entrarMesa, sairDaMesa, voltarSeEstavaNaMesa, normalizarCodigo, abrirMesa, codigoGuardadoDoMestre, lerRecebidos, lerPonte, guardarPonte, testarPonte } from './mesa.js?v=0.82';
-import { receberItem } from './entrega.js?v=0.82';
-import { abrirLink, acoesCompartilhar, checksCompartilhar } from './compartilhar.js?v=0.82';
-import { acoesApp, avisoVersao, ligarApp, painelApp } from './instalar.js?v=0.82';
-import { abrirPacote, condicaoPropria, escolherDoLivro, normalizarHomebrew, telaLivro, TIPO_PACOTE } from './homebrew.js?v=0.82';
-import { abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.82';
-import { classeDaFicha } from './natureza.js?v=0.82';
-import { campoMecanica } from './ficha-mecanica.js?v=0.82';
-import { acoesCris, abrirCopia, TIPO_COPIA } from './cris.js?v=0.82';
-import { sofrerDano, recuperar, adicionarCondicao, lembreteSustentados } from './combate.js?v=0.82';
-import { definirRaizModal, definirAcerto, definirRerrolar, rerrolarUltimo, abrirModal, fecharModal, tabNaJanela, htmlHistorico, ouvintesRolagem, quandoMudar, limparHistorico, proxima, ultimaRolagem, resolverEfeitoRitual, rolarDanoUI, animacoesLigadas, ligarAnimacoes, danoMedioLigado, ligarDanoMedio, presencialLigado, htmlPresencial, checksPresencial } from './rolagem.js?v=0.82';
+import { registrarMaldições } from './amaldicoados.js?v=0.83';
+import { CONDICOES, LIVROS_DIGITALIZADOS, NOME_DO_SITE, MODOS, CLASSES, ORIGEM } from './catalogo.js?v=0.83';
+import { aplicarContaminacao } from './contaminacao.js?v=0.83';
+import { uid, ELEMENTOS_VISUAIS, aplicarElemento, aplicarAnimacoes, sistemaReduzMovimento, $, esc, avisar, htmlMantendoFoco, definir, inteiro, numero, baixarArquivo, escolherArquivo, imagemOpcional, sigilo, abertos, lerTextos } from './util.js?v=0.83';
+import { htmlEstiloDados, mudarEstiloDados, aplicarCorResultado } from './dados3d.js?v=0.83';
+import { normalizar, derivar, fotoDoEstado, opcoesRerrolar, somarPartes } from './regras.js?v=0.83';
+import { gastar } from './ficha-base.js?v=0.83';
+import { carregarFichas, fichasDeFora, salvarFichas, lerLixeira, salvarLixeira, LIMITE_FICHAS, carregarElemento, salvarElemento, carregarAnimacoes, salvarAnimacoes } from './armazenamento.js?v=0.83';
+import { telaCriador, novoRascunho, acoesCriador, campoCriador, problemasDoPasso } from './criador.js?v=0.83';
+import { quadroNovidades } from './novidades.js?v=0.83';
+import { telaFicha, telaLeitura, acoesFicha, checksFicha, carregarTextos, filtrarRitualDesconhecido } from './fichaUI.js?v=0.83';
+import { blocoAcerto, cobrarAcerto } from './ficha-combate.js?v=0.83';
+import { telaMestre, acoesMestre, campoMestre, htmlFeed, sincronizarMestre } from './mestre.js?v=0.83';
+import { botaoMapa, mandarFoto, montarMapas, painelMapa, teclaMapa } from './mapa.js?v=0.83';
+import { abrirArquivoCampanha } from './campanha.js?v=0.83';
+import { acoesBackup, avisoBackup, painelBackup } from './backup.js?v=0.83';
+import { mesa, ehSuaVez, quandoSuaVez, quandoMesaMudar, quandoMostrar, quandoReceberHomebrew, quandoComando, quandoPedirFicha, enviarFicha, resumoFicha, acessoDoMestre, rolagemNaMesa, entrarMesa, sairDaMesa, voltarSeEstavaNaMesa, normalizarCodigo, abrirMesa, codigoGuardadoDoMestre, lerRecebidos, lerPonte, guardarPonte, testarPonte } from './mesa.js?v=0.83';
+import { receberItem } from './entrega.js?v=0.83';
+import { abrirLink, acoesCompartilhar, checksCompartilhar } from './compartilhar.js?v=0.83';
+import { acoesApp, avisoVersao, ligarApp, painelApp } from './instalar.js?v=0.83';
+import { abrirPacote, condicaoPropria, escolherDoLivro, normalizarHomebrew, telaLivro, TIPO_PACOTE } from './homebrew.js?v=0.83';
+import { abrirCopiaHomebrews, TIPO_COPIA_HB } from './cris-homebrew.js?v=0.83';
+import { classeDaFicha } from './natureza.js?v=0.83';
+import { campoMecanica } from './ficha-mecanica.js?v=0.83';
+import { acoesCris, abrirCopia, TIPO_COPIA } from './cris.js?v=0.83';
+import { sofrerDano, recuperar, adicionarCondicao, lembreteSustentados } from './combate.js?v=0.83';
+import { definirRaizModal, definirAcerto, definirRerrolar, rerrolarUltimo, abrirModal, fecharModal, tabNaJanela, htmlHistorico, ouvintesRolagem, quandoMudar, limparHistorico, proxima, ultimaRolagem, resolverEfeitoRitual, rolarDanoUI, animacoesLigadas, ligarAnimacoes, danoMedioLigado, ligarDanoMedio, presencialLigado, htmlPresencial, checksPresencial } from './rolagem.js?v=0.83';
 // app.js — o "maestro": estado, rotas (#/…), desenhar a tela e distribuir os cliques.
 // Ciclo (igual ao Arcana): estado → render() → clique em [data-acao] → muda o estado → salva → render().
 
-export const VERSAO = '0.82';
+export const VERSAO = '0.83';
 const estado = {
   fichas: carregarFichas(),
   rota: { tela: 'inicio' },
@@ -50,7 +50,7 @@ async function abrirLivroDigital(id, pagina=1) {
   if (!LIVROS_DIGITALIZADOS.some(v=>v.id===id)) return;
   try {
     if (!biblioteca) {
-      const resp = await fetch('dados/biblioteca.json?v=0.82', {cache:'no-cache'});
+      const resp = await fetch('dados/biblioteca.json?v=0.83', {cache:'no-cache'});
       if (!resp.ok) throw new Error('Não foi possível carregar esta transcrição.');
       biblioteca = await resp.json();
     }
@@ -66,7 +66,7 @@ async function carregarAcervo() { const t = await lerTextos(); SUPLEMENTOS = t.s
 definirRaizModal($('#modal-raiz'));
 // Afortunado e parecidos: valem para as rolagens da ficha aberta
 const fichaDaRolagem = item => { const f = estado.rota?.tela === 'ficha' && ctx.fichaAtual(); return f && (item.quem || 'Agente') === (f.nome || 'Agente') ? f : null; };
-definirAcerto(item => { const f = fichaDaRolagem(item); return f ? blocoAcerto(f, derivar(f)) : ''; });
+definirAcerto(item => { const f = fichaDaRolagem(item); return f ? blocoAcerto(f, derivar(f), item.critico && item.mult) : ''; });
 definirRerrolar(item => {
   const f = fichaDaRolagem(item); if (!f) return null;
   const d = derivar(f), k = d.pd ? 'pd' : 'pe';
@@ -460,7 +460,7 @@ const acoes = {
   'limpar-historico': () => limparHistorico(),
   'resolver-efeito-ritual': el => resolverEfeitoRitual(el.dataset.token),
   'rerrolar-ultimo': () => rerrolarUltimo(),
-  'rolar-dano-ultimo': el => { const u = ultimaRolagem(); if (!u) return; const mais = cobrarAcerto(ctx); if (!mais) return; fecharModal(); rolarDanoUI({ titulo: u.tituloDano || u.titulo.replace(/^Ataque/, 'Dano'), quem: u.quem, formula: somarPartes(u.formulaDano, mais.partes), partes: u.partesDano && [...u.partesDano, ...mais.partes], nota: mais.nota, gruposCritico: u.gruposCritico, multiplicador: el.dataset.crit === '1' ? u.mult : 1, adicional: el.dataset.crit === '1' ? (u.criticoExtra || '') : '', rotulo: u.rotuloDano || '', arma: u.tipo === 'ataque' }); },
+  'rolar-dano-ultimo': el => { const u = ultimaRolagem(); if (!u) return; const mais = cobrarAcerto(ctx, undefined, el.dataset.crit === '1' && u.mult); if (!mais) return; fecharModal(); rolarDanoUI({ titulo: u.tituloDano || u.titulo.replace(/^Ataque/, 'Dano'), quem: u.quem, formula: somarPartes(u.formulaDano, mais.partes), partes: u.partesDano && [...u.partesDano, ...mais.partes], nota: mais.nota, gruposCritico: u.gruposCritico, multiplicador: el.dataset.crit === '1' ? mais.mult || u.mult : 1, adicional: el.dataset.crit === '1' ? (u.criticoExtra || '') : '', rotulo: u.rotuloDano || '', arma: u.tipo === 'ataque' }); },
   'importar': async () => {
     const arq = await escolherArquivo('.json,application/json'); if (!arq) return;
     if (arq.size > 300_000_000) return avisar('Arquivo grande demais.', true);

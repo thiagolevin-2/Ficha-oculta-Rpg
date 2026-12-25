@@ -1,19 +1,20 @@
 // Abas HABILIDADES e PODERES: classe, trilha, origem, Versatilidade, afinidade, Transcender e poderes paranormais.
 
-import { classeDaFicha, daClasse, habilidadeVale, herdaBase, ocupaVaga, textoNatureza } from './natureza.js?v=0.82';
-import { botoesMecanica } from './ficha-mecanica.js?v=0.82';
-import { colocarNaFicha, noLivro, opcoesDoLivro } from './homebrew.js?v=0.82';
-import { FAIXAS_NEX, viaPoder, circuloDeAprender, origemAtiva, aumentoPermitido, derivar, normalizar, poderesParaFicha, cumpreRequisito, ehSobrevivente, temOpcional, poderesDeOutrasClasses } from './regras.js?v=0.82';
-import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, CLASSES, ORIGEM, TRILHAS, TRILHA, PODER, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, FORA_DO_TRANSCENDER, ORIGENS, TREINAMENTO_ESPECIAL, TREINO_ESCOLHA, ITEM_INFO, MODIFICACAO, PERGUNTAS_TRANSCENDER, limiteTranscenderItens } from './catalogo.js?v=0.82';
-import { esc, sigilo, semAcento, uid } from './util.js?v=0.82';
-import { AMALDICOADOS } from './amaldicoados.js?v=0.82';
-import { modsDe } from './modificacao.js?v=0.82';
-import { estado } from './ficha-base.js?v=0.82';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.82';
-import { ELEM, campoImagem, ELEMENTOS_OPCOES, alfa, botaoUsar, botoesDados, fonteTag, hab, janelaEscolha, janelaMultipla, textoCompleto } from './ficha-base.js?v=0.82';
-import { temAfinidadeRitual } from './ficha-rituais.js?v=0.82';
-import { acoesFicha } from './fichaUI.js?v=0.82';
-import { botaoMonstro } from './ficha-monstruoso.js?v=0.82';
+import { classeDaFicha, daClasse, habilidadeVale, herdaBase, ocupaVaga, textoNatureza } from './natureza.js?v=0.83';
+import { botoesMecanica } from './ficha-mecanica.js?v=0.83';
+import { colocarNaFicha, noLivro, opcoesDoLivro } from './homebrew.js?v=0.83';
+import { FAIXAS_NEX, viaPoder, circuloDeAprender, origemAtiva, aumentoPermitido, derivar, normalizar, poderesParaFicha, cumpreRequisito, ehSobrevivente, temOpcional, poderesDeOutrasClasses } from './regras.js?v=0.83';
+import { ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, CLASSES, ORIGEM, TRILHAS, TRILHA, PODER, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, FORA_DO_TRANSCENDER, ORIGENS, TREINAMENTO_ESPECIAL, TREINO_ESCOLHA, ITEM_INFO, MODIFICACAO, PERGUNTAS_TRANSCENDER, limiteTranscenderItens } from './catalogo.js?v=0.83';
+import { esc, sigilo, semAcento, uid } from './util.js?v=0.83';
+import { AMALDICOADOS } from './amaldicoados.js?v=0.83';
+import { modsDe } from './modificacao.js?v=0.83';
+import { estado } from './ficha-base.js?v=0.83';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.83';
+import { ELEM, campoImagem, ELEMENTOS_OPCOES, alfa, botaoUsar, botoesDados, fonteTag, hab, janelaEscolha, janelaMultipla, textoCompleto } from './ficha-base.js?v=0.83';
+import { temAfinidadeRitual } from './ficha-rituais.js?v=0.83';
+import { acoesFicha } from './fichaUI.js?v=0.83';
+import { botaoMonstro } from './ficha-monstruoso.js?v=0.83';
+import { botaoTrilha } from './ficha-trilha.js?v=0.83';
 
 // ---------- Versatilidade (NEX 50%): quadro com o que foi escolhido ----------
 export function versatilidadeEscolhida(f, d) {
@@ -73,7 +74,7 @@ export function abaHabilidades(f, d) {
     <select data-campo="trilha" style="max-width:240px" aria-label="Trilha"><option value="">— escolher —</option>${trilhas.map(t => `<option value="${t.id}" ${f.trilha === t.id ? 'selected' : ''}>${esc(t.nome)}${t.fonte === 'SaH' ? ' (SaH)' : ''}</option>`).join('')}${f.trilhaPropria ? `<option value="propria" ${f.trilha === 'propria' ? 'selected' : ''}>${esc(f.trilhaPropria.nome)} (homebrew)</option>` : ''}${f.classe === 'mundano' ? '' : opcoesDoLivro('Trilha', f.trilhaPropria?.hb, h => !h.dados.classe || h.dados.classe === f.classe)}</select></div>
     ${f.trilhaPropria ? '' : `<button class="btn pequeno fantasma" style="margin-bottom:8px" data-acao="hb-novo" data-ficha="${esc(f.id)}" data-tipo="Trilha">+ Trilha própria (homebrew)</button>`}
     ${temOpcional(f, 'patentes') && d.nivel >= 5 && d.trilhaHabs.filter(h => h.nivel >= 13).length > 1 ? `<label class="campo" style="margin-bottom:8px"><span>Agente de elite: qual habilidade você recebeu?</span><select data-campo="escolhas.trilhaElite" data-tipo="int"><option value="0">— escolher —</option>${d.trilhaHabs.filter(h => h.nivel >= 13).map(h => `<option value="${h.nivel}" ${f.escolhas.trilhaElite === h.nivel ? 'selected' : ''}>${esc(h.nome)}</option>`).join('')}</select></label>` : ''}
-    ${botaoMonstro(d)}
+    ${botaoMonstro(d)}${botaoTrilha(f, d)}
     ${d.trilha ? `${d.trilha.aviso ? `<p class="apagado" style="font-size:.88rem">${esc(d.trilha.aviso)}</p>` : ''}<div class="lista-hab">${d.trilhaHabs.map(h => hab(h.nome, h.resumo, `<span class="etiqueta">${ehSobrevivente(f) ? `Estágio ${h.nivel}` : temOpcional(f, 'patentes') ? ['', '', 'Agente especial', '', '', '', '', '', 'Oficial', '', '', '', '', 'Elite', '', '', '', '', '', '', 'Elite'][h.nivel] : temOpcional(f, 'nivelExp') ? `Nível ${h.nivel}` : `NEX ${NEX[h.nivel - 1]}%`}</span>`, 'trilha-' + h.nome, f, !h.liberada) + (d.trilha.id === 'propria' && h.liberada ? botoesMecanica('trilhaPropria', h) : '')).join('')}</div>`
       : `<p class="apagado">Escolha a trilha ${ehSobrevivente(f) ? 'no estágio 2' : temOpcional(f, 'patentes') ? 'ao virar agente especial' : 'em NEX 10%'}.</p>`}
   </section></div>

@@ -1,20 +1,21 @@
 // Aba COMBATE: armas, ataques e dano (normal, crítico, médio), itens amaldiçoados, PE gastos por habilidade.
 
-import { registrarMaldições, AMALDICOADOS, NOMES_AMALDICOADOS, PROTECAO_ELEMENTAL, passivoAmaldicoado } from './amaldicoados.js?v=0.82';
-import { ataqueFurtivo, textoAssassinar, origemAtiva, derivar, normalizar, propsDaArma, temOpcional, usaPD, opcoesGasto, somarPartes } from './regras.js?v=0.82';
-import { sofrerDano, recuperar, marcarCondicao, textoTeste, textoDano, media } from './combate.js?v=0.82';
-import { ATRIBUTOS, PERICIA, ORIGEM, PODER, ARMAS, PROTECOES, ITENS_CATALOGO, ITEM_INFO, CONDICOES, TIPOS_DANO, PODER_PARANORMAL, PROPRIEDADES_ARMA, USAVEIS, MALDICOES_ARMA, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.82';
-import { esc, comSinal, sigilo, semAcento, inteiro, uid } from './util.js?v=0.82';
+import { registrarMaldições, AMALDICOADOS, NOMES_AMALDICOADOS, PROTECAO_ELEMENTAL, passivoAmaldicoado } from './amaldicoados.js?v=0.83';
+import { ataqueFurtivo, temTrilha, textoAssassinar, origemAtiva, derivar, normalizar, propsDaArma, temOpcional, usaPD, opcoesGasto, somarPartes } from './regras.js?v=0.83';
+import { sofrerDano, recuperar, marcarCondicao, textoTeste, textoDano, media } from './combate.js?v=0.83';
+import { ATRIBUTOS, PERICIA, ORIGEM, PODER, ARMAS, PROTECOES, ITENS_CATALOGO, ITEM_INFO, CONDICOES, TIPOS_DANO, PODER_PARANORMAL, PROPRIEDADES_ARMA, USAVEIS, MALDICOES_ARMA, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.83';
+import { esc, comSinal, sigilo, semAcento, inteiro, uid } from './util.js?v=0.83';
 
 
-import { rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.82';
-import { botaoDiasMaldicao, botaoElementoMaldicao, botoesConjuracao, botoesUsosMaldicoes, cartoesMod, efeitoDoItem, estaEquipado, ITENS_ABERTOS } from './ficha-inventario.js?v=0.82';
-import { painelMecanica } from './ficha-mecanica.js?v=0.82';
-import { painelAcoes, painelEfeitos } from './ficha-agente.js?v=0.82';
-import { abaMacros } from './ficha-macros.js?v=0.82';
-import { DURA, botaoUsar, cat, custoDivisao, miniatura, campoImagem, consumirProximas, gastar, janelaEscolha, janelaGasto, textoDivisao, textoGasto } from './ficha-base.js?v=0.82';
-import { acoesFicha } from './fichaUI.js?v=0.82';
-import { IMUNE } from './monstruoso.js?v=0.82';
+import { rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.83';
+import { botaoDiasMaldicao, botaoElementoMaldicao, botoesConjuracao, botoesUsosMaldicoes, cartoesMod, efeitoDoItem, estaEquipado, ITENS_ABERTOS } from './ficha-inventario.js?v=0.83';
+import { painelMecanica } from './ficha-mecanica.js?v=0.83';
+import { painelAcoes, painelEfeitos } from './ficha-agente.js?v=0.83';
+import { multFrase, temFrase } from './ficha-trilha.js?v=0.83';
+import { abaMacros } from './ficha-macros.js?v=0.83';
+import { DURA, botaoUsar, cat, custoDivisao, miniatura, campoImagem, consumirProximas, gastar, janelaEscolha, janelaGasto, textoDivisao, textoGasto } from './ficha-base.js?v=0.83';
+import { acoesFicha } from './fichaUI.js?v=0.83';
+import { IMUNE } from './monstruoso.js?v=0.83';
 
 // ---------- Aba COMBATE ----------
 export function abaCombate(f, d, ui = {}) {
@@ -121,21 +122,22 @@ function poderesDeAtaque(f, d) {
 }
 export const QUANDO_FURTIVO = 'Vale contra alvo desprevenido (corpo a corpo ou em alcance curto) ou que você esteja flanqueando, uma vez por rodada.';
 // Depois do acerto: o Ataque Furtivo entra no dano. Fica no resultado do ataque e na janela do botão Dano
-export function blocoAcerto(f, d) {
-  const g = ataqueFurtivo(f, d); if (!g) return '';
-  const k = d.pd ? 'PD' : 'PE', op = (valor, nome, custo, texto) => `<label class="check hab"><input type="radio" name="acerto" value="${valor}" ${valor ? '' : 'checked'}><span><b>${nome}</b>${custo ? ` <span class="etiqueta">${custo + d.custoCondicao} ${k}</span>` : ''}<br><small>${texto}</small></span></label>`;
-  return `<div class="bloco-acerto"><h3 class="titulo-vermelho">Acertou? Escolha o golpe</h3><div class="lista-hab" role="radiogroup" aria-label="Golpe">${op('', 'Golpe comum', 0, 'Só o dano da arma.')}
+export function blocoAcerto(f, d, mult = 0) { // mult: o multiplicador, quando foi crítico
+  const g = ataqueFurtivo(f, d), k = d.pd ? 'PD' : 'PE', frase = mult && temFrase(f) ? `<div class="bloco-acerto"><label class="check hab"><input type="checkbox" name="frase"><span><b>Frase de Efeito</b> <span class="etiqueta">${2 + d.custoCondicao} ${k}</span><br><small>O multiplicador de crítico passa de ×${mult} para ×${multFrase(d, mult)}</small></span></label></div>` : ''; if (!g) return frase;
+  const op = (valor, nome, custo, texto) => `<label class="check hab"><input type="radio" name="acerto" value="${valor}" ${valor ? '' : 'checked'}><span><b>${nome}</b>${custo ? ` <span class="etiqueta">${custo + d.custoCondicao} ${k}</span>` : ''}<br><small>${texto}</small></span></label>`;
+  return `${frase}<div class="bloco-acerto"><h3 class="titulo-vermelho">Acertou? Escolha o golpe</h3><div class="lista-hab" role="radiogroup" aria-label="Golpe">${op('', 'Golpe comum', 0, 'Só o dano da arma.')}
     ${op('d6', 'Ataque Furtivo', 1, `+${g.dados}d6 no dano`)}${g.d8 ? op('d8', 'Ataque Furtivo com Assassinato Furtivo', 3, `+${g.dados}d8 no dano: os dados furtivos trocam o d6 pelo d8`) : ''}</div>
     ${g.dobro ? `<p class="aviso-regra"><b>Assassinar está ativo:</b> os dados furtivos já estão dobrados. Se o alvo sofrer dano, ele faz Fortitude DT ${g.dt}.</p>` : ''}
     <p class="apagado">${QUANDO_FURTIVO}${g.usado ? ' <b>Você já usou neste turno</b> (toque em Novo turno quando a rodada virar).' : ''}</p></div>`;
 }
 // Cobra os PE do golpe escolhido (na janela, ou na macro) e devolve o que ele soma ao dano. null = faltou PE
-export function cobrarAcerto(ctx, dado = document.querySelector('.modal [name="acerto"]:checked')?.value) {
-  if (!dado) return { partes: [] };
-  const f = ctx.fichaAtual(), d = derivar(f), g = ataqueFurtivo(f, d), gastos = [['Ataque Furtivo', 1], ...(dado === 'd8' ? [['Assassinato Furtivo', 2]] : [])], custo = gastos.reduce((s, [, c]) => s + c, d.custoCondicao);
+export function cobrarAcerto(ctx, dado = document.querySelector('.modal [name="acerto"]:checked')?.value, mult = 0) {
+  const frase = mult && document.querySelector('.modal [name="frase"]')?.checked; if (!dado && !frase) return { partes: [] };
+  const f = ctx.fichaAtual(), d = derivar(f), g = ataqueFurtivo(f, d), gastos = [...(frase ? [['Frase de Efeito', 2]] : []), ...(dado ? [['Ataque Furtivo', 1]] : []), ...(dado === 'd8' ? [['Assassinato Furtivo', 2]] : [])], custo = gastos.reduce((s, [, c]) => s + c, d.custoCondicao);
   if (!gastar(f, d, custo, undefined, undefined, gastos)) { ctx.avisar(`${d.pd ? 'PD' : 'PE'} insuficiente (precisa de ${custo}).`, true); return null; }
-  f.efeitos = f.efeitos.filter(e => !e.ef.assassinar); ctx.salvarFicha(f); ctx.render();
-  return { partes: [{ nome: `${dado === 'd8' ? 'Assassinato Furtivo' : 'Ataque Furtivo'}${g.dobro ? ' (dobrado por Assassinar)' : ''}`, f: g.dados + dado }],
+  if (dado) f.efeitos = f.efeitos.filter(e => !e.ef.assassinar); ctx.salvarFicha(f); ctx.render();
+  if (frase) mult = multFrase(d, mult); if (!dado) return { partes: [], mult };
+  return { mult, partes: [{ nome: `${dado === 'd8' ? 'Assassinato Furtivo' : 'Ataque Furtivo'}${g.dobro ? ' (dobrado por Assassinar)' : ''}`, f: g.dados + dado }],
     nota: g.dobro ? `Assassinar: se sofreu dano, o alvo faz Fortitude DT ${g.dt}. Se falhar, fica inconsciente ou morrendo, à sua escolha.` : '' };
 }
 export function abaCombateArmas(f, d) {
@@ -397,11 +399,11 @@ export function acoesCombate(ctx, h) {
         'gastos-pe-limpar': () => { if (!confirm('Limpar todo o registro de gastos?')) return; f().gastosPE = []; salvar(); },
         'rolar-dano': el => {
       const d = derivar(f()), a = d.ataques[Number(el.dataset.i)]; if (!a) return;
-      const crit = el.dataset.crit === '1', titulo = `${crit ? 'Dano crítico' : 'Dano'} · ${a.nome}`, bloco = blocoAcerto(f(), d), naJanela = el.dataset.acao === 'rolar-dano-acerto';
+      const crit = el.dataset.crit === '1', titulo = `${crit ? 'Dano crítico' : 'Dano'} · ${a.nome}`, bloco = blocoAcerto(f(), d, crit && a.mult), naJanela = el.dataset.acao === 'rolar-dano-acerto';
       if (bloco && !naJanela) return abrirModal(titulo, bloco, `<button class="btn fantasma" data-acao="fechar-modal">Cancelar</button><button class="btn sangue" data-acao="rolar-dano-acerto" data-i="${el.dataset.i}" data-crit="${crit ? 1 : 0}">Rolar ${crit ? 'dano crítico' : 'dano'}</button>`);
-      const mais = naJanela ? cobrarAcerto(ctx) : { partes: [] }; if (!mais) return;
+      const mais = naJanela ? cobrarAcerto(ctx, undefined, crit && a.mult) : { partes: [] }; if (!mais) return;
       if (naJanela) fecharModal();
-      rolarDanoUI({ titulo, quem: quem(), formula: somarPartes(a.formula, mais.partes), partes: [...a.partes, ...mais.partes], nota: mais.nota, multiplicador: crit ? a.mult : 1, gruposCritico: a.gruposCritico, adicional: crit ? a.criticoExtra : '', arma: true });
+      rolarDanoUI({ titulo, quem: quem(), formula: somarPartes(a.formula, mais.partes), partes: [...a.partes, ...mais.partes], nota: mais.nota, multiplicador: crit ? mais.mult || a.mult : 1, gruposCritico: a.gruposCritico, adicional: crit ? a.criticoExtra : '', arma: true });
     },
         'rolar-dano-acerto': el => acoesFicha(ctx)['rolar-dano'](el),
         'add-arma': () => {
@@ -443,14 +445,14 @@ export function acoesCombate(ctx, h) {
           <h3 class="titulo-vermelho">Por que a categoria diminuiu</h3>
           ${(() => { const at = derivar(f()).ataques.find(x => x.uid === a.uid); return at ? `<p class="apagado" style="font-size:.88rem">Categoria com modificações e maldições: <b>${cat(at.categoriaSemReducao)}</b>${at.reducoesCategoria.length ? ` · reduções: ${at.reducoesCategoria.map(([n, v]) => `${esc(n)} −${v}`).join(', ')} · conta como <b>${cat(at.categoriaEfetiva)}</b>` : ' · sem redução'} (salve para atualizar).</p>` : ''; })()}
           <div class="lista-hab">
-          ${f().trilha === 'aniquilador' ? `<label class="check hab"><input type="checkbox" data-modal-arma-check="favorita" ${a.favorita ? 'checked' : ''}><span><b>Arma favorita (Aniquilador)</b> <small class="apagado">A Favorita −I; Técnica Secreta −II; Máquina de Matar −III</small></span></label>` : ''}
+          ${temTrilha(f(), 'aniquilador', 2) ? `<label class="check hab"><input type="checkbox" data-modal-arma-check="favorita" ${a.favorita ? 'checked' : ''}><span><b>Arma favorita (Aniquilador)</b> <small class="apagado">A Favorita −I; Técnica Secreta −II; Máquina de Matar −III</small></span></label>` : ''}
           ${f().poderes.some(p => p.id === 'ferramentas-paranormais') ? `<label class="check hab"><input type="checkbox" data-modal-arma-reducao="ferramentas-paranormais" ${(a.reducaoMotivos || []).includes('ferramentas-paranormais') ? 'checked' : ''}><span><b>Ferramentas Paranormais</b> <small class="apagado">item paranormal: −I</small></span></label>` : ''}
           </div>
           <div class="grade c2">${c('reducaoOutraNome', 'Outro motivo (ex.: presente do mestre, patente)', 'text', 'maxlength="60"')}${s('reducaoOutra', 'Reduz quantas categorias', [[0, 'nenhuma'], [1, '−I'], [2, '−II'], [3, '−III'], [4, '−IV']])}</div>
           <p class="apagado" style="font-size:.85rem">"Ferramenta Favorita" (Engenheiro) e "Mochila de Utilidades" não valem para armas.</p>
         </div>
         ${ORIGEM[f().origem]?.id === 'operario' ? `<label class="check"><input type="checkbox" data-modal-arma-check="ferramenta" ${a.ferramenta ? 'checked' : ''}><span>Ferramenta de Trabalho (Operário): +1 ataque, dano e margem</span></label>` : ''}
-        ${f().trilha === 'atirador' ? `<label class="check"><input type="checkbox" data-modal-arma-check="balasLongas" ${a.balasLongas ? 'checked' : ''}><span>Usa balas longas (Mira de Elite: +Intelecto no dano)</span></label>` : ''}${c('nota', 'Anotação (modificações, maldições…)')}</div>`,
+        ${temTrilha(f(), 'atirador', 2) ? `<label class="check"><input type="checkbox" data-modal-arma-check="balasLongas" ${a.balasLongas ? 'checked' : ''}><span>Usa balas longas (Mira de Elite: +Intelecto no dano)</span></label>` : ''}${c('nota', 'Anotação (modificações, maldições…)')}</div>`,
         `<button class="btn perigo" data-acao="remover-arma" data-i="${i}">Remover</button><span class="espaco"></span><button class="btn sangue" data-acao="salvar-arma" data-i="${i}">Salvar</button>`, true);
     },
         'salvar-arma': el => {

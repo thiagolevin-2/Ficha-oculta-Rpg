@@ -1532,6 +1532,9 @@ export const PODER_PARANORMAL = Object.fromEntries(PODERES_PARANORMAIS.map(p => 
 export const USAVEIS = {
   'Soluções Improvisadas': { custo: 2, dura: 'instante', nota: 'use o botão Rolar de novo, no resultado do teste (ele já cobra os PE)' },
   'Determinação Inquestionável': { custo: 5, dura: 'instante' },
+  'Fuga Obstinada': { custo: 0, dura: 'cena', ef: { dadosTodas: 1, ataqueDados: 0 }, nota: 'só em testes para fugir de um inimigo; em perseguição, aguenta até 4 falhas' },
+  'As Sombras Dentro de Mim': { custo: 2, dura: 'rodada', ef: { dadosPericia: { acrobacia: 1, atletismo: 1, furtividade: 1 } }, nota: 'em cena de furtividade, sua visibilidade sobe 1 a menos nesta rodada' },
+  'Resgate': { custo: 0, dura: 'rodada', ef: { defesa: 5 }, nota: 'ao curar PV ou remover condições de um aliado; ele também recebe' },
   'Achado Conveniente': { custo: 5, dura: 'instante' },
   // Combatente (trilhas)
   'Inspirar Confiança': { custo: 2, dura: 'instante', nota: 'reação: um aliado rola de novo' },

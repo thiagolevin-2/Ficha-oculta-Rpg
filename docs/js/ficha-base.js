@@ -1,12 +1,13 @@
 // Peças comuns da ficha: textos dos livros, cartões de habilidade, janelas de escolha, gasto de PE e as ferramentas das ações.
 
-import { registrarMaldições, cobrarMaldição } from './amaldicoados.js?v=0.82';
-import { ataqueFurtivo, perfilRitual, temPeso, derivar, temOpcional, textoDaRegra, usaPD } from './regras.js?v=0.82';
-import { sofrerDano, recuperar } from './combate.js?v=0.82';
-import { PERICIA, ELEMENTOS, USAVEIS } from './catalogo.js?v=0.82';
-import { esc, romano, semAcento, lerTextos, uid } from './util.js?v=0.82';
-import { rolarTesteUI, rolarSolto, qualDado, abrirModal } from './rolagem.js?v=0.82';
-import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.82';
+import { registrarMaldições, cobrarMaldição } from './amaldicoados.js?v=0.83';
+import { ataqueFurtivo, perfilRitual, temPeso, derivar, temOpcional, textoDaRegra, usaPD } from './regras.js?v=0.83';
+import { sofrerDano, recuperar } from './combate.js?v=0.83';
+import { PERICIA, ELEMENTOS, USAVEIS } from './catalogo.js?v=0.83';
+import { GASTOS } from './trilhas.js?v=0.83';
+import { esc, romano, semAcento, lerTextos, uid } from './util.js?v=0.83';
+import { rolarTesteUI, rolarSolto, qualDado, abrirModal } from './rolagem.js?v=0.83';
+import { ITENS_ABERTOS } from './ficha-inventario.js?v=0.83';
 
 // ═══════════ ficha-estado ═══════════
 // Estado da tela da ficha que precisa ser lido e alterado por mais de um arquivo (abas, janelas e ações).
@@ -56,14 +57,15 @@ export function avisosDeRegra(d) {
   return d.avisos.length ? `<details class="avisos-ficha" data-guardar-aberto="avisos"><summary class="ui">⚠ ${d.avisos.length} aviso(s) de regra</summary><ul>${d.avisos.map(a => `<li>${esc(a)}</li>`).join('')}</ul></details>` : '';
 }
 // Painel de EFEITOS ATIVOS: tudo que dura a cena/rodada/próxima rolagem. O jogador desliga quando quiser.
-export const DURA = { cena: 'até o fim da cena', rodada: 'até o seu próximo turno', turno: 'até o fim do seu próximo turno', proxima: 'só na próxima rolagem' };
+export const DURA = { cena: 'até o fim da cena', rodada: 'até o seu próximo turno', turno: 'até o fim do seu próximo turno', proxima: 'só na próxima rolagem', interludio: 'até o próximo interlúdio' };
 export function descreverEf(ef, f) {
   const nomeV = v => (typeof v === 'string' ? `+${f.atributos[v]} (${v.toUpperCase()})` : (v >= 0 ? '+' : '') + v);
   const partes = [];
-  const rot = { defesa: 'Defesa', resistencia: 'resistências', rd: 'RD', rdMental: 'RD mental', desl: 'desloc.', todasPericias: 'todas as perícias', dadosTodas: 'd20 em todas as perícias', ataque: 'ataque', ataqueDados: 'd20 a mais no ataque', dano: 'dano', margemTodas: 'margem de ameaça', dtRitual: 'DT de rituais', limiteAcao: `limite de ${usaPD(f) ? 'PD' : 'PE'} por turno` };
+  const rot = { defesa: 'Defesa', resistencia: 'resistências', rd: 'RD', rdMental: 'RD mental', desl: 'desloc.', todasPericias: 'todas as perícias', dadosTodas: 'd20 em todas as perícias', ataque: 'ataque', ataqueDados: 'd20 a mais no ataque', dano: 'dano', margemTodas: 'margem de ameaça', multTodas: 'multiplicador de crítico', dtRitual: 'DT de rituais', limiteAcao: `limite de ${usaPD(f) ? 'PD' : 'PE'} por turno` };
   for (const [k, v] of Object.entries(ef)) {
     if (k === 'pericia' || k === 'dadosPericia') { for (const [p, x] of Object.entries(v)) partes.push(`${nomeV(x)}${k === 'dadosPericia' ? 'd20' : ''} ${PERICIA[p]?.nome || p}`); }
     else if (['ataque', 'ataqueDados'].includes(k) && !v) partes.push('não vale em ataques');
+    else if (k === 'moshPit') partes.push(`+${v}d6 no dano`);
     else if (k === 'arma') partes.push('arma de sangue nos ataques');
     else if (k === 'assassinar') partes.push('o próximo Ataque Furtivo dobra os dados');
     else partes.push(`${nomeV(v)} ${rot[k] || k}`);
@@ -71,7 +73,9 @@ export function descreverEf(ef, f) {
   return partes.join(', ');
 }
 // Botão "Usar" de uma habilidade com custo (catálogo USAVEIS)
-export const BOTOES_JANELA = { 'Multifacetado': ['multifacetado', 'Usar (5 SAN)'], 'A Força do Saber': ['forca-saber', 'Escolher perícia'] };
+const NO_PAINEL = ['trilha-janela', 'Abrir painel'], PEGAR_ITEM = ['trilha-item', 'Escolher item'];
+export const BOTOES_JANELA = { 'Multifacetado': ['multifacetado', 'Usar (5 SAN)'], 'A Força do Saber': ['forca-saber', 'Escolher perícia'], 'Alvo Prioritário': ['trilha-prioritario', 'Marcar alvo (5 PE)'], 'Improvisar': PEGAR_ITEM, 'Preparado para Tudo': PEGAR_ITEM, 'Achado Conveniente': PEGAR_ITEM,
+  ...Object.fromEntries(['Poder Não Desejado', 'Ele Me Ensina', 'Tornamo-nos Um', 'Ensaio', 'Frase de Efeito', 'Mosh Pit', 'Ritmo Contagiante', 'Estudar Fraquezas', 'Estudar a Presa', 'Compreensão de Maldições', 'Reproduzir Maldição', 'Meus Bebês', 'O Calor do Momento', 'Método Intuitivo', 'Palavras-chave', 'Reprogramação Mental'].map(n => [n, NO_PAINEL])) };
 export const HABILIDADES_MANUAIS = new Set([
   'Abraçar a Dor', 'Acostumado ao Extremo', 'Anular Ritual', 'Ataque de Oportunidade',
   'Ataque Extra', 'Aura de Pavor', 'Brecha na Guarda', 'Cai Dentro', 'Determinação Inquestionável',
@@ -81,8 +85,9 @@ export const HABILIDADES_MANUAIS = new Set([
 ]);
 export function botaoUsar(nome, d) {
   if (d.complexa && nome === 'Conjuração Marcial') return ''; // na conjuração complexa não custa PE: gasta o ritual guardado na arma
+  const janela = BOTOES_JANELA[nome] || (!USAVEIS[nome] || HABILIDADES_MANUAIS.has(nome)) && Object.hasOwn(GASTOS, nome) && NO_PAINEL;
+  if (janela) return `<button class="btn pequeno usar" data-acao="${janela[0]}" data-nome="${esc(nome)}">${d.pd ? janela[1].replace('SAN', 'PD').replace('PE', 'PD') : janela[1]}</button>`;
   if (HABILIDADES_MANUAIS.has(nome)) return '<span class="etiqueta">Resolva na mesa</span>';
-  if (BOTOES_JANELA[nome]) return `<button class="btn pequeno usar" data-acao="${BOTOES_JANELA[nome][0]}">${BOTOES_JANELA[nome][1]}</button>`;
   const u = USAVEIS[nome]; if (!u) return '';
   const k = d.pd ? 'PD' : 'PE';
   if (u.dura !== 'instante') {

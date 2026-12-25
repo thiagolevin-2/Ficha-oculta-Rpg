@@ -1,14 +1,15 @@
 // Aba NOTAS: anotações e ações de interlúdio (fabricação).
 
-import { zerarUsos } from './mecanica.js?v=0.82';
-import { parametrosFabricacao, faixaEtaria, temPeso, PESOS_IDADE, derivar, nexSeparado, normalizar, ehSobrevivente, temOpcional, usaSaH } from './regras.js?v=0.82';
-import { OPCIONAIS_LIVRES, MODOS, OPCIONAIS, ELEMENTOS } from './catalogo.js?v=0.82';
-import { esc, inteiro, uid } from './util.js?v=0.82';
+import { zerarUsos } from './mecanica.js?v=0.83';
+import { temTrilha, parametrosFabricacao, faixaEtaria, temPeso, PESOS_IDADE, derivar, nexSeparado, normalizar, ehSobrevivente, temOpcional, usaSaH } from './regras.js?v=0.83';
+import { OPCIONAIS_LIVRES, MODOS, OPCIONAIS, ELEMENTOS } from './catalogo.js?v=0.83';
+import { esc, inteiro, uid } from './util.js?v=0.83';
 
 
-import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.82';
-import { cat } from './ficha-base.js?v=0.82';
-import { acoesFicha } from './fichaUI.js?v=0.82';
+import { rolarTesteUI, rolarDanoUI, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.83';
+import { cat } from './ficha-base.js?v=0.83';
+import { acoesFicha } from './fichaUI.js?v=0.83';
+import { ACOES_DA_TRILHA, novoInterludio } from './trilhas.js?v=0.83';
 
 // ---------- Regras da ficha (aba Notas e botão "Regras" do cabeçalho) ----------
 function trocaDeModo(f) {
@@ -43,10 +44,10 @@ export const ACOES_INTERLUDIO = {
 };
 export function blocoInterludio(f) {
   return `<section class="painel"><h2 class="faixa">Interlúdio</h2>
-    <p>${f.interludio.acoes.map(a => ACOES_INTERLUDIO[a] || 'Transcender com item').join(' · ') || 'Nenhuma ação usada'} · ${f.interludio.acoes.length}/2</p>
+    <p>${f.interludio.acoes.map(a => ACOES_INTERLUDIO[a] || ACOES_DA_TRILHA[a] || 'Transcender com item').join(' · ') || 'Nenhuma ação usada'} · ${f.interludio.acoes.length}/2</p>
     <label class="campo"><span>Qualidade do descanso</span><select data-campo="interludio.descanso" data-tipo="int">${['Precária', 'Normal', 'Confortável', 'Luxuosa'].map((q, i) => `<option value="${i}" ${f.interludio.descanso === i ? 'selected' : ''}>${q}</option>`).join('')}</select></label>
     <div class="linha" style="margin-top:8px">${Object.entries(ACOES_INTERLUDIO).map(([id, nome]) => `<button class="btn pequeno" data-acao="interludio-acao" data-id="${id}" ${f.interludio.acoes.length >= 2 || (id === 'relaxar' && f.interludio.acoes.includes(id)) ? 'disabled' : ''}>${nome}</button>`).join('')}
-      <button class="btn pequeno fantasma" data-acao="interludio-reiniciar">Novo interlúdio</button></div>
+      <button class="btn pequeno" data-acao="trilha-receber">Receber de um aliado</button><button class="btn pequeno fantasma" data-acao="interludio-reiniciar">Novo interlúdio</button></div>
     ${temOpcional(f, 'transcenderItens') ? `<div class="linha"><button class="btn pequeno sangue" data-acao="transcender-item" ${f.interludio.acoes.length >= 2 ? 'disabled' : ''}>Transcender com item amaldiçoado</button></div>` : ''}
     ${f.modo === 'sah' ? `<div class="linha"><button class="btn pequeno" data-acao="novo-projeto-fabricacao">Planejar fabricação</button></div>${f.projetosFabricacao.map((p, i) => `<div class="hab"><b>${esc(p.nome)}</b> · DT ${p.dt} · ${p.feitas}/${p.exigidas} ações ${p.improviso ? '· improvisado' : ''} <button class="btn pequeno" data-acao="avancar-fabricacao" data-i="${i}">${p.feitas >= p.exigidas ? 'Testar Profissão' : 'Gastar manutenção'}</button></div>`).join('')}` : ''}
     <p class="apagado">Dormir e relaxar calculam a recuperação da ficha. As outras ações ficam registradas para o mestre resolver.</p>
@@ -124,7 +125,7 @@ export function acoesNotas(ctx, h) {
         salvar();
       }
     },
-        'interludio-reiniciar': () => { f().interludio.acoes = []; salvar(); },
+        'interludio-reiniciar': () => { novoInterludio(f()); salvar(); },
         'interludio-acao': async el => {
       const ficha = f(), id = el.dataset.id;
       if (!Object.hasOwn(ACOES_INTERLUDIO, id) || ficha.interludio.acoes.length >= 2 || (id === 'relaxar' && ficha.interludio.acoes.includes(id))) return;
@@ -139,7 +140,7 @@ export function acoesNotas(ctx, h) {
       const qualidade = ficha.interludio.descanso - (temPeso(ficha, 'sono') ? 1 : 0);
       const qtd = Math.floor((temOpcional(ficha, 'patentes') ? d.patente.n : d.limitePE) * ([0.5, 1, 2, 3][qualidade] ?? 0));
       const recuperar = (k, max) => { ficha.recursos[k] = Math.min(max, d.atual[k] + qtd); };
-      if (id === 'dormir') { recuperar('pv', d.pv); if (!d.pd) recuperar('pe', d.pe); if (ficha.recursos.pv > 0) ficha.recursos.morrendo = 0; }
+      if (id === 'dormir') { recuperar('pv', d.pv); if (!d.pd) recuperar('pe', d.pe); if (ficha.recursos.pv > 0) ficha.recursos.morrendo = 0; if (ficha.painel) ficha.painel.ppGastos = Math.max(0, ficha.painel.ppGastos - (temTrilha(ficha, 'possuido', 8) ? 2 : 1)); }
       if (id === 'relaxar') recuperar(d.pd ? 'pd' : 'san', d.pd ? d.pdMax : d.san);
       salvar();
       ctx.avisar(['dormir', 'relaxar'].includes(id) ? `${ACOES_INTERLUDIO[id]} · recuperação de até ${qtd} por recurso.` : `${ACOES_INTERLUDIO[id]} registrada.`);

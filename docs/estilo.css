@@ -1074,6 +1074,9 @@ button.roda-circulo:focus-visible { outline: 3px solid var(--vela); outline-offs
 .macro-conta { border: 1px solid var(--linha); border-radius: var(--raio); padding: 4px 10px; }
 .macro-conta > .def-linha > b { white-space: normal; overflow-wrap: anywhere; text-align: right; }
 .macro-somas { display: grid; gap: 8px; }
+.trilha-janela .def-linha { flex-wrap: wrap; }
+.trilha-janela .def-linha > span:first-child { flex: 1 1 200px; }
+.trilha-janela .def-linha > span.linha { flex: 0 1 auto; flex-wrap: wrap; }
 
 /* Quadro de novidades (Início) e listas de efeitos (janela do Monstruoso) */
 .novidades {margin:0 0 34px}
