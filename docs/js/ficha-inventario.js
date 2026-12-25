@@ -1,22 +1,22 @@
 // Aba INVENTÁRIO: itens, proteções, modificações e maldições, componentes e acessórios.
-import { temPassivo, textoMecanica } from './mecanica.js?v=0.84.2';
-import { botoesMecanica } from './ficha-mecanica.js?v=0.84.2';
-import { carregarModelosItens, salvarModelosItens } from './armazenamento.js?v=0.84.2';
-import { registrarMaldições, AMALDICOADOS, CONJURACAO, PROTECAO_ELEMENTAL, ELEMENTOS_MALDICAO, nomeMaldicao, passivoAmaldicoado } from './amaldicoados.js?v=0.84.2';
-import { temTrilha, derivar, doDrone, normalizar, ehSobrevivente, temOpcional, TIPOS_EFEITO_ITEM, quantidadeMaldicoes, categoriaEquipamento } from './regras.js?v=0.84.2';
-import { sofrerDano } from './combate.js?v=0.84.2';
-import { ATRIBUTOS, PERICIAS, PERICIA, CIRCULOS, ITENS_CATALOGO, ITEM_INFO, PATENTES, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, FORA_DO_TRANSCENDER, MODIFICACOES, MODIFICACAO } from './catalogo.js?v=0.84.2';
-import { modificacoesDoLivro, textoModificacao, trocarModificacao } from './homebrew.js?v=0.84.2';
-import { modsDe, serveEm } from './modificacao.js?v=0.84.2';
-import { MOD_ACESSORIOS, moverPacoteParaReserva, PASSIVOS_ITENS, DRONES, MOD_ITENS, MOD_ITEM, NOME_DRONE, POTENCIAS, tipoItemMod } from './catalogo.js?v=0.84.2';
-import { esc, comSinal, romano, sigilo, semAcento, uid } from './util.js?v=0.84.2';
+import { temPassivo, textoMecanica } from './mecanica.js?v=0.85';
+import { botoesMecanica } from './ficha-mecanica.js?v=0.85';
+import { carregarModelosItens, salvarModelosItens } from './armazenamento.js?v=0.85';
+import { registrarMaldições, AMALDICOADOS, CONJURACAO, PROTECAO_ELEMENTAL, ELEMENTOS_MALDICAO, nomeMaldicao, passivoAmaldicoado } from './amaldicoados.js?v=0.85';
+import { temTrilha, derivar, doDrone, normalizar, ehSobrevivente, temOpcional, TIPOS_EFEITO_ITEM, quantidadeMaldicoes, categoriaEquipamento } from './regras.js?v=0.85';
+import { sofrerDano } from './combate.js?v=0.85';
+import { ATRIBUTOS, PERICIAS, PERICIA, CIRCULOS, ITENS_CATALOGO, ITEM_INFO, PATENTES, RITUAIS, PODERES_PARANORMAIS, PODER_PARANORMAL, FORA_DO_TRANSCENDER, MODIFICACOES, MODIFICACAO } from './catalogo.js?v=0.85';
+import { modificacoesDoLivro, textoModificacao, trocarModificacao } from './homebrew.js?v=0.85';
+import { modsDe, serveEm } from './modificacao.js?v=0.85';
+import { MOD_ACESSORIOS, moverPacoteParaReserva, PASSIVOS_ITENS, DRONES, MOD_ITENS, MOD_ITEM, NOME_DRONE, POTENCIAS, tipoItemMod } from './catalogo.js?v=0.85';
+import { esc, comSinal, romano, sigilo, semAcento, uid } from './util.js?v=0.85';
 
 
-import { rolarTesteUI, abrirModal, fecharModal } from './rolagem.js?v=0.84.2';
-import { NOME_EL, descreverPassivo } from './ficha-combate.js?v=0.84.2';
-import { ELEM, alfa, cat, miniatura, campoImagem, fonteTag, janelaEscolha } from './ficha-base.js?v=0.84.2';
-import { acoesFicha } from './fichaUI.js?v=0.84.2';
-import { complementoMod, configDrone, escolherTipoDrone, secaoAliados } from './ficha-aliados.js?v=0.84.2';
+import { rolarTesteUI, abrirModal, fecharModal } from './rolagem.js?v=0.85';
+import { NOME_EL, descreverPassivo } from './ficha-combate.js?v=0.85';
+import { ELEM, alfa, cat, miniatura, campoImagem, fonteTag, janelaEscolha } from './ficha-base.js?v=0.85';
+import { acoesFicha } from './fichaUI.js?v=0.85';
+import { complementoMod, configDrone, escolherTipoDrone, secaoAliados } from './ficha-aliados.js?v=0.85';
 
 // ---------- Modificar e Amaldiçoar (cartões que abrem janelas; a ficha recalcula categoria, espaços e carga) ----------
 export const MALDICOES_ACESSORIO = Object.keys(AMALDICOADOS).filter(n => n.startsWith('Acessório amaldiçoado: '));
@@ -51,7 +51,7 @@ export function numerosAlvo(d, tipo, alvo) {
   const mochila = tipo === 'item' && d.itemMochila === alvo.uid ? 1 : 0;
   const categoria = tipo === 'arma' ? d.ataques.find(x => x.uid === alvo.uid)?.categoriaEfetiva : undefined;
   return {
-    cat: categoria ?? Math.max(0, categoriaEquipamento(alvo) - mochila),
+    cat: categoria ?? (tipo === 'item' ? d.categoriaItens[alvo.uid] : undefined) ?? Math.max(0, categoriaEquipamento(alvo) - mochila),
     esp: Math.max(0, alvo.espacos + espMods - Number(tipo === 'item' && mods.includes('discreto')) - mochila),
   };
 }
@@ -230,7 +230,7 @@ export function abaInventario(f, d) {
       <div class="tabela-rolagem" style="margin-top:10px"><table class="tabela tabela-limites"><thead><tr><th>Categoria</th><th>I</th><th>II</th><th>III</th><th>IV</th></tr></thead><tbody>
         <tr><td>Em uso</td>${[1, 2, 3, 4].map(c => `<td class="num" style="${d.usoCategoria[c] > lim[c - 1] ? 'color:var(--perigo);font-weight:700' : ''}">${d.usoCategoria[c]}</td>`).join('')}</tr>
         <tr><td>Pode levar</td>${[1, 2, 3, 4].map(c => `<td><input type="number" min="0" max="20" data-limite-item="${c - 1}" id="lim-${c}" value="${lim[c - 1]}" aria-label="Limite de itens de categoria ${romano(c)}"></td>`).join('')}</tr></tbody></table></div>
-      <div class="linha" style="margin-top:8px"><small class="apagado">${d.patente.itensEditados ? 'Limites editados à mão.' : 'Limites da patente.'} Itens de categoria 0 não têm limite.</small>${d.patente.itensEditados ? '<button class="btn pequeno" data-acao="limites-padrao">Voltar ao padrão da patente</button>' : ''}</div>
+      <div class="linha" style="margin-top:8px"><small class="apagado">${d.patente.itensEditados ? 'Limites editados à mão.' : `Limites da patente${d.patente.itemProfissao ? `, mais um item de categoria ${romano(d.patente.itemProfissao)} pela Profissão` : ''}.`} Itens de categoria 0 não têm limite.</small>${d.patente.itensEditados ? '<button class="btn pequeno" data-acao="limites-padrao">Voltar ao padrão da patente</button>' : ''}</div>
       ${!f.patenteManual && PATENTES[d.patente.n] ? `<p class="apagado" style="margin-top:6px">Próxima: ${esc(PATENTES[d.patente.n].nome)} com ${PATENTES[d.patente.n].pp} PP.</p>` : ''}`
       : '<p>Um item de categoria I e itens de categoria 0 compatíveis com a origem. Não usa patente.</p>'}
   </section></div>

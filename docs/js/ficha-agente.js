@@ -1,21 +1,21 @@
 // Aba AGENTE: sinais vitais, Status operacional (condições e efeitos), defesa, pendências e níveis. Ações gerais da ficha.
 
-import { textoMecanica } from './mecanica.js?v=0.84.2';
-import { registrarMaldições } from './amaldicoados.js?v=0.84.2';
-import { abrirOrigem, pentagramaAtributos } from './criador.js?v=0.84.2';
-import { DO_MEDO, trilhasEmprestadas, ESTADOS_FOTO, faixaEtaria, temPeso, origemAtiva, aumentoPermitido, tetoEtario, derivar, normalizar, ehSobrevivente, temOpcional, nexSeparado, opcoesGasto, periciaComAtributo, somarDados, somarGastos, comGastos } from './regras.js?v=0.84.2';
-import { adicionarMarcador, dtSocorro, estabilizar, EVOLUCAO_CONDICAO, sofrerDano, recuperar, resolverCondicoesDoTurno, marcarCondicao, perderFoco, iniciarTurno, encerrarTurno, fimDeCena, lembreteSustentados, textoTeste } from './combate.js?v=0.84.2';
-import { TRILHA, ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, ORIGEM, PODER, ITENS_CATALOGO, CONDICOES, PATENTES, FERIMENTOS, EXPOSICOES, PODER_PARANORMAL, USAVEIS, CRIACAO_ATRIBUTOS, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.84.2';
-import { esc, inteiro, uid, reduzirImagem, escolherArquivo, baixarArquivo, abertos, botaoAbrir, recolhida } from './util.js?v=0.84.2';
-import { estado } from './ficha-base.js?v=0.84.2';
-import { rolarDanoUI, rolarSolto, ensaiar, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.84.2';
-import { DURA, campoImagem, HABILIDADES_MANUAIS, ICONE_D20, botaoUsar, consumirProximas, descreverEf, gastar, janelaEscolha, janelaGasto, janelaMultipla } from './ficha-base.js?v=0.84.2';
-import { acoesFicha, imprimirFicha } from './fichaUI.js?v=0.84.2';
-import { janelaDano } from './ficha-combate.js?v=0.84.2';
-import { registrosTranscender } from './ficha-poderes.js?v=0.84.2';
-import { linhaMonstro } from './ficha-monstruoso.js?v=0.84.2';
-import { linhaTrilha } from './ficha-trilha.js?v=0.84.2';
-import { usosPericia } from './ficha-aliados.js?v=0.84.2';
+import { textoMecanica } from './mecanica.js?v=0.85';
+import { registrarMaldições } from './amaldicoados.js?v=0.85';
+import { abrirOrigem, pentagramaAtributos } from './criador.js?v=0.85';
+import { DO_MEDO, trilhasEmprestadas, ESTADOS_FOTO, faixaEtaria, temPeso, origemAtiva, aumentoPermitido, tetoEtario, derivar, normalizar, ehSobrevivente, temOpcional, nexSeparado, opcoesGasto, periciaComAtributo, somarDados, somarGastos, comGastos } from './regras.js?v=0.85';
+import { adicionarMarcador, dtSocorro, estabilizar, EVOLUCAO_CONDICAO, sofrerDano, recuperar, resolverCondicoesDoTurno, marcarCondicao, perderFoco, iniciarTurno, encerrarTurno, fimDeCena, lembreteSustentados, textoTeste } from './combate.js?v=0.85';
+import { TRILHA, ATRIBUTOS, PERICIAS, PERICIA, GRAUS, NEX, ORIGEM, PODER, ITENS_CATALOGO, CONDICOES, PATENTES, FERIMENTOS, EXPOSICOES, PODER_PARANORMAL, USAVEIS, CRIACAO_ATRIBUTOS, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.85';
+import { esc, inteiro, uid, reduzirImagem, escolherArquivo, baixarArquivo, abertos, botaoAbrir, recolhida } from './util.js?v=0.85';
+import { estado } from './ficha-base.js?v=0.85';
+import { rolarDanoUI, rolarSolto, ensaiar, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.85';
+import { DURA, campoImagem, HABILIDADES_MANUAIS, ICONE_D20, botaoUsar, consumirProximas, descreverEf, gastar, janelaEscolha, janelaGasto, janelaMultipla } from './ficha-base.js?v=0.85';
+import { acoesFicha, imprimirFicha } from './fichaUI.js?v=0.85';
+import { janelaDano } from './ficha-combate.js?v=0.85';
+import { registrosTranscender } from './ficha-poderes.js?v=0.85';
+import { linhaMonstro } from './ficha-monstruoso.js?v=0.85';
+import { linhaTrilha } from './ficha-trilha.js?v=0.85';
+import { usosPericia } from './ficha-aliados.js?v=0.85';
 
 // ---------- Aba AGENTE ----------
 // 0 PV, 0 de Sanidade e dano massivo (LR p. 44, 46 e 88)

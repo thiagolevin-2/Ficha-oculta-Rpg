@@ -1,13 +1,13 @@
 // mapa.js — mapas da campanha com tokens: a aba Mapa do mestre e o mapa que os jogadores veem na mesa online.
 // O material da campanha guarda grade, tokens, névoa, paredes, luzes, desenhos e áreas; as imagens ficam à parte (armazenamento.js). Medidas do mapa em pixels da imagem.
 // As contas estão em cenario.js e o mapa na tela em mapa-palco.js; aqui ficam os painéis, as ferramentas e quem pode o quê.
-import { avisar, esc, escolherArquivo, inteiro, numero, reduzirImagem, uid } from './util.js?v=0.84.2';
-import { CONDICOES } from './catalogo.js?v=0.84.2';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.84.2';
-import { guardarImagens, lerImagem, limparImagens, novaImagemId } from './armazenamento.js?v=0.84.2';
-import { AMBIENTES, FORMAS, LIMITES, LUZES, areaVista, atingidos, cenaRecebida, custo, desenhoRecebido, escalarCena, escreverCasas, explorar, imagensDoMapa, lerCasas, luzDoToken, moldeRecebido, naNevoa, pontoVisto, recortarCena, repintar, tamanhoEmCasas, temParedeEntre, tokenVisto, verCena } from './cenario.js?v=0.84.2';
-import { F, criarPalco, encaixar, lugarLivre, metros, nomeTipo } from './mapa-palco.js?v=0.84.2';
-import { TAMANHOS_TOKEN, corDoJogador, enviarAcaoMapa, enviarFoto, enviarMovimento, gradeRecebida, imagemDeMapa, imagemValida, ligarMapaNaMesa, mandarMapasAntes, mandarSinal, mesa, mostrarAosJogadores, publicarMapa, transmitirToken } from './mesa.js?v=0.84.2';
+import { avisar, esc, escolherArquivo, inteiro, numero, reduzirImagem, uid } from './util.js?v=0.85';
+import { CONDICOES } from './catalogo.js?v=0.85';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.85';
+import { guardarImagens, lerImagem, limparImagens, novaImagemId } from './armazenamento.js?v=0.85';
+import { AMBIENTES, FORMAS, LIMITES, LUZES, areaVista, atingidos, cenaRecebida, custo, desenhoRecebido, escalarCena, escreverCasas, explorar, imagensDoMapa, lerCasas, luzDoToken, moldeRecebido, naNevoa, pontoVisto, recortarCena, repintar, tamanhoEmCasas, temParedeEntre, tokenVisto, verCena } from './cenario.js?v=0.85';
+import { F, criarPalco, encaixar, lugarLivre, metros, nomeTipo } from './mapa-palco.js?v=0.85';
+import { TAMANHOS_TOKEN, corDoJogador, enviarAcaoMapa, enviarFoto, enviarMovimento, gradeRecebida, imagemDeMapa, imagemValida, ligarMapaNaMesa, mandarMapasAntes, mandarSinal, mesa, mostrarAosJogadores, publicarMapa, transmitirToken } from './mesa.js?v=0.85';
 
 const txt = (v, m) => (typeof v === 'string' ? v : '').slice(0, m), lista = v => (Array.isArray(v) ? v : []);
 const LIMITE_MAPAS = 40, LIMITE_TOKENS = 100, LADO = 2400;

@@ -1,7 +1,28 @@
 // novidades.js — o quadro "O que mudou" da aba Início. A versão mais nova vem primeiro; as outras ficam recolhidas.
-import { esc } from './util.js?v=0.84.2';
+import { esc } from './util.js?v=0.85';
 
 const NOVIDADES = [
+  { versao: '0.85', titulo: 'Dano do ritual separado do dano da arma, e 17 correções pelo livro',
+    adicionado: [
+      'Dano da arma e dano do Amaldiçoar Arma em linhas separadas: no cartão da arma, na macro e no resultado da rolagem.',
+      'O dado do "efeito elemental ao símbolo" aparece com o nome dele, e também pode ser somado direto na macro, em "+ Ritual" (com a regra Conjuração Complexa).',
+      'Botão para somar Ritual Potente e Ritual Intenso no dano da arma amaldiçoada, em Combate e nas macros. É regra da casa, também na lista de regras opcionais: combine com o mestre.',
+      'Profissão: um item a mais por missão, de categoria I, II ou III pelo grau de treinamento.',
+      'Eclético com Engenhosidade em NEX 75%: a opção de fazer o teste como expert, por 6 PE.',
+    ],
+    atualizado: [
+      'Resistências que agora entram sozinhas: Inabalável, Resistir a Elemento, Transtornado Arrependido e, quando machucado, Inquebrável e Sangue Prazeroso.',
+      'Inquebrável: +5 na Defesa quando machucado, e morrendo você continua consciente.',
+      'Mira de Elite reconhece as armas de balas longas: dá a proficiência e soma o Intelecto.',
+      'Graduado: os rituais do Grimório Ritualístico entram na conta dos que você pode conhecer.',
+    ],
+    corrigido: [
+      'Universitário: +1 no limite de PE por turno. Combatente Esforçado: +1 PE por NEX. Vitalidade Sofrida: os PV mudam.',
+      'Operário sabe usar a arma escolhida como Ferramenta de Trabalho. Remendão reduz a categoria dos equipamentos gerais.',
+      'Bônus iguais de itens amaldiçoados não se acumulam mais. Reduções no custo de rituais também não, fora a do Ritual Predileto.',
+      'Pré-requisitos que o site não conferia: habilidades de classe e de trilha, "um atributo ou outro" e capacidade de conjurar rituais.',
+      'Macro com o dano escrito à mão esquecia o ritual conjurado na arma. Ritual com o elemento no nome, como "Amaldiçoar Arma (Sangue)", não mudava a arma.',
+    ] },
   { versao: '0.84.2', titulo: 'Nenhum clique sem resposta no Amaldiçoar Arma',
     adicionado: [
       'Botão "+ Ritual de um aliado" no cartão de cada arma: soma Amaldiçoar Arma ou Arma Atroz conjurado por outra pessoa, sem custo, até o fim da cena.',

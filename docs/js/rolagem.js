@@ -1,10 +1,10 @@
 // rolagem.js — rolar testes, ataques e dano; mostrar o resultado; guardar o histórico.
 // Os dados 3D (do Arcana) só MOSTRAM um resultado já sorteado: a animação não decide nada.
-import { d as sortear, rolarTeste, rolar, media, separar, comSinal, origemDoDano } from './combate.js?v=0.84.2';
-import { animateDice, diceAnimationsEnabled, setDiceAnimations, diceFromValues } from './dados3d.js?v=0.84.2';
-import { carregarRolagens, salvarRolagens } from './armazenamento.js?v=0.84.2';
-import { esc, avisar } from './util.js?v=0.84.2';
-import { somarDados } from './regras.js?v=0.84.2';
+import { d as sortear, rolarTeste, rolar, media, separar, comSinal, origemDoDano, resultadoSeparado } from './combate.js?v=0.85';
+import { animateDice, diceAnimationsEnabled, setDiceAnimations, diceFromValues } from './dados3d.js?v=0.85';
+import { carregarRolagens, salvarRolagens } from './armazenamento.js?v=0.85';
+import { esc, avisar } from './util.js?v=0.85';
+import { somarDados } from './regras.js?v=0.85';
 let historico = carregarRolagens();
 // modificadores da PRÓXIMA rolagem (bandeja): dados a mais/menos e bônus fixo
 export const proxima = { dados: 0, bonus: 0, dt: '' };
@@ -300,7 +300,8 @@ export function vereditoTexto(item) {
 
 // Dano de ataque: cada parte com nome e valor
 const valorDaParte = v => `${v < 0 ? '−' : ''}${String(Math.abs(v)).replace('.', ',')}`;
-const htmlOrigem = item => `<div class="origem-dano"><h3 class="titulo-vermelho">De onde veio</h3>${origemDoDano(item).map(l => `<div class="def-linha"><span>${esc(l.nome)}${l.conta ? `<small class="apagado">${esc(l.conta)}</small>` : ''}</span><b>${valorDaParte(l.valor)}</b></div>`).join('')}${item.media ? '<p class="apagado">Metade do dado mais meio ponto, em cada dado. O total arredonda para baixo.</p>' : ''}</div>`;
+const htmlSeparado = item => { const s = resultadoSeparado(item); return s ? `<div class="dano-separado">${s.map(([nome, v]) => `<div class="def-linha"><span>${esc(nome)}</span><b>${valorDaParte(v)}</b></div>`).join('')}</div>` : ''; };
+const htmlOrigem = item => `${htmlSeparado(item)}<div class="origem-dano"><h3 class="titulo-vermelho">De onde veio</h3>${origemDoDano(item).map(l => `<div class="def-linha"><span>${esc(l.nome)}${l.conta ? `<small class="apagado">${esc(l.conta)}</small>` : ''}</span><b>${valorDaParte(l.valor)}</b></div>`).join('')}${item.media ? '<p class="apagado">Metade do dado mais meio ponto, em cada dado. O total arredonda para baixo.</p>' : ''}</div>`;
 export const textoOrigem = item => origemDoDano(item).map(l => `${l.nome} ${valorDaParte(l.valor)}`).join(' · ');
 // O que a ficha aberta pode somar quando o ataque acerta (Ataque Furtivo): o app.js diz qual ficha é
 let acertoDe = () => '';

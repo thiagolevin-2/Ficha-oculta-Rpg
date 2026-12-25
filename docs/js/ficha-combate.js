@@ -1,22 +1,22 @@
 // Aba COMBATE: armas, ataques e dano (normal, crítico, médio), itens amaldiçoados, PE gastos por habilidade.
 
-import { registrarMaldições, AMALDICOADOS, NOMES_AMALDICOADOS, PROTECAO_ELEMENTAL, passivoAmaldicoado } from './amaldicoados.js?v=0.84.2';
-import { ataqueFurtivo, temTrilha, textoAssassinar, origemAtiva, derivar, normalizar, propsDaArma, temOpcional, usaPD, opcoesGasto, somarPartes } from './regras.js?v=0.84.2';
-import { sofrerDano, recuperar, marcarCondicao, textoTeste, textoDano, media, pararSustentado, ritualNaFicha, textoRitualDaArma } from './combate.js?v=0.84.2';
-import { ATRIBUTOS, PERICIA, ORIGEM, PODER, ARMAS, PROTECOES, ITENS_CATALOGO, ITEM_INFO, CONDICOES, TIPOS_DANO, PODER_PARANORMAL, PROPRIEDADES_ARMA, USAVEIS, ELEMENTOS, MALDICOES_ARMA, RITUAIS, RITUAIS_DE_ARMA, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.84.2';
-import { esc, comSinal, sigilo, semAcento, inteiro, uid } from './util.js?v=0.84.2';
+import { registrarMaldições, AMALDICOADOS, NOMES_AMALDICOADOS, PROTECAO_ELEMENTAL, passivoAmaldicoado } from './amaldicoados.js?v=0.85';
+import { ataqueFurtivo, temTrilha, textoAssassinar, origemAtiva, derivar, normalizar, propsDaArma, temOpcional, usaPD, opcoesGasto, somarPartes } from './regras.js?v=0.85';
+import { sofrerDano, recuperar, marcarCondicao, textoTeste, textoDano, media, pararSustentado, ritualNaFicha, textoRitualDaArma, danoSeparado, ehDoRitual } from './combate.js?v=0.85';
+import { ATRIBUTOS, PERICIA, ORIGEM, PODER, ARMAS, PROTECOES, ITENS_CATALOGO, ITEM_INFO, CONDICOES, TIPOS_DANO, PODER_PARANORMAL, PROPRIEDADES_ARMA, USAVEIS, ELEMENTOS, MALDICOES_ARMA, RITUAIS, RITUAIS_DE_ARMA, usaBalasLongas, EFEITOS_INSANIDADE, EFEITOS_MEDO } from './catalogo.js?v=0.85';
+import { esc, comSinal, sigilo, semAcento, inteiro, uid } from './util.js?v=0.85';
 
 
-import { rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.84.2';
-import { botaoDiasMaldicao, botaoElementoMaldicao, botoesConjuracao, botoesUsosMaldicoes, cartoesMod, efeitoDoItem, estaEquipado, ITENS_ABERTOS } from './ficha-inventario.js?v=0.84.2';
-import { painelMecanica } from './ficha-mecanica.js?v=0.84.2';
-import { painelAcoes, painelEfeitos } from './ficha-agente.js?v=0.84.2';
-import { multFrase, temFrase } from './ficha-trilha.js?v=0.84.2';
-import { abaMacros } from './ficha-macros.js?v=0.84.2';
-import { armasDoRitual } from './ficha-rituais.js?v=0.84.2';
-import { DURA, botaoUsar, cat, custoDivisao, miniatura, campoImagem, consumirProximas, gastar, janelaEscolha, janelaGasto, textoDivisao, textoGasto } from './ficha-base.js?v=0.84.2';
-import { acoesFicha } from './fichaUI.js?v=0.84.2';
-import { IMUNE } from './monstruoso.js?v=0.84.2';
+import { rolarDanoUI, abrirModal, fecharModal } from './rolagem.js?v=0.85';
+import { botaoDiasMaldicao, botaoElementoMaldicao, botoesConjuracao, botoesUsosMaldicoes, cartoesMod, efeitoDoItem, estaEquipado, ITENS_ABERTOS } from './ficha-inventario.js?v=0.85';
+import { painelMecanica } from './ficha-mecanica.js?v=0.85';
+import { painelAcoes, painelEfeitos } from './ficha-agente.js?v=0.85';
+import { multFrase, temFrase } from './ficha-trilha.js?v=0.85';
+import { abaMacros } from './ficha-macros.js?v=0.85';
+import { armasDoRitual } from './ficha-rituais.js?v=0.85';
+import { DURA, botaoUsar, cat, custoDivisao, miniatura, campoImagem, consumirProximas, gastar, janelaEscolha, janelaGasto, textoDivisao, textoGasto } from './ficha-base.js?v=0.85';
+import { acoesFicha } from './fichaUI.js?v=0.85';
+import { IMUNE } from './monstruoso.js?v=0.85';
 
 // ---------- Aba COMBATE ----------
 export function abaCombate(f, d, ui = {}) {
@@ -96,6 +96,13 @@ export function contaDaArma(a) {
     <div><h4 class="titulo-vermelho">Dano: ${esc(textoDano(a.formula))}</h4>${a.partes.map((p, i) => linha(p.nome, esc((i && !/^[+-]/.test(p.f) ? '+' : '') + p.f).replace('-', '−'))).join('')}</div></div>
     <p class="apagado">Crítico com ${a.margem < 20 ? `${a.margem} ou mais` : '20'} no dado: os dados da arma são multiplicados por ${a.mult}. Bônus fixos e dados extras entram uma vez só.${a.criticoExtra ? ` Esta arma ainda soma ${esc(a.criticoExtra)}.` : ''}</p></details>`;
 }
+// Ritual Potente e Ritual Intenso no dano da arma amaldiçoada: o jogador liga ou desliga
+export function botaoPotente(f, d, a) {
+  const tem = [['ritual-potente', 'Ritual Potente'], ['ritual-intenso', 'Ritual Intenso']].filter(([id]) => f.poderes.some(p => p.id === id)).map(([, n]) => n), on = f.opcionais.potenteNaArma;
+  if (!tem.length || !d.bonusRituais || !a.partes.some(ehDoRitual) || !f.rituais.some(r => r.idCatalogo === 'amaldicoar-arma') || f.armas.find(x => x.uid === a.uid)?.rituais?.some(r => r.id === 'amaldicoar-arma' && r.aliado)) return '';
+  return `<button class="btn pequeno${on ? ' sangue' : ''}" aria-pressed="${!!on}" data-acao="potente-na-arma" title="Regra da casa: o livro só fala das rolagens de dano dos rituais. Combine com o mestre.">${on ? '✓' : '+'} ${tem.join(' e ')}: +${d.bonusRituais} no dano</button>`;
+}
+export const linhasSeparadas = a => (danoSeparado(a) || []).map(([nome, f, l]) => [nome, textoDano(f), l.length > 1 ? l.map(x => `${x.nome.replace(/^Amaldiçoar Arma: /, '').replace(/^./, c => c.toUpperCase())} ${x.f}`).join(' · ') : '']);
 function cartaoDaArma(f, d, a, i) {
   const m = mediaAtaque(a), n = f.armas.findIndex(x => x.uid === a.uid), critico = textoDano(a.formula, { multiplicador: a.mult, gruposCritico: a.gruposCritico }, a.criticoExtra);
   const botao = (acao, extra, rotulo, conta, nota) => `<button class="rolavel" data-acao="${acao}" data-i="${i}" ${extra} aria-label="${rotulo} com ${esc(a.nome)}: ${esc(conta)}, ${nota}"><span>${rotulo}</span><b>${esc(conta)}</b><small>${nota}</small></button>`;
@@ -106,6 +113,7 @@ function cartaoDaArma(f, d, a, i) {
     <div class="arma-botoes">${botao('rolar-ataque', a.bloqueadaTamanho ? 'disabled title="Arma de duas mãos para personagem Pequeno"' : '', 'Atacar', textoTeste(a.dados, a.bonus, a.extra), a.dados.pior ? 'o pior' : a.dados.qtd > 1 ? 'o melhor' : 'um dado')}
       ${botao('rolar-dano', 'data-crit="0"', 'Dano', textoDano(a.formula), `média ${m.normal}`)}
       ${botao('rolar-dano', 'data-crit="1"', `Crítico ×${a.mult}`, critico, `média ${m.critico}`)}</div>
+    ${linhasSeparadas(a).length ? `<div class="dano-separado">${linhasSeparadas(a).map(([n, v, nota]) => `<div class="def-linha"><span>${esc(n)}${nota ? `<small class="apagado">${esc(nota)}</small>` : ''}</span><b>${esc(v)}</b></div>`).join('')}</div>${botaoPotente(f, d, a)}` : ''}
     ${temOpcional(f, 'municao') && a.capacidade ? `<div class="linha" style="margin-top:8px"><small>Munição: ${a.carregada}/${a.capacidade} · reserva ${a.reserva}</small><button class="btn pequeno" data-acao="recarregar" data-i="${i}">Recarregar</button><button class="btn pequeno" data-acao="adicionar-pacote" data-i="${i}">Usar pacote</button></div>` : ''}
     ${a.automatica ? '' : rituaisNoCartao(f, d, f.armas[n], n)}
     ${contaDaArma(a)}</div>`;
@@ -463,9 +471,10 @@ export function acoesCombate(ctx, h) {
           <p class="apagado" style="font-size:.85rem">"Ferramenta Favorita" (Engenheiro) e "Mochila de Utilidades" não valem para armas.</p>
         </div>
         ${ORIGEM[f().origem]?.id === 'operario' ? `<label class="check"><input type="checkbox" data-modal-arma-check="ferramenta" ${a.ferramenta ? 'checked' : ''}><span>Ferramenta de Trabalho (Operário): +1 ataque, dano e margem</span></label>` : ''}
-        ${temTrilha(f(), 'atirador', 2) ? `<label class="check"><input type="checkbox" data-modal-arma-check="balasLongas" ${a.balasLongas ? 'checked' : ''}><span>Usa balas longas (Mira de Elite: +Intelecto no dano)</span></label>` : ''}${c('nota', 'Anotação (modificações, maldições…)')}</div>`,
+        ${temTrilha(f(), 'atirador', 2) && (a.balasLongas || !usaBalasLongas(a)) ? `<label class="check"><input type="checkbox" data-modal-arma-check="balasLongas" ${a.balasLongas ? 'checked' : ''}><span>Usa balas longas (Mira de Elite: +Intelecto no dano)</span></label>` : ''}${c('nota', 'Anotação (modificações, maldições…)')}</div>`,
         `<button class="btn perigo" data-acao="remover-arma" data-i="${i}">Remover</button><span class="espaco"></span><button class="btn sangue" data-acao="salvar-arma" data-i="${i}">Salvar</button>`, true);
     },
+        'potente-na-arma': () => { const ficha = f(); ficha.opcionais.potenteNaArma = !ficha.opcionais.potenteNaArma; salvar(); },
         // Outra pessoa conjurou nesta arma: entra sem custo e sem teste
         'ritual-de-aliado': el => {
       const uidArma = f().armas[Number(el.dataset.i)]?.uid, a = f().armas.find(x => x.uid === uidArma); if (!a) return;
@@ -474,7 +483,7 @@ export function acoesCombate(ctx, h) {
       janelaEscolha({ titulo: `Ritual de um aliado · ${a.nome}`, intro: 'Outra pessoa conjurou na sua arma. O bônus entra sem custo e sai no fim da cena. Para conjurar você mesmo, use o botão Conjurar.', ordenar: false, busca: false,
         opcoes: [...els.flatMap(e => formas.map(([x, t]) => opcao('amaldicoar-arma', x, t, e))), ...(a.uso === 'corpo' ? formas.map(([x, t]) => opcao('arma-atroz', x, t, els.find(e => e.id === 'sangue'))) : [])],
         aoEscolher: v => {
-          const [id, forma, elemento] = v.split(':'), ficha = f(), texto = ritualNaFicha(ficha, { id, forma, elemento, armaUid: uidArma });
+          const [id, forma, elemento] = v.split(':'), ficha = f(), texto = ritualNaFicha(ficha, { id, forma, elemento, armaUid: uidArma, aliado: true });
           fecharModal(); salvar(); ctx.avisar(`${RITUAIS.find(x => x.id === id).nome}: ${texto}.`);
         } });
     },

@@ -1072,6 +1072,8 @@ button.roda-circulo:focus-visible { outline: 3px solid var(--vela); outline-offs
 /* v0.82 — macros: a conta do passo e o que ela soma */
 .macro-conta, .macro-somas { grid-column: 1 / -1; min-width: 0; }
 .macro-conta { border: 1px solid var(--linha); border-radius: var(--raio); padding: 4px 10px; }
+.dano-separado { margin-top: 8px; }
+.dano-separado + .btn, .macro-conta > .btn { margin-top: 8px; }
 .macro-conta > .def-linha > b { white-space: normal; overflow-wrap: anywhere; text-align: right; }
 .macro-somas { display: grid; gap: 8px; }
 .trilha-janela .def-linha { flex-wrap: wrap; }

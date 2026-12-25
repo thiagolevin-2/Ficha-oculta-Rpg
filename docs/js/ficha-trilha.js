@@ -1,16 +1,16 @@
 // ficha-trilha.js — a janela "Painel da trilha", de todas as classes: reservas, escolhas, preparos e botões de cada habilidade. As contas estão em trilhas.js e regras.js.
-import { CIRCULOS, CLASSES, GRAUS, ITENS_CATALOGO, MODIFICACAO, NEX, PERICIAS, PODER, PODERES, RITUAIS, TRILHA, TRILHAS, USAVEIS } from './catalogo.js?v=0.84.2';
-import { nomeMaldicao } from './amaldicoados.js?v=0.84.2';
-import { recuperar, sofrerDano } from './combate.js?v=0.84.2';
-import { ELEM, botaoUsar, HABILIDADES_MANUAIS, gastar, janelaEscolha, textoCompleto } from './ficha-base.js?v=0.84.2';
-import { MALDICOES_ACESSORIO, campoMod, ehAcessorio, itemEspecial, novoDoCatalogo, numerosAlvo, opcoesMod } from './ficha-inventario.js?v=0.84.2';
-import { escolhaDoPoder } from './ficha-poderes.js?v=0.84.2';
-import { adicionarRitualCatalogo } from './ficha-rituais.js?v=0.84.2';
-import { classeDaFicha } from './natureza.js?v=0.84.2';
-import { cumpreRequisito, derivar, ehSobrevivente, normalizar, quantidadeMaldicoes, temTrilha, trilhasEmprestadas } from './regras.js?v=0.84.2';
-import { abrirModal, fecharModal, rolarDanoUI, rolarSolto } from './rolagem.js?v=0.84.2';
-import { EXPLOSIVOS, GASTOS, dobrarDados, normalizarPainel, novaMissao, presenteDaObsessao } from './trilhas.js?v=0.84.2';
-import { esc, inteiro, uid } from './util.js?v=0.84.2';
+import { CIRCULOS, CLASSES, GRAUS, ITENS_CATALOGO, MODIFICACAO, NEX, PERICIAS, PODER, PODERES, RITUAIS, TRILHA, TRILHAS, USAVEIS } from './catalogo.js?v=0.85';
+import { nomeMaldicao } from './amaldicoados.js?v=0.85';
+import { recuperar, sofrerDano } from './combate.js?v=0.85';
+import { ELEM, botaoUsar, HABILIDADES_MANUAIS, gastar, janelaEscolha, textoCompleto } from './ficha-base.js?v=0.85';
+import { MALDICOES_ACESSORIO, campoMod, ehAcessorio, itemEspecial, novoDoCatalogo, numerosAlvo, opcoesMod } from './ficha-inventario.js?v=0.85';
+import { escolhaDoPoder } from './ficha-poderes.js?v=0.85';
+import { adicionarRitualCatalogo } from './ficha-rituais.js?v=0.85';
+import { classeDaFicha } from './natureza.js?v=0.85';
+import { cumpreRequisito, derivar, ehSobrevivente, normalizar, quantidadeMaldicoes, temTrilha, trilhasEmprestadas } from './regras.js?v=0.85';
+import { abrirModal, fecharModal, rolarDanoUI, rolarSolto } from './rolagem.js?v=0.85';
+import { EXPLOSIVOS, GASTOS, dobrarDados, normalizarPainel, novaMissao, presenteDaObsessao } from './trilhas.js?v=0.85';
+import { esc, inteiro, uid } from './util.js?v=0.85';
 
 const PERFORMATICO = ['performatico', 'performatico-especialista', 'performatico-ocultista'];
 // Quantas habilidades de uma trilha a ficha tem (própria ou emprestada)

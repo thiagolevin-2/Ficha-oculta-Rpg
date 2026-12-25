@@ -1,9 +1,9 @@
 // compartilhar.js — a ficha inteira dentro de um link (#/ver/…), só para leitura, e o QR code dela.
 // O que vem depois do # não é enviado a servidor nenhum: quem tem o link tem a ficha.
 // Exceção: o link curto. Só quando a pessoa clica em Copiar ou Enviar, o link completo (a ficha) vai para o is.gd.
-import { normalizar } from './regras.js?v=0.84.2';
-import { esc, uid } from './util.js?v=0.84.2';
-import { abrirModal, fecharModal } from './rolagem.js?v=0.84.2';
+import { normalizar } from './regras.js?v=0.85';
+import { esc, uid } from './util.js?v=0.85';
+import { abrirModal, fecharModal } from './rolagem.js?v=0.85';
 
 // ═══════════ qr ═══════════
 // qr.js — desenha um QR code (modelo 2, correção L, a que mais cabe) sem depender de site nenhum.

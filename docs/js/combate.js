@@ -1,4 +1,4 @@
-import { ELEMENTOS, RITUAIS_DE_ARMA, RITUAIS_EM_SI } from './catalogo.js?v=0.84.2';
+import { ELEMENTOS, RITUAIS_DE_ARMA, RITUAIS_EM_SI } from './catalogo.js?v=0.85';
 // ═══════════ dados ═══════════
 // dados.js — rola dados. Base: dados.js do Tabuleiro do Arcana (sorteio justo com crypto)
 // + o TESTE do Ordem Paranormal: rola N d20 e fica com o MELHOR (ou o PIOR, se o atributo for 0).
@@ -69,6 +69,20 @@ export function origemDoDano({ partes = [], grupos = [], multiplicador = 1, grup
     if (conta.length || valor) linhas.push({ nome, conta: conta.join(' '), valor });
   }
   return [...[...juntas].map(([g, nomes]) => ({ nome: nomes.join(' + '), conta: 'soma dos dados', valor: (g.sinal || 1) * g.valores[0] })), ...linhas];
+}
+
+// O dano que vem do ritual Amaldiçoar Arma, separado do dano da arma. As partes do ritual começam com o nome dele
+export const ehDoRitual = x => x.nome.startsWith('Amaldiçoar Arma');
+// [[nome, fórmula]] da arma e do ritual; null quando não há o que separar
+export function danoSeparado({ nome, partes }) {
+  const juntar = l => { const n = l.filter(x => x.daArma).reduce((s, x) => s + parseInt(x.f, 10), 0), lados = l.find(x => x.daArma)?.f.replace(/^\d*/, ''); return [...(n ? [n + lados] : []), ...l.filter(x => !x.daArma).map(x => x.f)].reduce((s, f) => s + (s && !/^[+-]/.test(f) ? '+' : '') + f, ''); };
+  const ritual = partes.filter(ehDoRitual), arma = partes.filter(x => !ehDoRitual(x));
+  return ritual.length && arma.length ? [[nome, juntar(arma), arma], [ritual[0].nome, juntar(ritual), ritual]] : null;
+}
+// O mesmo com o que saiu nos dados. Dado físico: o ritual que rolou junto com a arma não dá para separar
+export function resultadoSeparado(item) {
+  const l = origemDoDano(item), r = l.filter(ehDoRitual), arma = l.filter(x => !ehDoRitual(x)), soma = x => x.reduce((s, y) => s + y.valor, 0);
+  return r.length && arma.length && !arma.some(x => x.nome.includes('Amaldiçoar Arma')) ? [['Dano da arma', soma(arma), arma], [r[0].nome, soma(r), r]] : null;
 }
 
 export function rolar(expr, { multiplicador = 1, gruposCritico = 1, multiplicarExpressao = false } = {}) {
@@ -265,7 +279,7 @@ function rituaisDasArmas(ficha, fica) {
 }
 // Põe na ficha o ritual que acabou de ser conjurado: na arma escolhida ou em quem conjura. Conjurar de novo troca o anterior.
 // mec: sustentado ou retido que o mantém ('' = até o fim da cena). maisDados: dados a mais do efeito elemental. Devolve o que mudou, em texto
-export function ritualNaFicha(ficha, { id, nome, forma, elemento, armaUid, mec = '', maisDados = 0 }) {
+export function ritualNaFicha(ficha, { id, nome, forma, elemento, armaUid, mec = '', maisDados = 0, aliado }) {
   const emSi = RITUAIS_EM_SI[id]?.[forma], daArma = RITUAIS_DE_ARMA[id]?.[forma];
   if (emSi) {
     ficha.efeitos = [...ficha.efeitos.filter(e => e.uid !== `rit:${id}`), { uid: `rit:${id}`, nome, dura: 'cena', nota: emSi.nota, ef: structuredClone(emSi.ef), ...(mec ? { mec } : {}) }];
@@ -274,7 +288,7 @@ export function ritualNaFicha(ficha, { id, nome, forma, elemento, armaUid, mec =
   if (!daArma) return '';
   const dados = daArma.dados ? daArma.dados.replace(/^\d+/, n => Number(n) + maisDados) : '', a = ficha.armas.find(x => x.uid === armaUid);
   if (!a) return `some na arma do aliado: ${dados ? `+${dados} de dano` : textoRitualDaArma({ id, forma })}`;
-  const r = { id, forma, elemento, dados, ...(mec ? { mec } : {}) };
+  const r = { id, forma, elemento, dados, ...(mec ? { mec } : {}), ...(aliado ? { aliado } : {}) };
   a.rituais = [...(a.rituais || []).filter(x => x.id !== id), r];
   if (id === 'amaldicoar-arma' && ['basica', 'discente', 'verdadeiro'].includes(a.maldicao?.tipo)) Object.assign(a.maldicao, { tipo: '', elemento: '', dados: '' }); // a marca feita à mão era o mesmo ritual: não volta depois da cena
   return `${a.nome} ganhou ${textoRitualDaArma(r)}`;
@@ -373,7 +387,7 @@ export function desfazerVirada(ficha, reg) {
     if (v === undefined) delete ficha[k]; else ficha[k] = structuredClone(v);
   }
 }
-import { zerarUsos } from './mecanica.js?v=0.84.2';
-import { DO_MEDO } from './regras.js?v=0.84.2';
+import { zerarUsos } from './mecanica.js?v=0.85';
+import { DO_MEDO } from './regras.js?v=0.85';
 
 

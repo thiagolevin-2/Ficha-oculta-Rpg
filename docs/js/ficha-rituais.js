@@ -1,15 +1,15 @@
 // Aba RITUAIS: grimório, prévia, cartões e a janela de conjurar (conjuração complexa, reter, ritual desconhecido) em etapas.
 
-import { temTrilha, vagaAberta, perfilRitual, podeResolverRitual, problemaAoAprender, derivar, nexSeparado, normalizar, temOpcional, opcoesGasto, somarDados } from './regras.js?v=0.84.2';
-import { sofrerDano, recuperar, manterSustentado, marcarCondicao, adicionarMarcador, pararSustentado, ritualNaFicha, textoRitualDaArma, tirarRitual, analisar } from './combate.js?v=0.84.2';
-import { ATRIBUTOS, ELEMENTOS, CIRCULOS, CONDICOES, RITUAIS, RITUAIS_DE_ARMA, RITUAIS_EM_SI } from './catalogo.js?v=0.84.2';
-import { esc, sigilo, semAcento, inteiro, uid, botaoAbrir, recolhida } from './util.js?v=0.84.2';
-import { botoesMecanica } from './ficha-mecanica.js?v=0.84.2';
-import { estado } from './ficha-base.js?v=0.84.2';
-import { rolarTesteUI, rolarDanoUI, rolarSolto, oferecerEfeitoRitual, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.84.2';
-import { ELEM, ELEMENTOS_OPCOES, miniatura, campoImagem, abrirPaginaSah, alvoDeFicha, blocoOcr, fonteTag, comBonusRitual, formulaDaForma, gastar, janelaEscolha, nomesElementos, opcoesAlvos, textoCompleto, textoOcr } from './ficha-base.js?v=0.84.2';
-import { estaEquipado, temConjuracao } from './ficha-inventario.js?v=0.84.2';
-import { acoesFicha } from './fichaUI.js?v=0.84.2';
+import { temTrilha, vagaAberta, perfilRitual, podeResolverRitual, problemaAoAprender, derivar, nexSeparado, normalizar, temOpcional, opcoesGasto, somarDados } from './regras.js?v=0.85';
+import { sofrerDano, recuperar, manterSustentado, marcarCondicao, adicionarMarcador, pararSustentado, ritualNaFicha, textoRitualDaArma, tirarRitual, analisar } from './combate.js?v=0.85';
+import { ATRIBUTOS, ELEMENTOS, CIRCULOS, CONDICOES, RITUAIS, RITUAIS_DE_ARMA, RITUAIS_EM_SI } from './catalogo.js?v=0.85';
+import { esc, sigilo, semAcento, inteiro, uid, botaoAbrir, recolhida } from './util.js?v=0.85';
+import { botoesMecanica } from './ficha-mecanica.js?v=0.85';
+import { estado } from './ficha-base.js?v=0.85';
+import { rolarTesteUI, rolarDanoUI, rolarSolto, oferecerEfeitoRitual, abrirModal, fecharModal, proxima } from './rolagem.js?v=0.85';
+import { ELEM, ELEMENTOS_OPCOES, miniatura, campoImagem, abrirPaginaSah, alvoDeFicha, blocoOcr, fonteTag, comBonusRitual, formulaDaForma, gastar, janelaEscolha, nomesElementos, opcoesAlvos, textoCompleto, textoOcr } from './ficha-base.js?v=0.85';
+import { estaEquipado, temConjuracao } from './ficha-inventario.js?v=0.85';
+import { acoesFicha } from './fichaUI.js?v=0.85';
 
 // ═══════════ rituais-regras ═══════════
 // Regras de RITUAIS que não dependem da tela: requisitos das formas, versões e modos (dano e resistência),
@@ -547,7 +547,7 @@ export function janelaConjurar(ctx, f, d, i, origem = null, desconhecido = null)
   if (tem('camuflar-ocultismo') && !complexa) op.push(['camuflar', 'Camuflar Ocultismo: sem gestos nem palavras', 2]);
   if (temTrilha(f, 'lamina', 2) && semAcento(r.nome) === 'amaldicoar arma') op.push(['lamina', 'Lâmina Maldita: conjurar com ação de movimento', 1]);
   const altSangue = id => cat.id === id && d.alteracoesNex.some(a => a.atingida && a.ritual === id);
-  if (altSangue('aprimorar-fisico') && r.jaConhecia) op.push(['em-mim', 'Alteração de Sangue: o alvo sou eu', -1]);
+  if (altSangue('aprimorar-fisico') && r.jaConhecia && !r.reduziu) op.push(['em-mim', 'Alteração de Sangue: o alvo sou eu', -1]);
   if (altSangue('forma-monstruosa')) op.push(['sem-pena-sangue', 'Alteração de Sangue: sem as penalidades das alterações enquanto durar (some os dados de volta nos testes)', 2]);
   const flagelo = temTrilha(f, 'flagelador', 2);
   const armadura = protecaoVestida(f);
